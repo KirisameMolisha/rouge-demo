@@ -1,0 +1,2855 @@
+fileFormatVersion: 2
+guid: 35a24ba99337c9d40b952643a3db6550
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 62a9f0aa5b59740cfbadc7e5f9823bb0, type: 3}
+  textureImporterSettings:
+    alphaSource: 1
+    mipMapMode: 0
+    enableMipMap: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+    convertToNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+    swizzle: 50462976
+    isReadable: 0
+    streamingMipmaps: 0
+    streamingMipmapsPriority: 0
+    vTOnly: 0
+    ignoreMipmapLimit: 0
+    nPOTScale: 1
+    sRGBTexture: 1
+    spriteMode: 2
+    spriteExtrude: 1
+    spriteMeshType: 1
+    alignment: 0
+    spritePivot: {x: 0.5, y: 0.5}
+    spritePixelsToUnits: 100
+    spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+    spriteGenerateFallbackPhysicsShape: 0
+    generateCubemap: 6
+    cubemapConvolution: 0
+    seamlessCubemap: 0
+    alphaIsTransparency: 1
+    spriteTessellationDetail: -1
+    textureType: 8
+    textureShape: 1
+    singleChannelComponent: 0
+    flipbookRows: 0
+    flipbookColumns: 0
+    ignorePngGamma: 0
+    cookieMode: 0
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+    normalMap: 0
+    textureFormat: 0
+    maxTextureSize: 0
+    lightmap: 0
+    compressionQuality: 0
+    linearTexture: 0
+    grayScaleToAlpha: 0
+    rGBM: 0
+    cubemapConvolutionSteps: 0
+    cubemapConvolutionExponent: 0
+    maxTextureSizeSet: 0
+    compressionQualitySet: 0
+    textureFormatSet: 0
+    applyGammaDecoding: 0
+  previousAsepriteImporterSettings:
+    fileImportMode: 1
+    importHiddenLayers: 0
+    layerImportMode: 1
+    defaultPivotSpace: 0
+    defaultPivotAlignment: 7
+    customPivotPosition: {x: 0.5, y: 0.5}
+    mosaicPadding: 4
+    spritePadding: 0
+    generateModelPrefab: 1
+    generateAnimationClips: 1
+    addSortingGroup: 1
+    addShadowCasters: 0
+  asepriteImporterSettings:
+    fileImportMode: 1
+    importHiddenLayers: 0
+    layerImportMode: 1
+    defaultPivotSpace: 0
+    defaultPivotAlignment: 7
+    customPivotPosition: {x: 0.5, y: 0.5}
+    mosaicPadding: 4
+    spritePadding: 0
+    generateModelPrefab: 1
+    generateAnimationClips: 1
+    addSortingGroup: 1
+    addShadowCasters: 0
+  importFileNodeState: 1
+  platformSettingsDirtyTick: 0
+  textureAssetName: 
+  singleSpriteImportData:
+  - name: 
+    originalName: 
+    pivot: {x: 0, y: 0}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    spriteID: 
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  animatedSpriteImportData:
+  - name: JoannaD'ArcIIIAttacks_Frame_0
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 751
+      y: 194
+      width: 122
+      height: 43
+    spriteID: 3c56412806c443746893c9d229915dc8
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 751, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_1
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2368422}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 847
+      y: 148
+      width: 122
+      height: 38
+    spriteID: ee350039b34896d4991fc6b8533fe2c2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 847, y: 148}
+  - name: JoannaD'ArcIIIAttacks_Frame_2
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2368422}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 567
+      y: 4
+      width: 122
+      height: 38
+    spriteID: da12e717996438f43927d9756c444a89
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 567, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_3
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 827
+      y: 50
+      width: 122
+      height: 36
+    spriteID: 7a7c68127579ba64cb7358e4aafee21f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 827, y: 50}
+  - name: JoannaD'ArcIIIAttacks_Frame_4
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 197
+      y: 350
+      width: 122
+      height: 36
+    spriteID: 8b83d13a212922941ad238ca190438bb
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 197, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_5
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 327
+      y: 350
+      width: 122
+      height: 36
+    spriteID: a6140edc641e81844a27275150760830
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 327, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_6
+    originalName: 
+    pivot: {x: 0.37795278, y: -1.0681819}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 482
+      y: 194
+      width: 127
+      height: 44
+    spriteID: 56cac5683c7ab394d9abb6b894956e24
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 482, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_7
+    originalName: 
+    pivot: {x: 0.35294122, y: -1.1190476}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 847
+      y: 98
+      width: 136
+      height: 42
+    spriteID: a9559f2a380be6846bae520591d4ceca
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 847, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_8
+    originalName: 
+    pivot: {x: 0.3478261, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 701
+      y: 98
+      width: 138
+      height: 43
+    spriteID: dfae51ccf17200346af7aa8a28f8de56
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 701, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_9
+    originalName: 
+    pivot: {x: 0.38095242, y: -1.1190476}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 617
+      y: 194
+      width: 126
+      height: 42
+    spriteID: 0252d5c202b5e81479aa49e7de4feb47
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 617, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_10
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 457
+      y: 350
+      width: 122
+      height: 36
+    spriteID: da270af7cbf2ff44eab30390c28d8774
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 457, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_11
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 701
+      y: 149
+      width: 122
+      height: 37
+    spriteID: 700b85f246dd85244bf159ab761d8d5c
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 701, y: 149}
+  - name: JoannaD'ArcIIIAttacks_Frame_12
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 567
+      y: 50
+      width: 122
+      height: 37
+    spriteID: 4ee26d1ea398b6340aaeb2bd6846f409
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 567, y: 50}
+  - name: JoannaD'ArcIIIAttacks_Frame_13
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2368422}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 697
+      y: 4
+      width: 122
+      height: 38
+    spriteID: 04f3b25b2a18cfa4a8a44515245ed386
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 697, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_14
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 697
+      y: 50
+      width: 122
+      height: 37
+    spriteID: a37a78a603f54ae4ba4a1d78819d673f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 697, y: 50}
+  - name: JoannaD'ArcIIIAttacks_Frame_15
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2368422}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 827
+      y: 4
+      width: 122
+      height: 38
+    spriteID: 72e1b164c59db8149be69e4129bb04d0
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 827, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_16
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.1219512}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 881
+      y: 194
+      width: 122
+      height: 41
+    spriteID: 58824baf136f8684b93b0505c5e6dce1
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 881, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_17
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.1463414}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 482
+      y: 246
+      width: 122
+      height: 41
+    spriteID: 441e2f68245b8d8479957dbc8cb69342
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 482, y: 246}
+  - name: JoannaD'ArcIIIAttacks_Frame_18
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.2051282}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 352
+      y: 526
+      width: 87
+      height: 39
+    spriteID: 6ec4e3558ac78a948803724e047023b7
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 352, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_19
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.2368422}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 579
+      width: 87
+      height: 38
+    spriteID: 848dce8f0b1ccd1419fc74cb8878972d
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_20
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.175}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 212
+      y: 299
+      width: 87
+      height: 40
+    spriteID: 4355f348ca9f9344a8deeb36a7ed2fac
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 212, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_21
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 195
+      y: 579
+      width: 87
+      height: 37
+    spriteID: bce85aaf42fe40b4e93358b782ea1f1b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 195, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_22
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 385
+      y: 579
+      width: 87
+      height: 36
+    spriteID: 37227b6cd82f7a44e9e7d7adaad19c1b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 385, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_23
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.1190476}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 544
+      y: 467
+      width: 87
+      height: 42
+    spriteID: 167559b31a9233c4b938817aeb6c2e1f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 544, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_24
+    originalName: 
+    pivot: {x: 0.48979595, y: -1.0681819}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 797
+      y: 350
+      width: 98
+      height: 44
+    spriteID: cd4a2e2a34e783e49b17422d0f31df6d
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 797, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_25
+    originalName: 
+    pivot: {x: 0.53333336, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 712
+      y: 414
+      width: 90
+      height: 43
+    spriteID: a6bedefbc5de4094fba006386947833b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 712, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_26
+    originalName: 
+    pivot: {x: 0.5714286, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 860
+      y: 579
+      width: 84
+      height: 36
+    spriteID: f7d57712a343b1e4ba03d4caa6733f71
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 860, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_27
+    originalName: 
+    pivot: {x: 0.54545456, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 99
+      y: 579
+      width: 88
+      height: 37
+    spriteID: d13f69ba3626c784f87beac95276fc56
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 99, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_28
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 290
+      y: 579
+      width: 87
+      height: 37
+    spriteID: e7a4bc4aecbb89145af7eeba997ca0f0
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 290, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_29
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.1463414}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 117
+      y: 299
+      width: 87
+      height: 41
+    spriteID: 2c0dca82c474ede4fbe68a71028c1a56
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 117, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_30
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 480
+      y: 579
+      width: 87
+      height: 36
+    spriteID: 1eabb6204f6d30a45ab3a8df98b7988d
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 480, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_31
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 575
+      y: 579
+      width: 87
+      height: 36
+    spriteID: 0197fa73f06f84042943ec6a3812a291
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 575, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_32
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 670
+      y: 579
+      width: 87
+      height: 36
+    spriteID: 332e6da3ee1fe4f44af4b7a46c4ce06a
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 670, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_33
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 765
+      y: 579
+      width: 87
+      height: 36
+    spriteID: d9704c880f356464fad915471a7e4180
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 765, y: 579}
+  - name: JoannaD'ArcIIIAttacks_Frame_34
+    originalName: 
+    pivot: {x: 0.53333336, y: -0.9791667}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 699
+      y: 350
+      width: 90
+      height: 48
+    spriteID: 74e4c3d550dfb2448b4d562a1ea4ebfc
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 699, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_35
+    originalName: 
+    pivot: {x: 0.47058827, y: -0.94000006}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 117
+      y: 4
+      width: 102
+      height: 50
+    spriteID: 880b151c53b9f8d42bbc531e82d30217
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 117, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_36
+    originalName: 
+    pivot: {x: 0.4571429, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 299
+      width: 105
+      height: 43
+    spriteID: b2e00bfdcfd2d414ba8854eeaad8bf27
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_37
+    originalName: 
+    pivot: {x: 0.43243244, y: -1.1190476}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 448
+      y: 4
+      width: 111
+      height: 42
+    spriteID: 5e26b37e415e8db4bbed933ed3ed5301
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 448, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_38
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.2051282}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 872
+      y: 246
+      width: 122
+      height: 39
+    spriteID: 3e051475a8294ff40a49a1765f9a2b96
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 872, y: 246}
+  - name: JoannaD'ArcIIIAttacks_Frame_39
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.1219512}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 612
+      y: 246
+      width: 122
+      height: 41
+    spriteID: ded64dd049d3c984992c95f6b9691bd7
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 612, y: 246}
+  - name: JoannaD'ArcIIIAttacks_Frame_40
+    originalName: 
+    pivot: {x: 0.39344263, y: -1.1463414}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 742
+      y: 246
+      width: 122
+      height: 41
+    spriteID: 4c89ea25e307b1540ab4fa0d564d8f35
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 742, y: 246}
+  - name: JoannaD'ArcIIIAttacks_Frame_41
+    originalName: 
+    pivot: {x: 0.75, y: -1.0681819}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 953
+      y: 526
+      width: 64
+      height: 44
+    spriteID: 8d25e51db94996943ace576204af09ea
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 953, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_42
+    originalName: 
+    pivot: {x: 0.5647059, y: -0.48453608}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 194
+      width: 85
+      height: 97
+    spriteID: 984e0139ef975b8409be500650b1feb5
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_43
+    originalName: 
+    pivot: {x: 0.5647059, y: -0.48958334}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 97
+      y: 194
+      width: 85
+      height: 96
+    spriteID: b2de86a2479a4f64393fbbc32e4ef393
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 97, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_44
+    originalName: 
+    pivot: {x: 0.5647059, y: -0.5222222}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 285
+      y: 194
+      width: 85
+      height: 90
+    spriteID: be9d59c58b1e79c4294d345c1f44ffec
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 285, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_45
+    originalName: 
+    pivot: {x: 0.55172414, y: -0.51648355}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 190
+      y: 194
+      width: 87
+      height: 91
+    spriteID: 4e9d74f80d07539479a30003345b16ea
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 190, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_46
+    originalName: 
+    pivot: {x: 0.48000002, y: -0.53409094}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 98
+      width: 100
+      height: 88
+    spriteID: 1899fca2c78666f448220ff076089d36
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_47
+    originalName: 
+    pivot: {x: 0.5393259, y: -0.5402299}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 315
+      y: 98
+      width: 89
+      height: 87
+    spriteID: 1d8a2bfefb690ac42be33835b65e6247
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 315, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_48
+    originalName: 
+    pivot: {x: 0.5393259, y: -0.5875}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 412
+      y: 98
+      width: 89
+      height: 80
+    spriteID: 5ad8c53a4e6493d458f6a93caa48ca63
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 412, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_49
+    originalName: 
+    pivot: {x: 0.54545456, y: -0.5949367}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 509
+      y: 98
+      width: 88
+      height: 79
+    spriteID: 1a1c8de11160fd54b82e5e07435bceb3
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 509, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_50
+    originalName: 
+    pivot: {x: 0.54545456, y: -0.6025641}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 605
+      y: 98
+      width: 88
+      height: 78
+    spriteID: 9d0bbf7a8895b9f49a4c85a595e6d0a3
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 605, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_51
+    originalName: 
+    pivot: {x: 0.5217391, y: -0.5402299}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 215
+      y: 98
+      width: 92
+      height: 87
+    spriteID: 88b96f27a0c055c44a31efda0c35cef7
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 215, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_52
+    originalName: 
+    pivot: {x: 0.4571429, y: -0.54651165}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 4
+      width: 105
+      height: 86
+    spriteID: 2e71e750fe6d9cc4cb8092476fd05785
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_53
+    originalName: 
+    pivot: {x: 0.5052632, y: -0.53409094}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 112
+      y: 98
+      width: 95
+      height: 88
+    spriteID: d07b0e5bb093a8349bed4bf83b8cc630
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 112, y: 98}
+  - name: JoannaD'ArcIIIAttacks_Frame_54
+    originalName: 
+    pivot: {x: 0.5, y: -0.7966102}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 378
+      y: 194
+      width: 96
+      height: 59
+    spriteID: 9b3bac22a9924924da1702b88bd4124a
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 378, y: 194}
+  - name: JoannaD'ArcIIIAttacks_Frame_55
+    originalName: 
+    pivot: {x: 0.48979595, y: -1.0444444}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 91
+      y: 350
+      width: 98
+      height: 45
+    spriteID: 87776718fb305f542b27c2a8dc4708b2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 91, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_56
+    originalName: 
+    pivot: {x: 0.49019608, y: -0.9791667}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 338
+      y: 4
+      width: 102
+      height: 48
+    spriteID: 10cbcc29ce0f98947bc1801e5da05c0f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 338, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_57
+    originalName: 
+    pivot: {x: 0.47572815, y: -0.9591837}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 227
+      y: 4
+      width: 103
+      height: 49
+    spriteID: f373c2093a72b284fb894ca70b3d9f16
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 227, y: 4}
+  - name: JoannaD'ArcIIIAttacks_Frame_58
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0444444}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 526
+      width: 79
+      height: 45
+    spriteID: 1b6357b1c4a11eb4bb73ec02193b0619
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_59
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0217391}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 639
+      y: 467
+      width: 79
+      height: 46
+    spriteID: 40afb1b1f7ab4114ea76cdcdfc92650b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 639, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_60
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 711
+      y: 299
+      width: 79
+      height: 43
+    spriteID: a91f9305fa3875f4282b6d37304bd438
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 711, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_61
+    originalName: 
+    pivot: {x: 0.60759497, y: -1}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 457
+      y: 467
+      width: 79
+      height: 47
+    spriteID: 84f97dba55fea434e874e7ebe359f055
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 457, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_62
+    originalName: 
+    pivot: {x: 0.60759497, y: -0.83928573}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 350
+      width: 79
+      height: 56
+    spriteID: 742b9c947bb176646a298a3a290698c0
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_63
+    originalName: 
+    pivot: {x: 0.60759497, y: -0.94000006}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 91
+      y: 467
+      width: 79
+      height: 50
+    spriteID: 3e186db2e45aad74394286aed72d4ad8
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 91, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_64
+    originalName: 
+    pivot: {x: 0.60759497, y: -0.9791667}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 370
+      y: 467
+      width: 79
+      height: 48
+    spriteID: 8ec7e5b4544368248944514e9452a374
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 370, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_65
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0444444}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 91
+      y: 526
+      width: 79
+      height: 45
+    spriteID: b2957f85a1dbb5c4c9b011b6d22f2d43
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 91, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_66
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0217391}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 726
+      y: 467
+      width: 79
+      height: 46
+    spriteID: c67c5132163686140aa64e46f3434e9e
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 726, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_67
+    originalName: 
+    pivot: {x: 0.60759497, y: -0.9215687}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 467
+      width: 79
+      height: 51
+    spriteID: 1872347f6475cb541b03f52aa162325d
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_68
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 798
+      y: 299
+      width: 79
+      height: 43
+    spriteID: f0a4a6b4b0654b640b8ac8f5c8902aa9
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 798, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_69
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 885
+      y: 299
+      width: 79
+      height: 43
+    spriteID: a3af81a8e85d6b8499942f19bb537b38
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 885, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_70
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 178
+      y: 526
+      width: 79
+      height: 43
+    spriteID: 8d0802503d074344092989ed4d4b453b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 178, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_71
+    originalName: 
+    pivot: {x: 0.60759497, y: -1.0930233}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 265
+      y: 526
+      width: 79
+      height: 43
+    spriteID: 74f76e4be89c9b34badd6bc2cd9875ed
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 265, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_72
+    originalName: 
+    pivot: {x: 0.5783133, y: -0.97872347}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 178
+      y: 467
+      width: 83
+      height: 47
+    spriteID: 3cb4055f9adb82d46a6ed7899b896439
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 178, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_73
+    originalName: 
+    pivot: {x: 0.5217391, y: -1.0444444}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 612
+      y: 414
+      width: 92
+      height: 45
+    spriteID: fe8407253dd0dbc47b10aa6d740cdb47
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 612, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_74
+    originalName: 
+    pivot: {x: 0.55172414, y: -1.0454545}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 810
+      y: 414
+      width: 87
+      height: 44
+    spriteID: 39e16de111a0a2a4e82ff6cdc70c507d
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 810, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_75
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.1282052}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 813
+      y: 467
+      width: 93
+      height: 39
+    spriteID: 63cf4aff136df3a44b3320a93384dc1c
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 813, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_76
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.0487804}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 905
+      y: 414
+      width: 93
+      height: 41
+    spriteID: e9d528fcaf7aa474790a60e271efe98a
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 905, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_77
+    originalName: 
+    pivot: {x: 0.51063836, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 448
+      y: 54
+      width: 94
+      height: 36
+    spriteID: 5e904bcdca48e5a4e8dc0adf03a0052f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 416, y: 7}
+  - name: JoannaD'ArcIIIAttacks_Frame_78
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 307
+      y: 299
+      width: 93
+      height: 37
+    spriteID: ffb7489d61c5043479f762c0cd97521e
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 307, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_79
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 408
+      y: 299
+      width: 93
+      height: 37
+    spriteID: fb5edfe5d677f164e98b9669d6332227
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 408, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_80
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.2702703}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 509
+      y: 299
+      width: 93
+      height: 37
+    spriteID: 18680779597e4234f8ed07012d801d9e
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 509, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_81
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.1463414}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 269
+      y: 467
+      width: 93
+      height: 41
+    spriteID: cf6edb06bb513ba45b76ac131a5d4676
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 269, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_82
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.84444445}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 414
+      width: 93
+      height: 45
+    spriteID: fff078ce356246c4198630757fc0dbf2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 4, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_83
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 549
+      y: 526
+      width: 93
+      height: 36
+    spriteID: ba2c9c731059b1447b96e1f4d2d9ef95
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 549, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_84
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 650
+      y: 526
+      width: 93
+      height: 36
+    spriteID: d5dc3cc9688f851458f903f7a154b2d0
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 650, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_85
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 751
+      y: 526
+      width: 93
+      height: 36
+    spriteID: 19eeb1a16ed086745aef1b5c282e9bd2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 751, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_86
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 852
+      y: 526
+      width: 93
+      height: 36
+    spriteID: 144e3eea364c5a2478b157e940b22067
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 852, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_87
+    originalName: 
+    pivot: {x: 0.5052632, y: -1.0681819}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 509
+      y: 414
+      width: 95
+      height: 44
+    spriteID: ae9f1ccc322bb384b88276944c0549f1
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 509, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_88
+    originalName: 
+    pivot: {x: 0.4615385, y: -1.1190476}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 587
+      y: 350
+      width: 104
+      height: 42
+    spriteID: 73426b04dbc5deb47857df8b4c1a71e5
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 587, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_89
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.2432432}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 610
+      y: 299
+      width: 93
+      height: 37
+    spriteID: 0756a95b3846845469ffd9a889d63ef2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 610, y: 299}
+  - name: JoannaD'ArcIIIAttacks_Frame_90
+    originalName: 
+    pivot: {x: 0.51063836, y: -1.3055556}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 447
+      y: 526
+      width: 94
+      height: 36
+    spriteID: 37aeff640f80ac744abd1d474a754021
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 447, y: 526}
+  - name: JoannaD'ArcIIIAttacks_Frame_91
+    originalName: 
+    pivot: {x: 0.5161291, y: -1.1282052}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 914
+      y: 467
+      width: 93
+      height: 39
+    spriteID: 13d756a65a313844eaa78e6500034d6b
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 914, y: 467}
+  - name: JoannaD'ArcIIIAttacks_Frame_92
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.8043478}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 903
+      y: 350
+      width: 93
+      height: 46
+    spriteID: e076f4631dde3784394d203c1d2a9780
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 903, y: 350}
+  - name: JoannaD'ArcIIIAttacks_Frame_93
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.84444445}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 105
+      y: 414
+      width: 93
+      height: 45
+    spriteID: 7ac25ba06068c554ea1bc0f11e072d09
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 105, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_94
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.84444445}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 206
+      y: 414
+      width: 93
+      height: 45
+    spriteID: 2599c9083ab318044abf545c80e722bf
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 206, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_95
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.84444445}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 307
+      y: 414
+      width: 93
+      height: 45
+    spriteID: a5fdc48589212a64e81c1013afaa8680
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 307, y: 414}
+  - name: JoannaD'ArcIIIAttacks_Frame_96
+    originalName: 
+    pivot: {x: 0.5161291, y: -0.84444445}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    rect:
+      serializedVersion: 2
+      x: 408
+      y: 414
+      width: 93
+      height: 45
+    spriteID: 73ecad0d337ac4648adc23fbb7b345ec
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 408, y: 414}
+  spriteSheetImportData: []
+  asepriteLayers:
+  - layerIndex: 0
+    guid: 5924272
+    name: JoannaD'ArcIIIAttacks
+    layerFlags: 0
+    layerType: 0
+    blendMode: 0
+    cells:
+    - name: JoannaD'ArcIIIAttacks_Frame_0
+      frameIndex: 0
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 43
+      spriteId: 3c56412806c443746893c9d229915dc8
+    - name: JoannaD'ArcIIIAttacks_Frame_1
+      frameIndex: 1
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 38
+      spriteId: ee350039b34896d4991fc6b8533fe2c2
+    - name: JoannaD'ArcIIIAttacks_Frame_2
+      frameIndex: 2
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 38
+      spriteId: da12e717996438f43927d9756c444a89
+    - name: JoannaD'ArcIIIAttacks_Frame_3
+      frameIndex: 3
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 36
+      spriteId: 7a7c68127579ba64cb7358e4aafee21f
+    - name: JoannaD'ArcIIIAttacks_Frame_4
+      frameIndex: 4
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 36
+      spriteId: 8b83d13a212922941ad238ca190438bb
+    - name: JoannaD'ArcIIIAttacks_Frame_5
+      frameIndex: 5
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 36
+      spriteId: a6140edc641e81844a27275150760830
+    - name: JoannaD'ArcIIIAttacks_Frame_6
+      frameIndex: 6
+      cellRect:
+        x: 32
+        y: 47
+        width: 127
+        height: 44
+      spriteId: 56cac5683c7ab394d9abb6b894956e24
+    - name: JoannaD'ArcIIIAttacks_Frame_7
+      frameIndex: 7
+      cellRect:
+        x: 32
+        y: 47
+        width: 136
+        height: 42
+      spriteId: a9559f2a380be6846bae520591d4ceca
+    - name: JoannaD'ArcIIIAttacks_Frame_8
+      frameIndex: 8
+      cellRect:
+        x: 32
+        y: 47
+        width: 138
+        height: 43
+      spriteId: dfae51ccf17200346af7aa8a28f8de56
+    - name: JoannaD'ArcIIIAttacks_Frame_9
+      frameIndex: 9
+      cellRect:
+        x: 32
+        y: 47
+        width: 126
+        height: 42
+      spriteId: 0252d5c202b5e81479aa49e7de4feb47
+    - name: JoannaD'ArcIIIAttacks_Frame_10
+      frameIndex: 10
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 36
+      spriteId: da270af7cbf2ff44eab30390c28d8774
+    - name: JoannaD'ArcIIIAttacks_Frame_11
+      frameIndex: 11
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 37
+      spriteId: 700b85f246dd85244bf159ab761d8d5c
+    - name: JoannaD'ArcIIIAttacks_Frame_12
+      frameIndex: 12
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 37
+      spriteId: 4ee26d1ea398b6340aaeb2bd6846f409
+    - name: JoannaD'ArcIIIAttacks_Frame_13
+      frameIndex: 13
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 38
+      spriteId: 04f3b25b2a18cfa4a8a44515245ed386
+    - name: JoannaD'ArcIIIAttacks_Frame_14
+      frameIndex: 14
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 37
+      spriteId: a37a78a603f54ae4ba4a1d78819d673f
+    - name: JoannaD'ArcIIIAttacks_Frame_15
+      frameIndex: 15
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 38
+      spriteId: 72e1b164c59db8149be69e4129bb04d0
+    - name: JoannaD'ArcIIIAttacks_Frame_16
+      frameIndex: 16
+      cellRect:
+        x: 32
+        y: 46
+        width: 122
+        height: 41
+      spriteId: 58824baf136f8684b93b0505c5e6dce1
+    - name: JoannaD'ArcIIIAttacks_Frame_17
+      frameIndex: 17
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 41
+      spriteId: 441e2f68245b8d8479957dbc8cb69342
+    - name: JoannaD'ArcIIIAttacks_Frame_18
+      frameIndex: 18
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 39
+      spriteId: 6ec4e3558ac78a948803724e047023b7
+    - name: JoannaD'ArcIIIAttacks_Frame_19
+      frameIndex: 19
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 38
+      spriteId: 848dce8f0b1ccd1419fc74cb8878972d
+    - name: JoannaD'ArcIIIAttacks_Frame_20
+      frameIndex: 20
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 40
+      spriteId: 4355f348ca9f9344a8deeb36a7ed2fac
+    - name: JoannaD'ArcIIIAttacks_Frame_21
+      frameIndex: 21
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 37
+      spriteId: bce85aaf42fe40b4e93358b782ea1f1b
+    - name: JoannaD'ArcIIIAttacks_Frame_22
+      frameIndex: 22
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 36
+      spriteId: 37227b6cd82f7a44e9e7d7adaad19c1b
+    - name: JoannaD'ArcIIIAttacks_Frame_23
+      frameIndex: 23
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 42
+      spriteId: 167559b31a9233c4b938817aeb6c2e1f
+    - name: JoannaD'ArcIIIAttacks_Frame_24
+      frameIndex: 24
+      cellRect:
+        x: 32
+        y: 47
+        width: 98
+        height: 44
+      spriteId: cd4a2e2a34e783e49b17422d0f31df6d
+    - name: JoannaD'ArcIIIAttacks_Frame_25
+      frameIndex: 25
+      cellRect:
+        x: 32
+        y: 47
+        width: 90
+        height: 43
+      spriteId: a6bedefbc5de4094fba006386947833b
+    - name: JoannaD'ArcIIIAttacks_Frame_26
+      frameIndex: 26
+      cellRect:
+        x: 32
+        y: 47
+        width: 84
+        height: 36
+      spriteId: f7d57712a343b1e4ba03d4caa6733f71
+    - name: JoannaD'ArcIIIAttacks_Frame_27
+      frameIndex: 27
+      cellRect:
+        x: 32
+        y: 47
+        width: 88
+        height: 37
+      spriteId: d13f69ba3626c784f87beac95276fc56
+    - name: JoannaD'ArcIIIAttacks_Frame_28
+      frameIndex: 28
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 37
+      spriteId: e7a4bc4aecbb89145af7eeba997ca0f0
+    - name: JoannaD'ArcIIIAttacks_Frame_29
+      frameIndex: 29
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 41
+      spriteId: 2c0dca82c474ede4fbe68a71028c1a56
+    - name: JoannaD'ArcIIIAttacks_Frame_30
+      frameIndex: 30
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 36
+      spriteId: 1eabb6204f6d30a45ab3a8df98b7988d
+    - name: JoannaD'ArcIIIAttacks_Frame_31
+      frameIndex: 31
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 36
+      spriteId: 0197fa73f06f84042943ec6a3812a291
+    - name: JoannaD'ArcIIIAttacks_Frame_32
+      frameIndex: 32
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 36
+      spriteId: 332e6da3ee1fe4f44af4b7a46c4ce06a
+    - name: JoannaD'ArcIIIAttacks_Frame_33
+      frameIndex: 33
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 36
+      spriteId: d9704c880f356464fad915471a7e4180
+    - name: JoannaD'ArcIIIAttacks_Frame_34
+      frameIndex: 34
+      cellRect:
+        x: 32
+        y: 47
+        width: 90
+        height: 48
+      spriteId: 74e4c3d550dfb2448b4d562a1ea4ebfc
+    - name: JoannaD'ArcIIIAttacks_Frame_35
+      frameIndex: 35
+      cellRect:
+        x: 32
+        y: 47
+        width: 102
+        height: 50
+      spriteId: 880b151c53b9f8d42bbc531e82d30217
+    - name: JoannaD'ArcIIIAttacks_Frame_36
+      frameIndex: 36
+      cellRect:
+        x: 32
+        y: 47
+        width: 105
+        height: 43
+      spriteId: b2e00bfdcfd2d414ba8854eeaad8bf27
+    - name: JoannaD'ArcIIIAttacks_Frame_37
+      frameIndex: 37
+      cellRect:
+        x: 32
+        y: 47
+        width: 111
+        height: 42
+      spriteId: 5e26b37e415e8db4bbed933ed3ed5301
+    - name: JoannaD'ArcIIIAttacks_Frame_38
+      frameIndex: 38
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 39
+      spriteId: 3e051475a8294ff40a49a1765f9a2b96
+    - name: JoannaD'ArcIIIAttacks_Frame_39
+      frameIndex: 39
+      cellRect:
+        x: 32
+        y: 46
+        width: 122
+        height: 41
+      spriteId: ded64dd049d3c984992c95f6b9691bd7
+    - name: JoannaD'ArcIIIAttacks_Frame_40
+      frameIndex: 40
+      cellRect:
+        x: 32
+        y: 47
+        width: 122
+        height: 41
+      spriteId: 4c89ea25e307b1540ab4fa0d564d8f35
+    - name: JoannaD'ArcIIIAttacks_Frame_41
+      frameIndex: 41
+      cellRect:
+        x: 32
+        y: 47
+        width: 64
+        height: 44
+      spriteId: 8d25e51db94996943ace576204af09ea
+    - name: JoannaD'ArcIIIAttacks_Frame_42
+      frameIndex: 42
+      cellRect:
+        x: 32
+        y: 47
+        width: 85
+        height: 97
+      spriteId: 984e0139ef975b8409be500650b1feb5
+    - name: JoannaD'ArcIIIAttacks_Frame_43
+      frameIndex: 43
+      cellRect:
+        x: 32
+        y: 47
+        width: 85
+        height: 96
+      spriteId: b2de86a2479a4f64393fbbc32e4ef393
+    - name: JoannaD'ArcIIIAttacks_Frame_44
+      frameIndex: 44
+      cellRect:
+        x: 32
+        y: 47
+        width: 85
+        height: 90
+      spriteId: be9d59c58b1e79c4294d345c1f44ffec
+    - name: JoannaD'ArcIIIAttacks_Frame_45
+      frameIndex: 45
+      cellRect:
+        x: 32
+        y: 47
+        width: 87
+        height: 91
+      spriteId: 4e9d74f80d07539479a30003345b16ea
+    - name: JoannaD'ArcIIIAttacks_Frame_46
+      frameIndex: 46
+      cellRect:
+        x: 32
+        y: 47
+        width: 100
+        height: 88
+      spriteId: 1899fca2c78666f448220ff076089d36
+    - name: JoannaD'ArcIIIAttacks_Frame_47
+      frameIndex: 47
+      cellRect:
+        x: 32
+        y: 47
+        width: 89
+        height: 87
+      spriteId: 1d8a2bfefb690ac42be33835b65e6247
+    - name: JoannaD'ArcIIIAttacks_Frame_48
+      frameIndex: 48
+      cellRect:
+        x: 32
+        y: 47
+        width: 89
+        height: 80
+      spriteId: 5ad8c53a4e6493d458f6a93caa48ca63
+    - name: JoannaD'ArcIIIAttacks_Frame_49
+      frameIndex: 49
+      cellRect:
+        x: 32
+        y: 47
+        width: 88
+        height: 79
+      spriteId: 1a1c8de11160fd54b82e5e07435bceb3
+    - name: JoannaD'ArcIIIAttacks_Frame_50
+      frameIndex: 50
+      cellRect:
+        x: 32
+        y: 47
+        width: 88
+        height: 78
+      spriteId: 9d0bbf7a8895b9f49a4c85a595e6d0a3
+    - name: JoannaD'ArcIIIAttacks_Frame_51
+      frameIndex: 51
+      cellRect:
+        x: 32
+        y: 47
+        width: 92
+        height: 87
+      spriteId: 88b96f27a0c055c44a31efda0c35cef7
+    - name: JoannaD'ArcIIIAttacks_Frame_52
+      frameIndex: 52
+      cellRect:
+        x: 32
+        y: 47
+        width: 105
+        height: 86
+      spriteId: 2e71e750fe6d9cc4cb8092476fd05785
+    - name: JoannaD'ArcIIIAttacks_Frame_53
+      frameIndex: 53
+      cellRect:
+        x: 32
+        y: 47
+        width: 95
+        height: 88
+      spriteId: d07b0e5bb093a8349bed4bf83b8cc630
+    - name: JoannaD'ArcIIIAttacks_Frame_54
+      frameIndex: 54
+      cellRect:
+        x: 32
+        y: 47
+        width: 96
+        height: 59
+      spriteId: 9b3bac22a9924924da1702b88bd4124a
+    - name: JoannaD'ArcIIIAttacks_Frame_55
+      frameIndex: 55
+      cellRect:
+        x: 32
+        y: 47
+        width: 98
+        height: 45
+      spriteId: 87776718fb305f542b27c2a8dc4708b2
+    - name: JoannaD'ArcIIIAttacks_Frame_56
+      frameIndex: 56
+      cellRect:
+        x: 30
+        y: 47
+        width: 102
+        height: 48
+      spriteId: 10cbcc29ce0f98947bc1801e5da05c0f
+    - name: JoannaD'ArcIIIAttacks_Frame_57
+      frameIndex: 57
+      cellRect:
+        x: 31
+        y: 47
+        width: 103
+        height: 49
+      spriteId: f373c2093a72b284fb894ca70b3d9f16
+    - name: JoannaD'ArcIIIAttacks_Frame_58
+      frameIndex: 58
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 45
+      spriteId: 1b6357b1c4a11eb4bb73ec02193b0619
+    - name: JoannaD'ArcIIIAttacks_Frame_59
+      frameIndex: 59
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 46
+      spriteId: 40afb1b1f7ab4114ea76cdcdfc92650b
+    - name: JoannaD'ArcIIIAttacks_Frame_60
+      frameIndex: 60
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 43
+      spriteId: a91f9305fa3875f4282b6d37304bd438
+    - name: JoannaD'ArcIIIAttacks_Frame_61
+      frameIndex: 61
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 47
+      spriteId: 84f97dba55fea434e874e7ebe359f055
+    - name: JoannaD'ArcIIIAttacks_Frame_62
+      frameIndex: 62
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 56
+      spriteId: 742b9c947bb176646a298a3a290698c0
+    - name: JoannaD'ArcIIIAttacks_Frame_63
+      frameIndex: 63
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 50
+      spriteId: 3e186db2e45aad74394286aed72d4ad8
+    - name: JoannaD'ArcIIIAttacks_Frame_64
+      frameIndex: 64
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 48
+      spriteId: 8ec7e5b4544368248944514e9452a374
+    - name: JoannaD'ArcIIIAttacks_Frame_65
+      frameIndex: 65
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 45
+      spriteId: b2957f85a1dbb5c4c9b011b6d22f2d43
+    - name: JoannaD'ArcIIIAttacks_Frame_66
+      frameIndex: 66
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 46
+      spriteId: c67c5132163686140aa64e46f3434e9e
+    - name: JoannaD'ArcIIIAttacks_Frame_67
+      frameIndex: 67
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 51
+      spriteId: 1872347f6475cb541b03f52aa162325d
+    - name: JoannaD'ArcIIIAttacks_Frame_68
+      frameIndex: 68
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 43
+      spriteId: f0a4a6b4b0654b640b8ac8f5c8902aa9
+    - name: JoannaD'ArcIIIAttacks_Frame_69
+      frameIndex: 69
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 43
+      spriteId: a3af81a8e85d6b8499942f19bb537b38
+    - name: JoannaD'ArcIIIAttacks_Frame_70
+      frameIndex: 70
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 43
+      spriteId: 8d0802503d074344092989ed4d4b453b
+    - name: JoannaD'ArcIIIAttacks_Frame_71
+      frameIndex: 71
+      cellRect:
+        x: 32
+        y: 47
+        width: 79
+        height: 43
+      spriteId: 74f76e4be89c9b34badd6bc2cd9875ed
+    - name: JoannaD'ArcIIIAttacks_Frame_72
+      frameIndex: 72
+      cellRect:
+        x: 32
+        y: 46
+        width: 83
+        height: 47
+      spriteId: 3cb4055f9adb82d46a6ed7899b896439
+    - name: JoannaD'ArcIIIAttacks_Frame_73
+      frameIndex: 73
+      cellRect:
+        x: 32
+        y: 47
+        width: 92
+        height: 45
+      spriteId: fe8407253dd0dbc47b10aa6d740cdb47
+    - name: JoannaD'ArcIIIAttacks_Frame_74
+      frameIndex: 74
+      cellRect:
+        x: 32
+        y: 46
+        width: 87
+        height: 44
+      spriteId: 39e16de111a0a2a4e82ff6cdc70c507d
+    - name: JoannaD'ArcIIIAttacks_Frame_75
+      frameIndex: 75
+      cellRect:
+        x: 32
+        y: 44
+        width: 93
+        height: 39
+      spriteId: 63cf4aff136df3a44b3320a93384dc1c
+    - name: JoannaD'ArcIIIAttacks_Frame_76
+      frameIndex: 76
+      cellRect:
+        x: 32
+        y: 43
+        width: 93
+        height: 41
+      spriteId: e9d528fcaf7aa474790a60e271efe98a
+    - name: JoannaD'ArcIIIAttacks_Frame_77
+      frameIndex: 77
+      cellRect:
+        x: 0
+        y: 0
+        width: 160
+        height: 144
+      spriteId: 5e904bcdca48e5a4e8dc0adf03a0052f
+    - name: JoannaD'ArcIIIAttacks_Frame_78
+      frameIndex: 78
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 37
+      spriteId: ffb7489d61c5043479f762c0cd97521e
+    - name: JoannaD'ArcIIIAttacks_Frame_79
+      frameIndex: 79
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 37
+      spriteId: fb5edfe5d677f164e98b9669d6332227
+    - name: JoannaD'ArcIIIAttacks_Frame_80
+      frameIndex: 80
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 37
+      spriteId: 18680779597e4234f8ed07012d801d9e
+    - name: JoannaD'ArcIIIAttacks_Frame_81
+      frameIndex: 81
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 41
+      spriteId: cf6edb06bb513ba45b76ac131a5d4676
+    - name: JoannaD'ArcIIIAttacks_Frame_82
+      frameIndex: 82
+      cellRect:
+        x: 32
+        y: 38
+        width: 93
+        height: 45
+      spriteId: fff078ce356246c4198630757fc0dbf2
+    - name: JoannaD'ArcIIIAttacks_Frame_83
+      frameIndex: 83
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 36
+      spriteId: ba2c9c731059b1447b96e1f4d2d9ef95
+    - name: JoannaD'ArcIIIAttacks_Frame_84
+      frameIndex: 84
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 36
+      spriteId: d5dc3cc9688f851458f903f7a154b2d0
+    - name: JoannaD'ArcIIIAttacks_Frame_85
+      frameIndex: 85
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 36
+      spriteId: 19eeb1a16ed086745aef1b5c282e9bd2
+    - name: JoannaD'ArcIIIAttacks_Frame_86
+      frameIndex: 86
+      cellRect:
+        x: 32
+        y: 47
+        width: 93
+        height: 36
+      spriteId: 144e3eea364c5a2478b157e940b22067
+    - name: JoannaD'ArcIIIAttacks_Frame_87
+      frameIndex: 87
+      cellRect:
+        x: 32
+        y: 47
+        width: 95
+        height: 44
+      spriteId: ae9f1ccc322bb384b88276944c0549f1
+    - name: JoannaD'ArcIIIAttacks_Frame_88
+      frameIndex: 88
+      cellRect:
+        x: 32
+        y: 47
+        width: 104
+        height: 42
+      spriteId: 73426b04dbc5deb47857df8b4c1a71e5
+    - name: JoannaD'ArcIIIAttacks_Frame_89
+      frameIndex: 89
+      cellRect:
+        x: 32
+        y: 46
+        width: 93
+        height: 37
+      spriteId: 0756a95b3846845469ffd9a889d63ef2
+    - name: JoannaD'ArcIIIAttacks_Frame_90
+      frameIndex: 90
+      cellRect:
+        x: 32
+        y: 47
+        width: 94
+        height: 36
+      spriteId: 37aeff640f80ac744abd1d474a754021
+    - name: JoannaD'ArcIIIAttacks_Frame_91
+      frameIndex: 91
+      cellRect:
+        x: 32
+        y: 44
+        width: 93
+        height: 39
+      spriteId: 13d756a65a313844eaa78e6500034d6b
+    - name: JoannaD'ArcIIIAttacks_Frame_92
+      frameIndex: 92
+      cellRect:
+        x: 32
+        y: 37
+        width: 93
+        height: 46
+      spriteId: e076f4631dde3784394d203c1d2a9780
+    - name: JoannaD'ArcIIIAttacks_Frame_93
+      frameIndex: 93
+      cellRect:
+        x: 32
+        y: 38
+        width: 93
+        height: 45
+      spriteId: 7ac25ba06068c554ea1bc0f11e072d09
+    - name: JoannaD'ArcIIIAttacks_Frame_94
+      frameIndex: 94
+      cellRect:
+        x: 32
+        y: 38
+        width: 93
+        height: 45
+      spriteId: 2599c9083ab318044abf545c80e722bf
+    - name: JoannaD'ArcIIIAttacks_Frame_95
+      frameIndex: 95
+      cellRect:
+        x: 32
+        y: 38
+        width: 93
+        height: 45
+      spriteId: a5fdc48589212a64e81c1013afaa8680
+    - name: JoannaD'ArcIIIAttacks_Frame_96
+      frameIndex: 96
+      cellRect:
+        x: 32
+        y: 38
+        width: 93
+        height: 45
+      spriteId: 73ecad0d337ac4648adc23fbb7b345ec
+    linkedCells: []
+    parentIndex: -1
+  platformSettings: []
+  generatePhysicsShape: 0
+  secondarySpriteTextures: []
+  spritePackingTag: 
+  canvasSize: {x: 160, y: 144}

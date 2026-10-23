@@ -1,0 +1,167 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 键位设置页的一行：左边是动作名，右边是当前按键按钮。
+///
+/// 点按钮进入"等待输入"状态，按下任意键即绑定到该动作；Esc 取消。
+/// 本轮只改内存里的绑定，不落盘（存档/配置持久化留到后续阶段）。
+/// </summary>
+public class KeyBindingRow : MonoBehaviour
+{
+    [Header("动作")]
+    [Tooltip("显示在左侧的动作名，例如「移动向上」")]
+    [SerializeField] private string actionName = "移动向上";
+
+    [Tooltip("当前绑定的按键")]
+    [SerializeField] private KeyCode key = KeyCode.W;
+
+    [Tooltip("重置设置时回到的按键")]
+    [SerializeField] private KeyCode defaultKey = KeyCode.W;
+
+    [Header("结构引用")]
+    [SerializeField] private Text actionLabel;
+    [SerializeField] private Text keyLabel;
+    [SerializeField] private Button keyButton;
+    [SerializeField] private Image keyImage;
+
+    [Header("等待输入时的贴图")]
+    [SerializeField] private Sprite normalSprite;
+    [SerializeField] private Sprite listeningSprite;
+
+    private bool listening;
+
+    /// <summary>动作名。</summary>
+    public string ActionName { get { return actionName; } }
+
+    /// <summary>当前绑定的按键。</summary>
+    public KeyCode Key { get { return key; } }
+
+    /// <summary>是否正在等待玩家按键。</summary>
+    public bool IsListening { get { return listening; } }
+
+    private void Start()
+    {
+        EnsureRefs();
+
+        if (keyButton != null)
+        {
+            keyButton.onClick.RemoveAllListeners();
+            keyButton.onClick.AddListener(BeginListen);
+        }
+
+        Refresh();
+    }
+
+    private void EnsureRefs()
+    {
+        if (actionLabel == null)
+        {
+            Transform t = transform.Find("Text_Action");
+            if (t != null) actionLabel = t.GetComponent<Text>();
+        }
+        if (keyLabel == null)
+        {
+            Transform t = transform.Find("Btn_Key/Text_Key");
+            if (t != null) keyLabel = t.GetComponent<Text>();
+        }
+        if (keyButton == null)
+        {
+            Transform t = transform.Find("Btn_Key");
+            if (t != null) keyButton = t.GetComponent<Button>();
+        }
+        if (keyImage == null && keyButton != null) keyImage = keyButton.GetComponent<Image>();
+    }
+
+    /// <summary>由构建脚本调用，一次性写好动作与默认键。</summary>
+    public void Configure(string newActionName, KeyCode newKey, Sprite normal, Sprite listening)
+    {
+        actionName = newActionName;
+        key = newKey;
+        defaultKey = newKey;
+        normalSprite = normal;
+        listeningSprite = listening;
+    }
+
+    /// <summary>进入等待输入状态。</summary>
+    public void BeginListen()
+    {
+        listening = true;
+
+        if (keyLabel != null) keyLabel.text = "按下按键…";
+        if (keyImage != null && listeningSprite != null) keyImage.sprite = listeningSprite;
+    }
+
+    /// <summary>回到默认按键（重置设置时用）。</summary>
+    public void ResetToDefault()
+    {
+        key = defaultKey;
+        listening = false;
+        Refresh();
+    }
+
+    private void Update()
+    {
+        if (!listening) return;
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            listening = false;
+            Refresh();
+            return;
+        }
+
+        foreach (KeyCode candidate in System.Enum.GetValues(typeof(KeyCode)))
+        {
+            if (candidate == KeyCode.Escape) continue;
+            if (!Input.GetKeyDown(candidate)) continue;
+
+            key = candidate;
+            listening = false;
+            Refresh();
+            return;
+        }
+    }
+
+    private void Refresh()
+    {
+        if (actionLabel != null) actionLabel.text = actionName;
+        if (keyLabel != null) keyLabel.text = KeyName(key);
+        if (keyImage != null && normalSprite != null) keyImage.sprite = normalSprite;
+    }
+
+    /// <summary>把 KeyCode 转成玩家看得懂的短名（W / 空格 / Esc …）。</summary>
+    public static string KeyName(KeyCode code)
+    {
+        switch (code)
+        {
+            case KeyCode.Space: return "空格";
+            case KeyCode.Escape: return "Esc";
+            case KeyCode.LeftShift: return "左Shift";
+            case KeyCode.RightShift: return "右Shift";
+            case KeyCode.LeftControl: return "左Ctrl";
+            case KeyCode.RightControl: return "右Ctrl";
+            case KeyCode.LeftAlt: return "左Alt";
+            case KeyCode.RightAlt: return "右Alt";
+            case KeyCode.Tab: return "Tab";
+            case KeyCode.Return: return "回车";
+            case KeyCode.Backspace: return "退格";
+            case KeyCode.UpArrow: return "↑";
+            case KeyCode.DownArrow: return "↓";
+            case KeyCode.LeftArrow: return "←";
+            case KeyCode.RightArrow: return "→";
+            case KeyCode.Mouse0: return "鼠标左键";
+            case KeyCode.Mouse1: return "鼠标右键";
+        }
+
+        string name = code.ToString();
+
+        // Alpha0~Alpha9 → 0~9
+        if (name.Length == 6 && name.StartsWith("Alpha")) return name.Substring(5);
+
+        // Keypad0~Keypad9 → 小键盘 0~9
+        if (name.StartsWith("Keypad")) return "小键盘" + name.Substring(6);
+
+        return name;
+    }
+}
