@@ -1,19 +1,21 @@
+# -*- coding: utf-8 -*-
 import io
 from docx import Document
 from docx.oxml.ns import qn
-d=Document(r"B:\Unity\Rouge-GDD-v0.6.docx")
-kids=list(d.element.body.iterchildren())
-def ptext(el):
-    return "".join(n.text or "" for n in el.iter(qn("w:t")))
+d = Document(r"B:\Unity\Rouge-GDD-v0.9.3.docx")
 out=[]
-for i,el in enumerate(kids):
-    if el.tag.endswith("}p"):
-        brs=[b.get(qn("w:type")) for b in el.iter(qn("w:br"))]
-        if "page" in brs:
-            ctx=[]
-            for j in range(max(0,i-3), min(len(kids), i+3)):
-                t=kids[j].tag.split("}")[1]
-                ctx.append(f"{j}:{t}:{ptext(kids[j])[:36]!r}")
-            out.append(f"idx={i} brs={brs} empty={ptext(el).strip()==''}\n  " + "\n  ".join(ctx))
-io.open(r"B:\Unity\Rouge\tools\pg3.txt","w",encoding="utf-8").write("\n\n".join(out))
-print("ok", len(out))
+for i,el in enumerate(d.element.body):
+    if i in (54,55,80,84,85):
+        tag=el.tag.split("}")[1]
+        if tag=="p":
+            p=el
+            pPr = p.find(qn("w:pPr"))
+            out.append(f"--- idx {i}  pPr={pPr.xml.replace(chr(10),' ') if pPr is not None else None}")
+            r = p.find(qn("w:r"))
+            if r is not None:
+                rPr = r.find(qn("w:rPr"))
+                out.append(f"    rPr={rPr.xml.replace(chr(10),' ') if rPr is not None else None}")
+styles = [s.name for s in d.styles if s.type is not None]
+out.append("STYLES: " + ", ".join(styles))
+io.open(r"B:\Unity\Rouge\tools\ppr2.txt","w",encoding="utf-8").write("\n".join(out))
+print("ok")

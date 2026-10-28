@@ -1,21 +1,16 @@
+# -*- coding: utf-8 -*-
 import io
 from docx import Document
 from docx.oxml.ns import qn
-d=Document(r"B:\Unity\Rouge-GDD-v0.6.docx")
-body=d.element.body
-lines=[]
-idx=0
-for child in body.iterchildren():
-    tag=child.tag.split("}")[1]
-    if tag=="p":
-        txt="".join(n.text or "" for n in child.iter(qn("w:t")))
-        brs=[b.get(qn("w:type")) for b in child.iter(qn("w:br"))]
-        if brs or "项目大概" in txt or "一页纸摘要" in txt:
-            lines.append(f"p#{idx:3d} brs={brs} text={txt[:50]!r}")
-        idx+=1
-    elif tag=="tbl":
-        # check page break inside table
-        n=len(list(child.iter(qn("w:br"))))
-        if n: lines.append(f"tbl after p#{idx} has {n} br")
-io.open(r"B:\Unity\Rouge\tools\pg2.txt","w",encoding="utf-8").write("\n".join(lines))
-print(len(lines))
+d=Document(r"B:\Unity\Rouge-GDD-v0.9.4.docx")
+out=[]
+for i,p in enumerate(d.paragraphs):
+    t=p.text.strip()
+    if not t: continue
+    pPr=p._p.pPr
+    kn = pPr is not None and pPr.find(qn("w:keepNext")) is not None
+    kl = pPr is not None and pPr.find(qn("w:keepLines")) is not None
+    if t.startswith("3.") or "仍待你定" in t[:6] or "失败状态" in t[:6] or "【" in t[:2]:
+        out.append(f"{i:3d} {p.style.name:10s} keepNext={kn} keepLines={kl} | {t[:50]}")
+io.open(r"B:\Unity\Rouge\tools\keep.txt","w",encoding="utf-8").write("\n".join(out))
+print(len(out))
