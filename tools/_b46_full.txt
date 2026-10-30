@@ -1,0 +1,1918 @@
+[assistant]
+Two issues:
+1. Compression failed because one summary was too short — fix by dropping that range.
+2. build_v094.py: `addnext` returns None in lxml. I need to reassign cur = el after addnext.
+
+Fix: 
+```python
+el = mk(...); cur.addnext(el); cur = el
+```
+
+Let me fix the script with sed-like replacement.
+
+The pattern `cur = cur.addnext(mk(...))` → needs to become two statements.
+
+Let me rewrite those lines:
+
+```python
+    for label, key in [("作用", "zy"), ("定位", "dw"), ("目的", "md")]:
+        e = mk(body_tmpl, label, s[key]); cur.addnext(e); cur = e
+    e = mk(body_tmpl, "系统规则", None); cur.addnext(e); cur = e
+    for item in s["rules"]:
+        e = mk(bullet_tmpl, None, item, bullet=True); cur.addnext(e); cur = e
+    e = mk(body_tmpl, "边界情况", None); cur.addnext(e); cur = e
+    for item in s["edge"]:
+        e = mk(bullet_tmpl, None, item, bullet=True); cur.addnext(e); cur = e
+    e = mk(body_tmpl, "失败状态", s["fail"]); cur.addnext(e); cur = e
+    e = mk(body_tmpl, "仍待你定", s["tbd"]); cur.addnext(e); cur = e
+```
+
+Let me patch with a python script or just rewrite that block via edit tool.
+
+Let me use the edit tool on the file.
+
+Also fix compression: resend with only the two valid ranges, and for the tiny one write a longer summary.
+
+Actually simplest: resend with just m01825–m01831 and m01835–m01936, dropping m00286–m00291.
+
+Let me do the edit first, then compress + run.
+
+Let me apply the edit.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","old_string":"    cur = h\n    for label, key in [(\"作用\", \"zy\"), (\"定位\", \"dw\"), (\"目的\", \"md\")]:\n        cur = cur.addnext(mk(body_tmpl, label, s[key]))\n    cur = cur.addnext(mk(body_tmpl, \"系统规则\", None))\n    for item in s[\"rules\"]:\n        cur = cur.addnext(mk(bullet_tmpl, None, item, bullet=True))\n    cur = cur.addnext(mk(body_tmpl, \"边界情况\", None))\n    for item in s[\"edge\"]:\n        cur = cur.addnext(mk(bullet_tmpl, None, item, bullet=True))\n    cur = cur.addnext(mk(body_tmpl, \"失败状态\", s[\"fail\"]))\n    cur = cur.addnext(mk(body_tmpl, \"仍待你定\", s[\"tbd\"]))","new_string":"    cur = h\n    for label, key in [(\"作用\", \"zy\"), (\"定位\", \"dw\"), (\"目的\", \"md\")]:\n        e = mk(body_tmpl, label, s[key])\n        cur.addnext(e)\n        cur = e\n    e = mk(body_tmpl, \"系统规则\", None)\n    cur.addnext(e)\n    cur = e\n    for item in s[\"rules\"]:\n        e = mk(bullet_tmpl, None, item, bullet=True)\n        cur.addnext(e)\n        cur = e\n    e = mk(body_tmpl, \"边界情况\", None)\n    cur.addnext(e)\n    cur = e\n    for item in s[\"edge\"]:\n        e = mk(bullet_tmpl, None, item, bullet=True)\n        cur.addnext(e)\n        cur = e\n    e = mk(body_tmpl, \"失败状态\", s[\"fail\"])\n    cur.addnext(e)\n    cur = e\n    e = mk(body_tmpl, \"仍待你定\", s[\"tbd\"])\n    cur.addnext(e)\n    cur = e"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant]
+Now let me run the build script.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v094.py'","description":"Build v0.9.4 with point-based mechanism sections"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.4.docx
+blocks 257
+
+
+[assistant]
+Built. 257 blocks. Now render to verify.
+
+Let me render and check the pages containing §3.
+
+Let me use the LibreOffice kit render.
+
+[assistant • pwsh]
+{"command":"$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$root = Join-Path 'B:\\Unity' ('.dsh-office-' + [guid]::NewGuid().ToString('N'))\nNew-Item -ItemType Directory -Path $root | Out-Null\n\"ROOT=$root\"\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir (Join-Path $root 'render')","description":"Render v0.9.4 to images"}
+
+[tool • pwsh]
+ROOT=B:\Unity\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.4.docx","sourceSha256":"d9c15e40de58b048ef93043ce0f07fd7839ab364ea779342a7adca7de512ac22","dpi":144,"pageCount":28,"images":[{"index":1,"page":1,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":45963},{"index":2,"page":2,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":31580},{"index":3,"page":3,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0003.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":186824},{"index":4,"page":4,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0004.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":84317},{"index":5,"page":5,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0005.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":178248},{"index":6,"page":6,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0006.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":126186},{"index":7,"page":7,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0007.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":114406},{"index":8,"page":8,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0008.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":161475},{"index":9,"page":9,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0009.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":223003},{"index":10,"page":10,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0010.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":209723},{"index":11,"page":11,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0011.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":196486},{"index":12,"page":12,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0012.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":215911},{"index":13,"page":13,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0013.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":191537},{"index":14,"page":14,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0014.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":207047},{"index":15,"page":15,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0015.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":219880},{"index":16,"page":16,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0016.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":127019},{"index":17,"page":17,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0017.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":121069},{"index":18,"page":18,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0018.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":104259},{"index":19,"page":19,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0019.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":143172},{"index":20,"page":20,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0020.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":125253},{"index":21,"page":21,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0021.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":142751},{"index":22,"page":22,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0022.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":105460},{"index":23,"page":23,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0023.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":158495},{"index":24,"page":24,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0024.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":138155},{"index":25,"page":25,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0025.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":194764},{"index":26,"page":26,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0026.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":221840},{"index":27,"page":27,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0027.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":48626},{"index":28,"page":28,"path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0028.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":79690}],"missingFonts":["Courier"]}
+
+
+[assistant]
+28 pages (up from 24). §3 now takes more space. Let me check a few pages to verify formatting: find which pages contain 3.1, 3.2 etc.
+
+Let me check pages 9-16 (likely §3).
+
+Let me view page 9 and 10 first.
+
+Actually let me be efficient: check 3 pages — the start of §3 and one mid-section.
+
+Let me read page-0009.png.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0009.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\render\page-0009.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 223003 bytes
+</content>
+Image "page-0009.png" (sha256:e9368c88bfbae3d974a6a926b397d05f966fb60f6795dd31ab1ce1adea52f411); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\e9\\e9368c88bfbae3d974a6a926b397d05f966fb60f6795dd31ab1ce1adea52f411" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m01956</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m01957</acp>
+[image]
+
+[assistant]
+The formatting looks good! Labels bold, bullets with "•", clean layout.
+
+One issue: bullets have no space between them (line spacing looks fine actually). The bullet list looks reasonable.
+
+But there's no spacing between bullets — they're tight. Acceptable.
+
+Let me check another page for the section heading placement — page 8 should have 3.1's start.
+
+Let me check page 8.
+
+Also I notice bullets are tight (no space_after). Adding a bit of spacing would improve readability. Let me check if the List Bullet style in the doc has spacing.
+
+Looking at the render: bullets are consecutive lines with no gaps. Slightly dense but acceptable.
+
+Let me check page 8 to see the §3 heading and 3.1.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\\render\\page-0008.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-99aead8ab80e40fcb5f5e4049c3263d3\render\page-0008.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 161475 bytes
+</content>
+Image "page-0008.png" (sha256:91747f1218a03468f1bcc4fc8a5313d91ce99e8bc10e359ae52bda02a863de3f); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\91\\91747f1218a03468f1bcc4fc8a5313d91ce99e8bc10e359ae52bda02a863de3f" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m01961</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m01962</acp>
+[image]
+
+[assistant]
+Formatting looks clean. But there are issues:
+
+1. The 【填写说明】 paragraph under "3. 核心机制规格" is gone? Page 8 shows "3. 核心机制" then directly "3.1 搜刮". Wait — my replacement targeted "【填写说明】每个机制一张表" — and I set runs[0].text to the new text. But it's not visible on page 8. Hmm, maybe it's on page 7 (end of previous page). That's fine.
+
+Wait, but the H1 text is "3. 核心机制" not "3. 核心机制规格"? Looking at the image: "3. 核心机制". Hmm, maybe the title was already changed in v0.9.3. OK.
+
+2. The 3.1 section starts on page 8 with lots of white space at the bottom (~40% empty). That's because 3.2 starts on page 9. The white space is caused by... the 失败状态/仍待你定 paragraphs not fitting? There's a big gap. Page 8 ends after 边界情况 bullets, with ~350px of blank. Then page 9 starts with 失败状态.
+
+That's odd — there's room for 失败状态. Unless keep_with_next is chaining 失败状态 + 仍待你定 + next H3 (3.2) together, pushing all to page 9.
+
+Yes! I added keep_with_next to paragraph-before-table and tables in earlier builds. But now there are no tables. The keep_with_next might be on paragraphs that preceded tables — but I deleted those tables.
+
+Hmm, more likely: the H3 heading has keep_with_next=True, and the paragraph before it (仍待你定) might also have keep_with_next from an earlier pass.
+
+Actually the gap suggests 失败状态+仍待你定+3.2 heading+3.2's 作用/定位/目的 block got grouped. Let me check: is there a "keep_together" on paragraphs? In an earlier fix I set keep_with_next on paragraphs preceding tables — those table-preceding paragraphs are gone now.
+
+Alternatively the blank is just widow/orphan control pushing.
+
+Let me inspect the pPr of 失败状态/仍待你定 paragraphs in 3.1 and the 3.2 heading.
+
+Actually, simpler explanation: my mk() deepcopies body_tmpl which is "据点经营是局外循环..." — does that paragraph have keep_with_next? Probably not.
+
+Hmm, but wait: the 3.1 section's 失败状态 and 仍待你定 are on page 9, and page 8 has ~4cm blank. That's ~5 lines. 失败状态 (2 lines) + 仍待你定 (1 line) = 3 lines + spacing. Might just barely not fit? The blank looks bigger than 3 lines though.
+
+Actually looking again, page 8's content ends around y=1130 out of 1684 (with footer at 1600). So ~470px blank ≈ 8-9 lines. That's more than needed for 失败状态+仍待你定.
+
+So something is forcing a break. Likely keep_with_next on 失败状态/仍待你定/3.2 heading chain.
+
+Let me check the XML for keepNext in those paragraphs.
+
+Let me write a quick inspection.
+
+3. Also "3. 核心机制" H1 lacks the 规格 word — fine.
+
+4. Another issue: the 【填写说明】/【本节现状】 paragraphs — are they still there? "【本节现状】3.2–3.6 已定稿；3.1 只定了方向..." — that's now wrong since everything is written. Need to remove or update.
+
+Let me check page 7 for the H1 area.
+
+Let me inspect: dump blocks around §3 start and check for keepNext attributes.
+
+Let me write an inspection script that prints for paragraphs 3.1's tail and 3.2's head: style, keepNext, keepLines, pageBreakBefore.
+
+Let me do that.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n@'\n# -*- coding: utf-8 -*-\nimport io\nfrom docx import Document\nfrom docx.oxml.ns import qn\nd=Document(r\"B:\\Unity\\Rouge-GDD-v0.9.4.docx\")\nout=[]\nfor i,p in enumerate(d.paragraphs):\n    t=p.text.strip()\n    if not t: continue\n    pPr=p._p.pPr\n    kn = pPr is not None and pPr.find(qn(\"w:keepNext\")) is not None\n    kl = pPr is not None and pPr.find(qn(\"w:keepLines\")) is not None\n    if t.startswith(\"3.\") or \"仍待你定\" in t[:6] or \"失败状态\" in t[:6] or \"【\" in t[:2]:\n        out.append(f\"{i:3d} {p.style.name:10s} keepNext={kn} keepLines={kl} | {t[:50]}\")\nio.open(r\"B:\\Unity\\Rouge\\tools\\keep.txt\",\"w\",encoding=\"utf-8\").write(\"\\n\".join(out))\nprint(len(out))\n'@ | Set-Content -Encoding utf8 'B:\\Unity\\Rouge\\tools\\insp2.py'\n& $py 'B:\\Unity\\Rouge\\tools\\insp2.py'","description":"Inspect keepNext flags around section 3"}
+
+[tool • pwsh]
+35
+
+
+[assistant • read]
+{"file_path":"B:\\Unity\\Rouge\\tools\\keep.txt"}
+
+[tool • read]
+<path>B:\Unity\Rouge\tools\keep.txt</path>
+<type>file</type>
+<content>
+1:  25 Normal     keepNext=False keepLines=False | 【说明】三个图位暂空，等 Demo 可玩后替换为实机截图。替换时保持「左文右图、每行一个论点、图注一
+2:  27 Normal     keepNext=True keepLines=False | 【填写说明】这一页要能脱离全文单独看懂。面试官可能只读这一页，然后决定要不要翻下去。所有字段都用短句
+3:  47 Heading 1  keepNext=True keepLines=True | 3. 核心机制
+4:  48 Heading 3  keepNext=True keepLines=True | 3.1　搜刮
+5:  61 Normal     keepNext=True keepLines=False | 失败状态：玩家开始跳过容器。若试玩中出现「只打怪不开箱」，说明开箱的时间成本高于收益，应调整读条时长
+6:  62 Normal     keepNext=True keepLines=False | 仍待你定：开箱时长、声响范围、容器类型与掉落表。
+7:  63 Heading 3  keepNext=True keepLines=True | 3.2　背包
+8:  77 Normal     keepNext=True keepLines=False | 失败状态：玩家发现「什么都不带最安全」。若试玩中出现背包长期空着一半，说明物资价值密度没拉开，或死亡
+9:  78 Normal     keepNext=True keepLines=False | 仍待你定：初始格数、扩容方式、是否负重减速。
+10:  79 Heading 3  keepNext=True keepLines=True | 3.3　局内肉鸽 build
+11:  92 Normal     keepNext=True keepLines=False | 失败状态：build 不成型。玩家打不动精英与守关者，只能绕行，产出随之下降。这不是缺陷，是设计要的
+12:  93 Normal     keepNext=True keepLines=False | 仍待你定：build 池规模、赐福出现频率、同类道具的叠加规则。
+13:  94 Heading 3  keepNext=True keepLines=True | 3.4　永久成长
+14: 108 Normal     keepNext=True keepLines=False | 失败状态：玩家不愿意练佣兵。若出现「只用初始佣兵、从不升级」的行为，说明死亡惩罚过重或升级收益太慢，
+15: 109 Normal     keepNext=True keepLines=False | 仍待你定：等级上限、经验曲线、技能树规模。
+16: 110 Heading 3  keepNext=True keepLines=True | 3.5　理智与腐化
+17: 124 Normal     keepNext=True keepLines=False | 失败状态：玩家一律绕开污染。若出现「从不使用腐化技能、从不进污染区」，说明代价高于收益，应提高污染物
+18: 125 Normal     keepNext=True keepLines=False | 仍待你定：上限、每次变动量、阈值、理智过低的具体负面状态。
+19: 126 Heading 3  keepNext=True keepLines=True | 3.6　灵视
+20: 139 Normal     keepNext=True keepLines=False | 失败状态：灵视本身不会导致失败。它唯一的副作用是加快理智消耗，而这属于 3.5 的结算范围。
+21: 140 Normal     keepNext=True keepLines=False | 仍待你定：灵视是否加速理智下降；收益只给「看得见」，还是也给「用得上」（如看穿赐福真实效果、识别污染
+22: 141 Heading 3  keepNext=True keepLines=True | 3.7　撤离机制
+23: 154 Normal     keepNext=True keepLines=False | 失败状态：玩家一律走快速撤离点。若出现「从不使用常规撤离点」，说明读条风险高于全带走的收益，应调整敌
+24: 155 Normal     keepNext=True keepLines=False | 仍待你定：撤离点数量、读条时长、快速撤离点能带走多少、带走部分的选取方式。
+25: 157 Heading 3  keepNext=True keepLines=True | 3.8　死亡机制
+26: 171 Normal     keepNext=True keepLines=False | 失败状态：真死亡是硬结算，不提供撤销、读档或任何形式的挽回。
+27: 172 Normal     keepNext=True keepLines=False | 仍待你定：救回事件的形式与触发条件、疗养院恢复的消耗与时长。
+28: 186 Normal     keepNext=True keepLines=False | 【填写说明】每个数字都要能回答「为什么是这个数」。回答不了就老实标占位值。面试官可以从这一节看出你是
+29: 189 Normal     keepNext=True keepLines=False | 【填写说明】一张表回答三件事：资源从哪来、到哪去、够不够花。
+30: 190 Normal     keepNext=False keepLines=False | 【示范结论位】全程盈余约 40%，说明第一次资源紧张点还没设计出来。目标是把盈余压到 10% 以内，
+31: 192 Normal     keepNext=True keepLines=False | 【填写说明】行和列都是你的系统，交叉格写三选一：预期内 / 可接受 / 会打架。标了「会打架」的格子
+32: 193 Normal     keepNext=False keepLines=False | 【待处理】「精英怪 × 撤离」尚未定：若撤离读条期间刷精英，撤离会退化成纯战斗；若不刷，撤离又不够紧
+33: 215 Normal     keepNext=True keepLines=False | 【填写说明】主动写出来，比被面试官问出来强十倍。每条写三段：风险是什么、你现在的判断、打算怎么验证。
+34: 217 Normal     keepNext=True keepLines=False | 【填写说明】选 2 到 3 个参考作品，每个只写五行。目的不是炫耀你玩过多少游戏，是证明你不是凭感觉
+35: 232 Normal     keepNext=True keepLines=False | 【说明】这一节是给你自查用的，交付前整节删除。三种状态沿用模板约定：已定稿 = 想清楚了、能守住；待
+
+(End of file - total 35 lines)
+</content>
+
+[assistant]
+The problem: 失败状态 and 仍待你定 paragraphs have keepNext=True, which chains them to the next H3 (3.2), forcing them to jump to the next page.
+
+These inherited keepNext from body_tmpl? No — body_tmpl was "据点经营是局外循环..." which likely didn't have keepNext.
+
+Hmm, but all 失败状态/仍待你定 have keepNext=True. That's from my mk() deepcopy... unless the earlier build_v093 set keepNext on paragraphs preceding tables, and those are the very paragraphs I deleted.
+
+Wait no. I created these paragraphs fresh in v0.9.4 via deepcopy of body_tmpl. So body_tmpl must have keepNext... but then 作用/定位/目的 would also have it.
+
+Let me check: only 失败状态 and 仍待你定 show keepNext=True in this filter — but I only filtered those two prefixes. So maybe ALL body paragraphs have keepNext.
+
+Actually the filter included "仍待你定" and "失败状态" prefixes only, plus "3." and "【". So I can't tell about 作用/定位/目的.
+
+Likely body_tmpl ("据点经营是局外循环") has keepNext=True — because in an earlier build I set keep_with_next on paragraphs before tables, and that paragraph may have preceded a table.
+
+That's the bug: body_tmpl carries keepNext.
+
+Fix: in mk(), explicitly remove keepNext/keepLines from the copied pPr, and set keepNext only for the H3 (which should stay with the following 作用).
+
+Actually headings should keep with next. Body paragraphs shouldn't.
+
+Let me fix mk() to strip keepNext and keepLines from pPr, then rebuild.
+
+Also: the H3 headings have keepNext=True — good, that keeps "3.2 背包" with "作用：...".
+
+Also need to handle: 失败状态/仍待你定 shouldn't be orphaned — but that's normal flow.
+
+Additional fixes needed:
+1. Remove the 【本节现状】 paragraph (says "3.2–3.6 已定稿；3.1 只定了方向" — stale).
+2. Update 【填写说明】 "每个机制一张表" — I replaced text but the filter in keep.txt line 28 is for §6. Let me verify §3's 填写说明 got replaced. It's not in the list because it starts with 【 and I filtered 【... but only some showed. Hmm, line 28 is §6's. §3's 填写说明 isn't in the output — meaning its text no longer starts with 【? Or it was removed?
+
+Wait, my replacement set runs[0].text = new text starting with "【填写说明】每个机制按七项分点写". That starts with 【 so it should appear. It's absent → maybe the paragraph text doesn't start with 【 anymore, or the replacement failed.
+
+Hmm, page 8 showed "3. 核心机制" directly followed by "3.1 搜刮" — no 填写说明, no 本节现状. So both paragraphs are gone?!
+
+That means... my earlier v0.9.3 build may have removed them. Or the replacement text got set but... no.
+
+Actually looking at page 8 image again: "3. 核心机制" then "3.1 搜刮". Nothing between. So the 填写说明 and 本节现状 paragraphs were removed in v0.9.3 presumably.
+
+Hmm, but keep.txt line 47 is H1 "3. 核心机制" at index 47, and line 48 is "3.1 搜刮" at index 48 — consecutive! So indeed no paragraphs between them.
+
+So the replacement of 填写说明 didn't happen (paragraph doesn't exist). Fine — but I should add a short 说明 explaining the seven-field format. Good idea for the doc.
+
+Let me:
+1. Fix mk() to strip keepNext/keepLines.
+2. Insert a 【说明】 paragraph right after H1 "3. 核心机制" explaining the seven items.
+3. Rebuild.
+
+Also check: is "3. 核心机制" the right title? Earlier it was "3. 核心机制规格". It says "3. 核心机制" now. Fine.
+
+Let me also double-check bullets have no space_after → they look tight. Let me add space_after Pt(2) to bullets? The render looked acceptable but tight. Let me add small spacing for readability: space_after 2pt.
+
+Actually in the render, bullets look fine — consecutive lines with normal line spacing. Adding 2pt would help separate items. Let me add it.
+
+Let me patch the script.
+
+Changes:
+- mk(): remove keepNext/keepLines from pPr; for bullets set space_after=Pt(2)
+- insert 说明 after H1
+
+Let me edit.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","new_string":"def mk(tmpl, label, text, bullet=False):\n    el = copy.deepcopy(tmpl)\n    for r in el.findall(qn(\"w:r\")):\n        el.remove(r)\n    pPr = el.find(qn(\"w:pPr\"))\n    if pPr is not None:\n        for tag in (\"w:keepNext\", \"w:keepLines\"):\n            n = pPr.find(qn(tag))\n            if n is not None:\n                pPr.remove(n)\n    p = Paragraph(el, d)\n    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25","old_string":"def mk(tmpl, label, text, bullet=False):\n    el = copy.deepcopy(tmpl)\n    for r in el.findall(qn(\"w:r\")):\n        el.remove(r)\n    p = Paragraph(el, d)"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant]
+Now add the 说明 paragraph after H1 "3. 核心机制", and remove the old 填写说明 replacement block (which targets a non-existent paragraph — harmless but let me repurpose it to insert the 说明).
+
+Let me replace that block with insertion after the H1.
+
+The H1 is "3. 核心机制". Let me find it and insert a paragraph after it.
+
+Text: "【说明】每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。作用说明它是什么，定位说明它站在系统的哪个位置、与谁相连，目的说明它要让玩家产生什么行为；后四项是可被追问的部分——边界、失败与待定，缺一项就说明这个机制还没想完。"
+
+Let me edit the block.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","new_string":"# ---- 在 H1「3. 核心机制」后插入格式说明 ----\nfor el in list(body):\n    if el.tag.endswith(\"}p\"):\n        p = Paragraph(el, d)\n        if p.style.name == \"Heading 1\" and p.text.strip().startswith(\"3.\"):\n            note = mk(body_tmpl, None,\n                      \"【说明】每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。\"\n                      \"作用说明它是什么，定位说明它站在系统的哪个位置、与谁相连，目的说明它要让玩家产生什么行为；\"\n                      \"后四项是最容易被追问的部分——边界、失败与待定，缺一项就说明这个机制还没想完。\")\n            el.addnext(note)\n            break","old_string":"# ---- 【填写说明】改写 ----\nfor p in d.paragraphs:\n    if p.text.startswith(\"【填写说明】每个机制一张表\"):\n        p.runs[0].text = (\"【填写说明】每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。\"\n                          \"这是全文档最容易被追问的部分——面试官会随便挑一条规则问「这个边界你考虑过吗」，答不上来前面的漂亮话全废。\")\n        for r in p.runs[1:]:\n            r.text = \"\"\n        break"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v094.py'\n$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$root = Join-Path 'B:\\Unity' ('.dsh-office-' + [guid]::NewGuid().ToString('N'))\nNew-Item -ItemType Directory -Path $root | Out-Null\n\"ROOT=$root\"\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir (Join-Path $root 'render') --pages \"8,9,10,11\"","description":"Rebuild v0.9.4 and render section 3 pages"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.4.docx
+blocks 258
+ROOT=B:\Unity\.dsh-office-30ef4555984048f4a3e964dbb13ab731
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.4.docx","sourceSha256":"9c623016e339ed16efe6053a9242e7224b64203bad10efda58828461d5b27094","dpi":144,"pageCount":26,"images":[{"index":1,"page":8,"path":"B:\\Unity\\.dsh-office-30ef4555984048f4a3e964dbb13ab731\\render\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":237944},{"index":2,"page":9,"path":"B:\\Unity\\.dsh-office-30ef4555984048f4a3e964dbb13ab731\\render\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":254154},{"index":3,"page":10,"path":"B:\\Unity\\.dsh-office-30ef4555984048f4a3e964dbb13ab731\\render\\page-0003.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":250706},{"index":4,"page":11,"path":"B:\\Unity\\.dsh-office-30ef4555984048f4a3e964dbb13ab731\\render\\page-0004.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":255118}],"missingFonts":["Courier"]}
+
+
+[assistant]
+26 pages now (from 28) — the keepNext fix recovered 2 pages. Let me check page 8 and 9.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-30ef4555984048f4a3e964dbb13ab731\\render\\page-0001.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-30ef4555984048f4a3e964dbb13ab731\render\page-0001.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 237944 bytes
+</content>
+Image "page-0001.png" (sha256:60d023decf0ec3b42c3bcced3ef0fb49b1ff6795e24cc3f2b39707c933097597); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\60\\60d023decf0ec3b42c3bcced3ef0fb49b1ff6795e24cc3f2b39707c933097597" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m01979</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m01980</acp>
+[image]
+
+[assistant]
+Page 8 now fits 3.1 fully. Format looks good.
+
+Issues to polish:
+1. "系统规则" and "边界情况" labels have no space above them — they're tight against the preceding bullet. E.g. "边界情况" right after the last bullet with almost no gap. Need space_before on these label paragraphs.
+2. Bullets are tight but OK.
+3. 失败状态 has space before — good.
+
+Let me add space_before Pt(6) to the 系统规则/边界情况 label paragraphs (i.e., labels with no text).
+
+Actually simpler: give all label paragraphs (作用/定位/目的/系统规则/边界情况/失败状态/仍待你定) space_before Pt(3) and space_after Pt(3)? That might bloat pages.
+
+Better: only the section labels ("系统规则", "边界情况") get space_before Pt(8) and space_after Pt(3).
+
+Looking at the render, 作用/定位/目的/失败状态/仍待你定 already have spacing (from body_tmpl's space_after). Only 系统规则 and 边界情况 lack space_before because the preceding bullet has space_after 2.
+
+Hmm, actually "系统规则" has space above (after 目的). It's "边界情况" that's tight because the last bullet is close.
+
+So: add space_before Pt(8) to "边界情况" only. And maybe to "系统规则" too for consistency (it looks fine already but let's be consistent).
+
+Let me add: when label has no text (系统规则/边界情况), set space_before = Pt(8), space_after = Pt(2).
+
+Let me patch mk() to accept a flag or handle by label name.
+
+Simple: in mk(), if text is None → space_before Pt(8), space_after Pt(2).
+
+Let me apply.
+
+Also check page 9-11 for other issues. Let me view page 10 after the fix.
+
+Let me patch and rebuild.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","new_string":"    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25\n    elif text is None:\n        p.paragraph_format.space_before = Pt(8)\n        p.paragraph_format.space_after = Pt(2)","old_string":"    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v094.py'\n$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$root = Join-Path 'B:\\Unity' ('.dsh-office-' + [guid]::NewGuid().ToString('N'))\nNew-Item -ItemType Directory -Path $root | Out-Null\n\"ROOT=$root\"\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir (Join-Path $root 'render') --pages \"10,11,12\"","description":"Rebuild with label spacing and render"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.4.docx
+blocks 258
+ROOT=B:\Unity\.dsh-office-60e6c4648812445d92b7e5d98688472e
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.4.docx","sourceSha256":"e7a2f54b23736ad0697e15944a6096b28e7cc6360e8f8c4fbaa9a66968632d61","dpi":144,"pageCount":26,"images":[{"index":1,"page":10,"path":"B:\\Unity\\.dsh-office-60e6c4648812445d92b7e5d98688472e\\render\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":250706},{"index":2,"page":11,"path":"B:\\Unity\\.dsh-office-60e6c4648812445d92b7e5d98688472e\\render\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":255128},{"index":3,"page":12,"path":"B:\\Unity\\.dsh-office-60e6c4648812445d92b7e5d98688472e\\render\\page-0003.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":243226}],"missingFonts":["Courier"]}
+
+
+[assistant]
+Page 10 is byte-identical (250706) to before — suspicious, meaning the spacing change didn't affect page 10. Page 11 changed slightly (255118 → 255128).
+
+Let me view page 10 and 11 to check.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-60e6c4648812445d92b7e5d98688472e\\render\\page-0002.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-60e6c4648812445d92b7e5d98688472e\render\page-0002.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 255128 bytes
+</content>
+Image "page-0002.png" (sha256:6f57e062b09e5d750697b0bf9f79d8beb31071600ff85d68007c9b6395a0a09a); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\6f\\6f57e062b09e5d750697b0bf9f79d8beb31071600ff85d68007c9b6395a0a09a" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m01989</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m01990</acp>
+[image]
+
+[assistant]
+Still tight: "边界情况" has no space above (the last bullet sits right on top). And "失败状态" also tight after bullets.
+
+The space_before=Pt(8) didn't apply? Looking at "边界情况" — it has a small gap but not 8pt. Hmm, and "系统规则" at top has no preceding bullet.
+
+Wait — the issue is that the bullets' space_after=2 overrides... no. space_before on 边界情况 should add 8pt.
+
+Hmm, looking closely: "边界情况" is right below the last bullet with maybe 4-6px gap. 8pt = ~10.6px at 96dpi, scaled... The render is 144dpi so 8pt ≈ 16px. The gap looks smaller.
+
+Maybe paragraph_format.space_before didn't take effect because the pPr already had w:spacing with before attribute and my setting wrote before=... Actually python-docx space_before sets w:spacing/@w:before. Should work.
+
+Unless... the deepcopied template's pPr has a `<w:spacing w:before="0" .../>` and python-docx overwrote before=160 (8pt). Should work.
+
+Hmm, but maybe the issue is that mk() is called with text=None only for 系统规则/边界情况, and my `elif text is None` branch runs — yes.
+
+But wait: `p.paragraph_format.space_before = Pt(8)` — after addnext, the element is in the body. Setting via Paragraph wrapper works on the element.
+
+Let me check the actual XML. Maybe the pPr has `<w:spacing w:line="300" w:lineRule="auto"/>` and python-docx sets before correctly.
+
+Alternatively the render didn't pick it up because... page 10 identical bytes (250706) — exactly the same as the previous build! That means page 10 content is byte-identical, so my change had zero effect on page 10.
+
+That strongly suggests the space_before change isn't being applied at all.
+
+Why? Because `p.paragraph_format.space_before = Pt(8)` — if the paragraph style has space_before defined and the run-level... no.
+
+OH WAIT. I see it. In mk(), the `elif text is None:` branch — but for 系统规则 I pass `mk(body_tmpl, "系统规则", None)`. Yes text is None.
+
+Hmm, but then `p.paragraph_format` — p is Paragraph(el, d) where el is the deepcopy. Setting space_before modifies el. Then I return el. Should be fine.
+
+Unless... the body_tmpl paragraph has a `<w:pPr><w:pStyle w:val="16"/>` and style "16" might be a *character*-like style? No.
+
+Let me just check the XML directly.
+
+Actually — maybe the issue is different: the visual gap IS there but small because the bullet paragraphs have space_after=2 and the label has space_before=8, total 10pt ≈ 13px at 144dpi. Looking at the image, gap between last bullet and "边界情况" is ~20px which is about 10pt at 144dpi (1pt = 2px at 144dpi). So 8+2=10pt = 20px. That matches!
+
+So it IS applied. It just looks tight because 10pt isn't much in a 1684px-tall page.
+
+OK so it's fine, just visually dense. Let me increase to Pt(14) for section labels to give clearer separation.
+
+Also "失败状态" right after bullets — it's a text label, gets no space_before. Let me add space_before Pt(6) to 失败状态 and 仍待你定 too? They look acceptable but "失败状态" is tight against the bullet above.
+
+Let me set: for labels with text in ("失败状态", "仍待你定"), space_before = Pt(8).
+
+Hmm, this is polish. The doc is already readable. But user complained about format before, so let me polish.
+
+Decision: 
+- section labels (系统规则/边界情况): space_before Pt(14)
+- 失败状态/仍待你定: space_before Pt(6)
+
+Let me patch by passing label name check.
+
+Also 3.5's 目的 paragraph ends with "；有了它们，玩家才需要在某个点上停下来。" — fine.
+
+Let me apply the patch and rebuild, then check one page.
+
+Also I should verify total page count stays reasonable (26).
+
+Let me edit mk to take space_before param.
+
+Simpler: inside the loop where I insert, after mk returns, set spacing based on label.
+
+Let me restructure: mk(body_tmpl, label, text) then adjust.
+
+I'll add a helper `sp(el, before, after)`.
+
+Let me patch the insertion loop:
+
+```python
+    for label, key in [("作用", "zy"), ("定位", "dw"), ("目的", "md")]:
+        e = mk(body_tmpl, label, s[key]); ...
+```
+
+Change mk signature to accept before=None.
+
+Easiest: after creating e, if label in ("系统规则","边界情况"): e.pPr spacing before 14; if label in ("失败状态","仍待你定"): before 6.
+
+Let me just do it inside mk with a dict lookup by label.
+
+Let me rewrite the mk function's spacing section.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","new_string":"    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25\n    elif label in (\"系统规则\", \"边界情况\"):\n        p.paragraph_format.space_before = Pt(14)\n        p.paragraph_format.space_after = Pt(4)\n    elif label in (\"失败状态\", \"仍待你定\"):\n        p.paragraph_format.space_before = Pt(8)","old_string":"    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25\n    elif text is None:\n        p.paragraph_format.space_before = Pt(8)\n        p.paragraph_format.space_after = Pt(2)"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v094.py'\n$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$root = Join-Path 'B:\\Unity' ('.dsh-office-' + [guid]::NewGuid().ToString('N'))\nNew-Item -ItemType Directory -Path $root | Out-Null\n\"ROOT=$root\"\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir (Join-Path $root 'render') --pages \"11,12,15\"","description":"Rebuild with section spacing and render"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.4.docx
+blocks 258
+ROOT=B:\Unity\.dsh-office-a45f3ad8566341f5af0248c0caab0b14
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.4.docx","sourceSha256":"578e451484ff5b7503b60084246696a49f905ede04df28c3d9b08ec10676144d","dpi":144,"pageCount":27,"images":[{"index":1,"page":11,"path":"B:\\Unity\\.dsh-office-a45f3ad8566341f5af0248c0caab0b14\\render\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":239285},{"index":2,"page":12,"path":"B:\\Unity\\.dsh-office-a45f3ad8566341f5af0248c0caab0b14\\render\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":243859},{"index":3,"page":15,"path":"B:\\Unity\\.dsh-office-a45f3ad8566341f5af0248c0caab0b14\\render\\page-0003.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":130498}],"missingFonts":["Courier"]}
+
+
+[assistant]
+27 pages now (spacing pushed one more page). Let me check page 11.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-a45f3ad8566341f5af0248c0caab0b14\\render\\page-0001.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-a45f3ad8566341f5af0248c0caab0b14\render\page-0001.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 239285 bytes
+</content>
+Image "page-0001.png" (sha256:64994e95f83805f3dfe27a05258a77badb50dbf5168a8a53478dbef4e9b5c10f); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\64\\64994e95f83805f3dfe27a05258a77badb50dbf5168a8a53478dbef4e9b5c10f" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m01999</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m02000</acp>
+[image]
+
+[assistant]
+Now the spacing is good — clear separation between 系统规则/边界情况 and bullets, and 失败状态 has space.
+
+This looks professional and readable. 
+
+Remaining checks:
+1. Does the doc still have a stale 【本节现状】 paragraph? Earlier inspection showed H1 "3. 核心机制" directly followed by 3.1 — no stale paragraph. Good.
+2. Version record updated to v0.9.4? The script handles it.
+3. Cover version v0.9.4.
+
+Let me verify quickly by dumping key text (cover version, version record last row) and confirm no leftover references to tables ("每个机制一张表" etc.) or "七项缺一不可".
+
+Then commit and report.
+
+Let me also check the total page count 27 — up from 24. That's expected since prose is longer than tables. But is that a problem? The user wants a quality doc, not a short one. 27 pages for a full GDD is fine.
+
+Hmm, but wait — he said the previous 700-字 prose per section was bloated. Now each section is ~450 字 in bullets. Should be OK.
+
+Let me do a final text-level check for leftovers:
+- search for "表格" / "七项" / "一张表" in §3
+- check cover + version record
+
+Let me run a quick grep script.
+
+Then commit.
+
+Also I should double check the 目录 (TOC) still matches (3.1–3.8 names). The TOC is manual text; §3 entries may list old subsection names. Let me check.
+
+Let me write a check script.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n@'\n# -*- coding: utf-8 -*-\nimport io\nfrom docx import Document\nd=Document(r\"B:\\Unity\\Rouge-GDD-v0.9.4.docx\")\nout=[]\nfor i,p in enumerate(d.paragraphs):\n    t=p.text.strip()\n    if not t: continue\n    if any(k in t for k in [\"一张表\",\"七项\",\"表格\",\"3.1\",\"3.2\",\"3.3\",\"3.4\",\"3.5\",\"3.6\",\"3.7\",\"3.8\",\"核心机制\"]):\n        out.append(f\"{i:3d} {p.style.name:10s} | {t[:80]}\")\nout.append(\"--- tables ---\")\nfor ti,t in enumerate(d.tables):\n    hdr=\" / \".join(c.text.strip()[:12] for c in t.rows[0].cells)\n    out.append(f\"T{ti} {len(t.rows)}x{len(t.columns)} | {hdr}\")\n    if ti in (0,):\n        for r in t.rows:\n            out.append(\"   \" + \" || \".join(c.text.strip()[:30] for c in r.cells))\n    if len(t.columns)==4 and t.rows[0].cells[0].text.strip()==\"版本\":\n        for r in t.rows[-2:]:\n            out.append(\"   VR \" + \" || \".join(c.text.strip()[:40] for c in r.cells))\nio.open(r\"B:\\Unity\\Rouge\\tools\\check094.txt\",\"w\",encoding=\"utf-8\").write(\"\\n\".join(out))\nprint(\"ok\", len(out))\n'@ | Set-Content -Encoding utf8 'B:\\Unity\\Rouge\\tools\\chk094.py'\n& $py 'B:\\Unity\\Rouge\\tools\\chk094.py'","description":"Check for leftover table references and version record"}
+
+[tool • pwsh]
+ok 47
+
+
+[assistant • read]
+{"file_path":"B:\\Unity\\Rouge\\tools\\check094.txt"}
+
+[tool • read]
+<path>B:\Unity\Rouge\tools\check094.txt</path>
+<type>file</type>
+<content>
+1:  12 Normal     | 3  核心机制规格
+2:  47 Heading 1  | 3. 核心机制
+3:  48 Normal     | 【说明】每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。作用说明它是什么，定位说明它站在系统的哪个位置、与谁相连，目的说明它要让
+4:  49 Heading 3  | 3.1　搜刮
+5:  64 Heading 3  | 3.2　背包
+6:  80 Heading 3  | 3.3　局内肉鸽 build
+7:  82 Normal     | 定位：局内战力层，只在本局有效，撤离或死亡后清空。产出端依赖搜刮，消耗端是战斗。它与 3.4 永久成长并列：一条管这一局，一条管这个佣兵。
+8:  95 Heading 3  | 3.4　永久成长
+9: 111 Heading 3  | 3.5　理智与腐化
+10: 127 Heading 3  | 3.6　灵视
+11: 140 Normal     | 失败状态：灵视本身不会导致失败。它唯一的副作用是加快理智消耗，而这属于 3.5 的结算范围。
+12: 142 Heading 3  | 3.7　撤离机制
+13: 144 Normal     | 定位：位于搜刮与结算之间，是收益兑现的唯一出口。它与 3.8 死亡机制并列：一个主动结束，一个被动结束，共同定义这一局可能以什么方式收场。
+14: 158 Heading 3  | 3.8　死亡机制
+15: 160 Normal     | 定位：局内循环的被动终止条件，与 3.7 撤离并列。它是全文档唯一一处定义损失范围的地方，其他章节提到「死亡」都指回这里。
+16: 190 Normal     | 【填写说明】一张表回答三件事：资源从哪来、到哪去、够不够花。
+17: --- tables ---
+18: T0 6x2 | 项目 / 内容
+19:    项目 || 内容
+20:    文档版本 || v0.9.4（草稿）
+21:    日期 || 2026-10-28
+22:    文档状态 || 项目大概至第 4 章可读；第 5 章起沿用模板骨架
+23:    适用对象 || 求职作品集 / 面试评审
+24:    关联文档 || 《Rouge》产品需求文档、项目功能需求跟踪表、数值配置表
+25: T1 3x2 | 一　简要介绍
+26: 《Roug / 战场上的每一件遗留都能带
+27: T2 11x2 | 项目 / 内容
+28: T3 5x3 | 支柱 / 玩家应该感受到什么 / 为此我砍掉了什么
+29: T4 6x4 | 玩家动作 / 立刻发生的反馈 / 给哪个计数器加数 / 反馈延迟
+30: T5 5x5 | 阶段 / 时长 / 玩家在做什么 / 压力来源 / 本段产出
+31: T6 5x2 | 项目 / 内容
+32: T7 9x4 | 决策 / 频率 / 玩家在权衡什么 / 对应支柱
+33: T8 3x3 |  / 常规撤离点 / 快速撤离点
+34: T9 6x2 | 字段 / 内容
+35: T10 5x2 | 字段 / 内容
+36: T11 7x6 | 变量 / 初值 / 依据（为什么是这个数） / 调参杠杆（改它会牵动什么 / 验证方式 / 状态
+37: T12 6x4 | 产出源 / 每局数量 / 消耗点 / 每局数量
+38: T13 4x4 |  / 背包 / 理智与腐化 / 精英怪
+39: T14 4x3 | 档位 / 包含什么 / 性质与风险
+40: T15 6x3 | 必要件 / 缺了会怎样 / Demo 状态
+41: T16 13x4 | 系统 / 决定 / 理由 / 加回来的条件
+42: T17 15x4 | 系统 / A 完整设计 / B Demo 目标 / C 止损线
+43: T18 6x3 | 风险 / 未解决问题 / 当前判断 / 验证或处理方式
+44: T19 5x5 | 作品 / 它解决的核心问题 / 关键数值量级 / 我借鉴了什么 / 我改了什么
+45: T20 14x4 | 版本 / 日期 / 改了什么 / 为什么改
+46:    VR v0.9.3 || 2026-10-28 || 支柱重构为四层：贪婪与成长渴望为玩家动机、死亡压力为环境、取舍为行为；§3 重排 || 原表把死亡压力当成玩家动机；定位一栏写成了目的；永久成长与灵视缺位
+47:    VR v0.9.4 || 2026-10-28 || 核心机制八节由表格改为分点式（作用/定位/目的/系统规则/边界情况/失败状态/仍 || 表格只装得下规则，讲不了为什么
+48: T21 14x3 | 章节 / 状态 / 还差什么
+
+(End of file - total 48 lines)
+</content>
+
+[assistant]
+Issues found:
+
+1. Line 12: TOC entry "3  核心机制规格" but the H1 is "3. 核心机制". Mismatch — TOC says 规格. Need to fix TOC to match (or the H1). Let me update TOC line to "3  核心机制".
+
+2. T9 (6x2) and T10 (5x2) — leftover tables! There are still two tables in §3? T8 is the 两种撤离点 3x3 (that's intentional). T9 6x2 "字段/内容" and T10 5x2 "字段/内容" — those are stale tables somewhere.
+
+Where? Possibly in §3.7 or 3.8 area — maybe a leftover table I didn't delete because the H3 match failed for one section.
+
+Wait, my loop deleted the table immediately following each H3. If a section had a caption paragraph between H3 and table (like 3.7's "两种撤离点的分工" caption + T8), then the table after H3 is not immediately next → not deleted.
+
+Hmm, actually T8 (3x3 撤离点) is intentional content. T9/T10 are 字段 tables — leftover from old format.
+
+Let me find where T9 and T10 sit.
+
+3. Also the 说明 line 3 is long — fine.
+
+4. T11 is 数值 7x6, T12 经济 6x4 — those are §6/§7 tables, fine.
+
+Let me locate T9/T10 by finding their position relative to paragraphs.
+
+Let me write a script that walks body children and prints sequence around tables.
+
+Then decide: delete T9/T10 (they're old 字段 tables for sections whose H3 I matched but had a caption in between).
+
+Which sections? Possibly 3.2 背包 and 3.3 — no, those rendered fine on pages 9-11.
+
+Let me check: maybe they're in 4.x (据点与经营) — no, those were never 字段 tables.
+
+Let me just dump body sequence with indices around T9/T10.
+
+Let me run it.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n@'\n# -*- coding: utf-8 -*-\nimport io\nfrom docx import Document\nfrom docx.text.paragraph import Paragraph\nfrom docx.table import Table\nd=Document(r\"B:\\Unity\\Rouge-GDD-v0.9.4.docx\")\nbody=d.element.body\nout=[]\nti=0\nfor i,el in enumerate(body):\n    if el.tag.endswith(\"}p\"):\n        p=Paragraph(el,d)\n        t=p.text.strip()\n        if t: out.append(f\"{i:3d} P {p.style.name[:9]:9s} {t[:60]}\")\n    elif el.tag.endswith(\"}tbl\"):\n        tb=Table(el,d)\n        hdr=\" / \".join(c.text.strip()[:10] for c in tb.rows[0].cells)\n        out.append(f\"{i:3d} T{ti} {len(tb.rows)}x{len(tb.columns)} {hdr[:60]}\")\n        ti+=1\nio.open(r\"B:\\Unity\\Rouge\\tools\\seq094.txt\",\"w\",encoding=\"utf-8\").write(\"\\n\".join(out))\nprint(\"ok\")\n'@ | Set-Content -Encoding utf8 'B:\\Unity\\Rouge\\tools\\seq094.py'\n& $py 'B:\\Unity\\Rouge\\tools\\seq094.py'\nSelect-String -Path 'B:\\Unity\\Rouge\\tools\\seq094.txt' -Pattern 'T9 |T10 |T8 ' -Context 3,3 | ForEach-Object { $_.ToString() }","description":"Locate leftover field tables in body sequence"}
+
+[tool • pwsh]
+ok
+  B:\Unity\Rouge\tools\seq094.txt:159:163 P Normal    失败状态：玩家一律走快速撤离点。若出现「从不使用常规撤离点」，说明读条风险高于全带走的收益，应调整敌人强度或提高常规点的
+  B:\Unity\Rouge\tools\seq094.txt:160:164 P Normal    仍待你定：撤离点数量、读条时长、快速撤离点能带走多少、带走部分的选取方式。
+  B:\Unity\Rouge\tools\seq094.txt:161:165 P Normal    两种撤离点的分工
+> B:\Unity\Rouge\tools\seq094.txt:162:166 T8 3x3  / 常规撤离点 / 快速撤离点
+  B:\Unity\Rouge\tools\seq094.txt:163:167 P Heading 3 3.8　死亡机制
+  B:\Unity\Rouge\tools\seq094.txt:164:168 P Normal    作用：定义这一局可能以什么方式结束，以及结束后玩家手里还剩什么。三种结束方式——真死亡、疯狂、篡夺——对应三种不同的损失
+  B:\Unity\Rouge\tools\seq094.txt:165:169 P Normal    定位：局内循环的被动终止条件，与 3.7 撤离并列。它是全文档唯一一处定义损失范围的地方，其他章节提到「死亡」都指回这里
+  B:\Unity\Rouge\tools\seq094.txt:180:184 P Normal    据点经营是局外循环。它承担两件事：把上一局的收获变成下一局的开局条件；管理佣兵这条线。
+  B:\Unity\Rouge\tools\seq094.txt:181:185 P Heading 2 4.1　佣兵
+  B:\Unity\Rouge\tools\seq094.txt:182:186 P Normal    佣兵是玩家控制的角色，在据点招募。佣兵的职业与属性随机，这是肉鸽的一部分。
+> B:\Unity\Rouge\tools\seq094.txt:183:187 T9 6x2 字段 / 内容
+  B:\Unity\Rouge\tools\seq094.txt:184:188 P Heading 2 4.2　疗养院
+  B:\Unity\Rouge\tools\seq094.txt:185:189 P Normal    疗养院处理疯狂与篡夺之后的佣兵。
+> B:\Unity\Rouge\tools\seq094.txt:186:190 T10 5x2 字段 / 内容
+  B:\Unity\Rouge\tools\seq094.txt:187:191 P Heading 2 4.3　待定
+  B:\Unity\Rouge\tools\seq094.txt:188:192 P Normal    据点还需要以下功能，目前均未定。
+  B:\Unity\Rouge\tools\seq094.txt:189:193 P List Bull 仓库：容量规则、与背包的关系
+
+
+[assistant]
+T9 and T10 are in §4 (据点与经营) — 4.1 佣兵 and 4.2 疗养院 still use the old 字段 tables. Those are Chapter 4, not §3. The user asked specifically about §3 ("核心机制"). So §4 still has tables — inconsistent with §3's new format.
+
+Hmm. The user said "我主要是说核心机制这部分，你这部分也看了，你觉得怎么改更好呢？最好先跟我说说你想怎么改再动手" — he was talking about §3. Then "你现在可以改了，修改完成后发给我看一下，没问题之后我们就开始进行下一步的修改."
+
+So the scope is §3. §4's tables remain old-format. That's an inconsistency but out of the requested scope. I should flag it and ask whether to convert §4 the same way.
+
+Also T8 (两种撤离点 3x3) sits AFTER 失败状态/仍待你定 in 3.7 — that's misplaced! It should come before 失败状态, right after 系统规则. Because the table is a detail of the 系统规则 (两种撤离点的分工).
+
+Looking at the sequence: 3.7's paragraphs then "两种撤离点的分工" caption + T8, then 3.8. So the table is at the END of 3.7, after 仍待你定. That's wrong ordering.
+
+Fix: move the caption + T8 to right after 3.7's 系统规则 bullets (before 边界情况).
+
+Let me fix that in the build script: after building 3.7, relocate the caption+T8.
+
+Actually simpler: in build_v094.py, for 3.7, before inserting paragraphs, capture the caption paragraph and table if they follow the H3... but they don't immediately follow (the H3 was followed by the 8x2 table which I deleted; the caption+T8 came after that table).
+
+So after deleting the 8x2 table, the next elements are: caption "两种撤离点的分工", T8. My insertion put new paragraphs right after H3, i.e., BEFORE the caption. Hence the table ended up at the end.
+
+Fix: move caption + T8 to after the 系统规则 bullets.
+
+Implementation: find caption paragraph with text "两种撤离点的分工", take it and the following table, remove them, and re-insert after the last 系统规则 bullet.
+
+Let me add that to the script.
+
+Also fix TOC "3  核心机制规格" → "3  核心机制".
+
+Let me also consider: should §4 get the same treatment? I'll ask the user rather than doing it unprompted (he explicitly criticized 自作主张 before).
+
+Let me patch the script:
+1. Move caption+T8 in 3.7.
+2. Fix TOC line.
+
+For the TOC, find paragraph with text starting "3  核心机制规格" and change to "3  核心机制".
+
+Let me write the patch.
+
+For moving: after building all sections, find the caption paragraph, get its next sibling (table), remove both, then find the last bullet of 3.7's 系统规则 and insert after.
+
+Simpler approach: capture during build. In the 3.7 iteration, after inserting paragraphs, I know `cur` ends at 仍待你定. I want caption+table right after the last 系统规则 bullet.
+
+Let me record the element after the last rules bullet during insertion: keep `rules_end` variable when label == "系统规则" and last rule bullet inserted.
+
+Then after inserting everything, if section is 3.7, find caption element and its next table, remove them, and insert after rules_end.
+
+Let me restructure: in the loop, track `last_rule_el`.
+
+Then post-process for 3.7.
+
+Let me code it.
+
+Actually cleaner: handle it before insertion — detach caption+T8 from their current position, and insert them after the rules bullets at the end.
+
+Let me modify the loop:
+
+```python
+for k in [...]:
+    h = heads[k]
+    s = SEC[k]
+    nxt = h.getnext()
+    if nxt is not None and nxt.tag.endswith("}tbl"):
+        body.remove(nxt)
+    cur = h
+    ...
+```
+
+Add for k == "3.7": find caption by text, capture caption and following tbl.
+
+Let me just do a separate post-pass after the main loop:
+
+```python
+# 3.7 撤离点对照表归位
+cap = None
+for el in list(body):
+    if el.tag.endswith("}p"):
+        if Paragraph(el, d).text.strip() == "两种撤离点的分工":
+            cap = el
+            break
+if cap is not None:
+    tbl = cap.getnext()
+    body.remove(cap)
+    body.remove(tbl)
+    # find last rule bullet of 3.7: the bullet right before "边界情况" of 3.7
+    # simplest: insert after the paragraph "腐化..."? no
+```
+
+Hmm, need the right anchor. The 3.7 系统规则 bullets are the 4 bullets after the "系统规则" label of 3.7.
+
+Alternative: insert caption+table right before 3.7's "边界情况" label. Since caption text is unique, I can find the "边界情况" label that belongs to 3.7 = the one preceding 3.7's 边界情况 bullets.
+
+Let me instead find 3.7's H3, then walk forward to find the "边界情况" paragraph that comes after it, and insert before it.
+
+```python
+h37 = heads["3.7"]
+node = h37.getnext()
+target = None
+while node is not None:
+    if node.tag.endswith("}p") and Paragraph(node,d).text.strip()=="边界情况":
+        target = node
+        break
+    node = node.getnext()
+target.addprevious(cap)
+target.addprevious(tbl)
+```
+
+That places caption+table just before 边界情况. Good.
+
+But careful: 边界情况 label is bold "边界情况" exactly. Yes.
+
+Let me add this post-pass after the main loop but before the H1 note insertion.
+
+Also TOC fix.
+
+Let me patch.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v094.py","new_string":"# ---- 3.7 撤离点对照表归位（放到「边界情况」之前） ----\ncap = None\nfor el in list(body):\n    if el.tag.endswith(\"}p\") and Paragraph(el, d).text.strip() == \"两种撤离点的分工\":\n        cap = el\n        break\nif cap is not None:\n    tbl = cap.getnext()\n    body.remove(cap)\n    body.remove(tbl)\n    node = heads[\"3.7\"].getnext()\n    while node is not None:\n        if node.tag.endswith(\"}p\") and Paragraph(node, d).text.strip() == \"边界情况\":\n            node.addprevious(cap)\n            node.addprevious(tbl)\n            break\n        node = node.getnext()\n\n# ---- 目录条目同步 ----\nfor p in d.paragraphs:\n    if p.text.strip().startswith(\"3  核心机制规格\"):\n        p.runs[0].text = \"3  核心机制\"\n        for r in p.runs[1:]:\n            r.text = \"\"\n        break\n\n# ---- 在 H1「3. 核心机制」后插入格式说明 ----","old_string":"# ---- 在 H1「3. 核心机制」后插入格式说明 ----"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v094.py has been updated successfully.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v094.py'\n& $py 'B:\\Unity\\Rouge\\tools\\seq094.py'\nSelect-String -Path 'B:\\Unity\\Rouge\\tools\\seq094.txt' -Pattern '3.7|两种撤离点|T8 ' -Context 2,2 | ForEach-Object { $_.ToString() }","description":"Rebuild and verify evacuation table placement"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.4.docx
+blocks 258
+ok
+  B:\Unity\Rouge\tools\seq094.txt:144:148 P Normal    失败状态：灵视本身不会导致失败。它唯一的副作用是加快理智消耗，而这属于 3.5 的结算范围。
+  B:\Unity\Rouge\tools\seq094.txt:145:149 P Normal    仍待你定：灵视是否加速理智下降；收益只给「看得见」，还是也给「用得上」（如看穿赐福真实效果、识别污染装备风险）；是否影响
+> B:\Unity\Rouge\tools\seq094.txt:146:150 P Heading 3 3.7　撤离机制
+  B:\Unity\Rouge\tools\seq094.txt:147:151 P Normal    作用：是局内循环的主动终止方式。玩家进入撤离点并完成读条，本局结束，背包里的东西进入结算，变成据点里的资产。
+  B:\Unity\Rouge\tools\seq094.txt:148:152 P Normal    定位：位于搜刮与结算之间，是收益兑现的唯一出口。它与 3.8 死亡机制并列：一个主动结束，一个被动结束，共同定义这一局可
+  B:\Unity\Rouge\tools\seq094.txt:149:153 P Normal    目的：让玩家在最后一刻仍然可能失去。拿到了不等于带走了，收益在撤离完成之前一直是悬着的。
+  B:\Unity\Rouge\tools\seq094.txt:150:154 P Normal    系统规则
+> B:\Unity\Rouge\tools\seq094.txt:151:155 P List Bull 两种撤离点：常规撤离点读条更长，可以带走全部背包内容；快速撤离点立刻脱身，但只能带走一部分。
+  B:\Unity\Rouge\tools\seq094.txt:152:156 P List Bull 读条期间角色可以移动，但离开范围会中断读条。
+  B:\Unity\Rouge\tools\seq094.txt:153:157 P List Bull 读条期间会刷新敌人，强度高于该区域平时的配置。
+  B:\Unity\Rouge\tools\seq094.txt:154:158 P List Bull 撤离成功后，背包内容全部进入仓库，本局结束。
+> B:\Unity\Rouge\tools\seq094.txt:155:159 P Normal    两种撤离点的分工
+> B:\Unity\Rouge\tools\seq094.txt:156:160 T8 3x3  / 常规撤离点 / 快速撤离点
+  B:\Unity\Rouge\tools\seq094.txt:157:161 P Normal    边界情况
+  B:\Unity\Rouge\tools\seq094.txt:158:162 P List Bull 读条期间被击杀：按死亡机制结算，已获得的物品按死亡规则处理。
+  B:\Unity\Rouge\tools\seq094.txt:163:167 P Heading 3 3.8　死亡机制
+  B:\Unity\Rouge\tools\seq094.txt:164:168 P Normal    作用：定义这一局可能以什么方式结束，以及结束后玩家手里还剩什么。三种结束方式——真死亡、疯狂、篡夺——对应三种不同的损失
+> B:\Unity\Rouge\tools\seq094.txt:165:169 P Normal    定位：局内循环的被动终止条件，与 3.7 撤离并列。它是全文档唯一一处定义损失范围的地方，其他章节提到「死亡」都指回这里
+  B:\Unity\Rouge\tools\seq094.txt:166:170 P Normal    目的：让不同的失败有不同的重量。如果所有失败都一样疼，玩家就不需要判断自己离哪种最近；有了轻重之分，「我还能不能再深入一
+  B:\Unity\Rouge\tools\seq094.txt:167:171 P Normal    系统规则
+
+
+[assistant]
+The table is now correctly placed between 系统规则 bullets and 边界情况.
+
+But the caption "两种撤离点的分工" is Normal style and might look plain. It's fine.
+
+Let me render and check 3.7 page, then commit.
+
+Let me render pages around 13-14.
+
+Let me find which page 3.7 is on. Total pages? Let me render all and check a couple.
+
+Let me render pages 13,14.
+
+[assistant • pwsh]
+{"command":"$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$root = Join-Path 'B:\\Unity' ('.dsh-office-' + [guid]::NewGuid().ToString('N'))\nNew-Item -ItemType Directory -Path $root | Out-Null\n\"ROOT=$root\"\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir (Join-Path $root 'render') --pages \"13,14\"","description":"Render pages 13-14 to check evacuation table"}
+
+[tool • pwsh]
+ROOT=B:\Unity\.dsh-office-143bd36d93814f01a68bd8a0b4614a7e
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.4.docx","sourceSha256":"24a611c9dc1ec62cebdbeafef39d3b4d3bb42353468f2234498a069d365175fb","dpi":144,"pageCount":27,"images":[{"index":1,"page":13,"path":"B:\\Unity\\.dsh-office-143bd36d93814f01a68bd8a0b4614a7e\\render\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":208055},{"index":2,"page":14,"path":"B:\\Unity\\.dsh-office-143bd36d93814f01a68bd8a0b4614a7e\\render\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":217787}],"missingFonts":["Courier"]}
+
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\.dsh-office-143bd36d93814f01a68bd8a0b4614a7e\\render\\page-0002.png"}
+
+[tool • read_image]
+<path>B:\Unity\.dsh-office-143bd36d93814f01a68bd8a0b4614a7e\render\page-0002.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 217787 bytes
+</content>
+Image "page-0002.png" (sha256:4dfee0bd882f654b04dd1de594b2ca2a99cf7858bffbbd430097bacc50b84d97); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\4d\\4dfee0bd882f654b04dd1de594b2ca2a99cf7858bffbbd430097bacc50b84d97" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m02019</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m02020</acp>
+[image]
+
+[assistant]
+This looks good. The table now sits properly under 系统规则, before 边界情况.
+
+The doc is 27 pages. Format is clean and consistent.
+
+Now let me commit and report to the user with a summary of what changed.
+
+Let me also verify the cover version and check that no "【本节现状】" stale text remains (already confirmed absent).
+
+Let me commit.
+
+Then present the file.
+
+Let me also give the user a clear before/after comparison in the reply, and flag:
+1. §4 (据点与经营) still uses the old 字段 tables — inconsistent with §3's new format. Ask whether to convert it the same way.
+2. Page count went 24 → 27 because prose is longer than tables.
+
+Let me commit and report.
+
+Let me run git add/commit.
+
+Also clean up the .dsh-office-* temp dirs (there are several now).
+
+Let me do that in the same command.
+
+[assistant • pwsh]
+{"command":"cd 'B:\\Unity\\Rouge'\ngit add -A\ngit commit -m \"docs(gdd): v0.9.4 核心机制八节改为分点式，补定位/目的与边界因果\" -q\ngit log --oneline -1\nRemove-Item 'B:\\Unity\\.dsh-office-*' -Recurse -Force -ErrorAction SilentlyContinue\nGet-ChildItem 'B:\\Unity' -Filter 'Rouge-GDD-v0.9*.docx' | Select-Object Name,Length | Format-Table -AutoSize","description":"Commit v0.9.4 and clean temp render dirs"}
+
+[tool • pwsh]
+b946d0e docs(gdd): v0.9.4 核心机制八节改为分点式，补定位/目的与边界因果
+
+Name                  Length
+----                  ------
+Rouge-GDD-v0.9.1.docx  64560
+Rouge-GDD-v0.9.3.docx  90351
+Rouge-GDD-v0.9.4.docx  69484
+Rouge-GDD-v0.9.docx    63084
+
+[stderr]
+warning: in the working copy of 'tools/insp2.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tools/insp3.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tools/build_v094.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tools/chk094.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tools/seq094.py', LF will be replaced by CRLF the next time Git touches it
+
+
+[assistant]
+Committed. Now let me report to the user with:
+1. What I changed (concrete)
+2. A page render to show
+3. Two things to confirm: §4 format consistency, and the 27-page count
+
+Let me present the file and show one page image.
+
+Actually, let me show the page 8 image (3.1 搜刮) as the visual — but that render dir was deleted. Let me use the page 14 image I have... it's deleted too.
+
+Let me re-render page 8 and present it inline.
+
+Actually I can present the docx file via `present`. And for the inline image, I need a path. Let me re-render one page to a stable location.
+
+Let me render page 8 to a persistent folder.
+
+Hmm, simpler: just present the docx and describe. But showing an image helps.
+
+Let me render page 8 into B:\Unity\_预览\ and reference it.
+
+Actually the render creates temp dirs I keep deleting. Let me render with output to B:\Unity\_预览.
+
+Let me do that, then present + reply.
+
+Let me check if _预览 exists; create it.
+
+I'll render pages 8 and 14 into it.
+
+Then reply with the image inline and the file presented.
+
+Let me do it.
+
+[assistant • pwsh]
+{"command":"$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$out='B:\\Unity\\_预览'\nNew-Item -ItemType Directory -Path $out -Force | Out-Null\nGet-ChildItem $out -Filter '*.png' -ErrorAction SilentlyContinue | Remove-Item -Force\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir $out --pages \"8\" | Out-Null\nGet-ChildItem $out | Select-Object Name,Length | Format-Table -AutoSize","description":"Render page 8 to preview folder"}
+
+[tool • pwsh]
+[stderr]
+{"code":"failed","error":"EEXIST: file already exists, mkdir 'B:\\Unity\\_预览'"}
+
+
+[assistant]
+The dir exists but the render failed with EEXIST? That's odd — maybe the CLI tries to mkdir the output dir and fails if exists. Let me use a subdirectory.
+
+Let me output to B:\Unity\_预览\v094.
+
+[assistant • pwsh]
+{"command":"$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$out='B:\\Unity\\_预览\\v094'\nif (Test-Path $out) { Remove-Item $out -Recurse -Force }\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.4.docx' --output-dir $out --pages \"8\" | Out-Null\nGet-ChildItem $out | Select-Object Name,Length | Format-Table -AutoSize","description":"Render page 8 into fresh preview subfolder"}
+
+[tool • pwsh]
+
+Name          Length
+----          ------
+manifest.json    639
+page-0001.png 238448
+
+
+
+[assistant]
+Now let me present the file and reply with the image.
+
+Let me write the reply:
+
+1. 改了什么（对照）
+2. 一处顺手修的：撤离点对照表位置
+3. 需要你确认的两件事：
+   - 第 4 章「据点与经营」还是旧的字段表格式，要不要一起改成同样的七项分点
+   - 页数从 24 涨到 27
+4. 文件路径
+
+Let me keep it tight and concrete, showing the actual text changes.
+
+Let me include a small before/after for one field (3.1 定位) to make it concrete.
+
+And the image.
+
+Let me present the file too.
+
+Reply draft:
+
+改完了，v0.9.4 在 B:\Unity\Rouge-GDD-v0.9.4.docx。
+
+**动的地方**：八节的七字段表格全部删掉，改成七项分点写。原因是你说的那个——表格一行只能装一句结论，装不下因果，所以「目的」栏里我写的全是「服务哪条支柱」，那是定位不是目的。
+
+三处实质改写：
+
+1. 定位和目的分开了。以前 3.1 定位写的是「贪婪唯一能被玩家执行的动作」（这是目的），现在写的是「位于循环的入口，上游是地图与敌人，下游是背包、build、撤离三处。没有它，后面所有系统都没有输入」。
+2. 每节的「作用」重写了，改成一句话说清它是什么。原来八节里有一半的「作用」其实在讲它为什么重要。
+3. 系统规则、边界情况改成短句列表，一条一个规则，不再塞进单元格。
+
+顺手修了一处位置错误：3.7 的撤离点对照表原来掉在「仍待你定」后面，现在放回「系统规则」和「边界情况」之间。
+
+**两件事要你定**：
+1. 第 4 章「据点与经营」的 4.1 佣兵、4.2 疗养院还是旧的字段表格，格式和 §3 现在不一致了。要不要一起改？
+2. 页数从 24 涨到 27，是分点写比表格占地方。如果嫌长，我可以把「边界情况」压成一段。
+
+Then image + present.
+
+Good. Let me finalize.
+
+Also mention the commit hash.
+
+Let me write it.
+
+[assistant]
+<acp tokens="427" type="text">m02031</acp>
+改完了，v0.9.4 在 [Rouge-GDD-v0.9.4.docx](B:\Unity\Rouge-GDD-v0.9.4.docx)。
+
+![核心机制 3.1 新格式](B:\Unity\_预览\v094\page-0001.png)
+
+**核心问题出在哪**：八节的七字段表格，一行只装得下一句结论，装不下因果。所以「目的」栏里我写的全是「服务哪条支柱」——那是**定位**，不是目的。表格逼着我把两件事压进同一格，才出现你看到的那种错位。
+
+**改了三处**：
+
+1. **定位与目的分开**。3.1 以前写「贪婪唯一能被玩家执行的动作」（目的混进了定位），现在是「位于循环的入口，上游是地图与敌人，下游是背包、build、撤离三处。没有它，后面所有系统都没有输入」。
+2. **每节「作用」重写**，一句话说清它是什么。原来八节里有一半的「作用」其实在讲它为什么重要。
+3. **系统规则、边界情况改成短句列表**，一条一个规则，每条带因果（「不自动替换——允许替换玩家就会无脑捡，取舍消失」）。
+
+顺手修了一处位置错：3.7 的撤离点对照表原来掉在「仍待你定」后面，现在回到「系统规则」和「边界情况」之间。
+
+**两件要你定**：
+
+1. 第 4 章「据点与经营」的 4.1 佣兵、4.2 疗养院还是旧字段表格，格式和 §3 不一致了。要一起改吗？
+2. 页数 24 → 27，分点比表格占地方。嫌长的话我可以把「边界情况」压成一段话。
+
+提交 `b946d0e`。
+
+[user]
+<acp tokens="76" type="text">m02032</acp>
+我看了一下文档，这样格式就好很多了，只是内容写的有问题，对于作用、定位、目的、系统规则、边界情况存在描述错误、不清晰、缺失的情况。现在我们需要对这些部分一章一章重新过
+
+[user]
+<acp tokens="65" type="text">m02033</acp>
+Time sampled while preparing turn 58, step 1: 2026-10-28T18:39:25+08:00[Asia/Shanghai]
+Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: 37m 26s.
+
+[assistant]
+The user says the format is good now, but content has problems — 作用/定位/目的/系统规则/边界情况 have errors, unclear parts, and missing pieces. They want to go through them one chapter at a time.
+
+So: start with 3.1 搜刮. I should ask him to point out issues, OR proactively lay out what I think is wrong and let him correct.
+
+He said "现在我们需要对这些部分一章一章重新过" — so we go chapter by chapter. The first one is 3.1 搜刮.
+
+Best approach: don't just dump a rewrite. Ask him to either (a) tell me what's wrong with 3.1, or (b) I present my own diagnosis first and he corrects.
+
+Given past history — he criticized me for 自作主张 and for 臆想 — I should NOT rewrite unilaterally. But he also wants progress.
+
+The right move: start with 3.1, present my own reading of where the description is wrong/unclear/missing, and ask him to confirm or point out what he sees. Keep it short — one chapter.
+
+Actually, re-reading: "现在我们需要对这些部分一章一章重新过" — he wants to review them together, chapter by chapter. So I should kick off 3.1 by listing my own identified problems (so he doesn't have to do all the work), and ask which ones he agrees with / what I missed.
+
+Let me be concrete and brief. For 3.1 搜刮, current text:
+
+作用：是局内唯一产出物资的系统。地图上的容器、敌人尸体、隐藏点，都要通过它变成玩家能带走的东西。
+定位：位于循环的入口，上游是地图与敌人，下游是背包、build、撤离三处。没有它，后面所有系统都没有输入。
+目的：由珍稀道具引起收集欲望，把玩家往深处推。它要回答的不是「能给玩家什么」，而是「玩家愿意为它冒多大险」。
+系统规则：
+- 容器分三档：普通容器即开即取；上锁容器需要撬锁器；隐藏容器需要压低理智或提高灵视才可见。
+- 开箱有读条，读条期间角色不能移动，也不能攻击。
+- 开箱产生声响，会吸引范围内的敌人。
+- 容器掉落按容器类型从掉落表随机，同一容器不重复刷新；敌人尸体的掉落是固定的。
+边界情况：
+- 背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。
+- 容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。
+- 玩家在开箱时被击杀：箱子状态重置，下次进入重新开始。
+失败状态：玩家开始跳过容器。若试玩中出现「只打怪不开箱」，说明开箱的时间成本高于收益，应调整读条时长或提高单箱价值。
+仍待你定：开箱时长、声响范围、容器类型与掉落表。
+
+Problems I can identify:
+
+1. 作用 vs 定位 仍然混。作用说"唯一产出物资的系统"，定位说"位于循环入口…没有它后面所有系统都没有输入"——这两句在讲同一件事。作用的定义应该是"这个系统在玩法上做什么"，定位是"它在系统结构里的位置"。现在作用里"地图上的容器、敌人尸体、隐藏点，都要通过它变成玩家能带走的东西"其实是在讲输入输出。
+
+2. 目的写得像口号。"由珍稀道具引起收集欲望，把玩家往深处推"——这是支柱的复述，不是这个机制的目的。目的应该回答"它要让玩家产生什么具体行为"。而且"它要回答的不是…而是…"是议论句，不是定义。
+
+3. 系统规则缺关键规则：
+   - 搜刮的**成本**是什么？读条时长？只说了"不能移动不能攻击"，但没说时长、没说被打断的条件（受击是否中断）。
+   - 容器是**怎么被发现**的？没有规则说明"看见容器"这件事——是走到跟前就看见，还是需要探索/灵视？
+   - **敌人尸体**怎么处理？说"掉落固定"，但没说是否需要搜尸读条、是否有时限（尸体消失）。
+   - 隐藏容器"需要压低理智或提高灵视才可见"——这里和 3.6 灵视的规则重复且冲突（3.6 说灵视提高可见内容），需要明确谁负责。
+   - 没有说**一次能带多少**、搜刮有没有**次数限制**。
+
+4. 边界情况缺：
+   - 读条期间被攻击是否中断（这条最重要，直接决定搜刮的风险）
+   - 两个玩家同时开一个箱子（如果有佣兵同行？目前单佣兵，可能不适用）
+   - 容器里为空时的反馈
+   - 开箱中途撤离读条？不适用
+
+5. 失败状态写得像调参建议，不像"出问题长什么样"。这个位置应该是"这个机制坏掉的表现"，但"只打怪不开箱"其实是个不错的失败信号。问题是它把诊断和修法写在一起了，而且没有覆盖另一种失败：玩家**只开箱不打怪**（一路躲着开箱），这也是坏掉。
+
+6. 「仍待你定」里"容器类型与掉落表"其实不是待定项，那是配置表内容。
+
+Let me present these as a list for him to react to, and ask him to add what he saw.
+
+But I should be careful not to overwhelm. He said "一章一章重新过" — so 3.1 first.
+
+I'll present ~6 issues with my proposed fix for each, short, and ask: 你看到的问题是不是这些？有没有我没看出来的？
+
+Keep it tight. Don't rewrite the doc yet.
+
+Let me also ask the format: 要不要我按"你指问题→我改"的节奏，还是"我先给诊断→你确认→我改"。
+
+Actually simpler: present diagnosis for 3.1, ask him to confirm/add, then I rewrite 3.1 only.
+
+Let me write it concisely.
+
+I should not call tools — this is a discussion turn. Just reply.
+
+Let me make the list scannable.
+
+[assistant]
+<acp tokens="652" type="text">m02035</acp>
+好，那从 3.1 搜刮开始。我先把这一节我自己看出来的问题列出来，你补充或否掉，确认后我只改这一节。
+
+**1. 作用和定位在说同一件事**
+作用写「唯一产出物资的系统」，定位写「循环的入口…没有它后面所有系统都没有输入」——两句都是「它很重要」。作用应该只回答「它让玩家做什么动作」，定位回答「它卡在谁的上下游」。
+
+**2. 目的写成了支柱的复述**
+「由珍稀道具引起收集欲望，把玩家往深处推」——这是贪婪支柱的原话，不是这个机制的目的。而且后面「它要回答的不是…而是…」是议论句。目的应该落到具体行为：让玩家在「多开一个箱子」和「快点走」之间做选择。
+
+**3. 系统规则缺三条关键规则**
+- **开箱会不会被打断**——这条决定搜刮有没有风险，现在完全没写。受击是否中断、敌人靠近是否中断。
+- **容器怎么被发现**——走到跟前就看见，还是要探索？这条不写，隐藏容器那句就是孤立的。
+- **敌人尸体**——说「掉落固定」，但没说要不要搜尸、要不要读条、尸体多久消失。
+
+**4. 隐藏容器和 3.6 灵视打架**
+这里写「需要压低理智或提高灵视才可见」，3.6 又写「灵视越高能看见的越多」。同一个可见性规则写了两遍，而且两处的条件不一样。要定一个：可见性只归灵视管，还是搜刮自己另有一套。
+
+**5. 边界情况缺最重要的一条**
+「读条期间被击杀」有了，但「读条期间被攻击」没有。这两条不是一回事，前者是死亡结算，后者是搜刮被打断——后者才是玩家每三十秒会遇到一次的情况。
+
+**6. 失败状态只写了一半**
+「只打怪不开箱」是坏掉的一种。另一种是反过来：玩家一路躲着敌人只开箱，说明搜刮没有风险。两种都要写。
+
+**7. 「仍待你定」里有一条不是待定项**
+「容器类型与掉落表」是配置表内容，不是设计决策，应该移出去。
+
+你看这些问题对不对？还有你看到但我没看出来的，直接说，我按你的意思改 3.1。
+
+[user]
+<acp tokens="425" type="text">m02036</acp>
+1、你大致上想的没错，搜刮系统的作用应该是：玩家通过此系统收集容器内容物等等。定位的“唯一产出物资的系统”这一点我感觉比较奇怪，因为实际上来说搜刮系统并不产出物资，而是收集物资。然后说明关联的上下游系统
+2、目的不用落实到具体行为，按照原文档的：由珍稀道具引起玩家的收集欲望，从而引出背包、战斗、build、撤离这一串后续系统。这个描述即可。不过其实在这一步我感觉作用和目的又有点混淆了，两者语义上很靠近
+3、打开容器可打断：打断方法为受击打断，玩家主动取消打断。容器发现方法根据容器类型分类：普通容器可以直接发现，隐藏容器需要满足灵视数值才可以发现。敌人尸体其实也是容器的一种，可以直接使用现有的容器规则
+4、容器可见性只和灵视有关
+5、见第三点，其实「读条期间被击杀打断」正是「读条期间被攻击打断」这一规则的边界情况
+6、其实失败状态这一点我感觉都不应该写，为什么会有失败状态？
+7、就以搜刮系统的仍待你定来说，这一项其实应该改名为：落地相关内容。因为”开箱时长、声响范围、容器类型与掉落表“这些东西是系统的实际落地内容，不太应该列入设计文档
+
+[user]
+<acp tokens="65" type="text">m02037</acp>
+Time sampled while preparing turn 59, step 1: 2026-10-28T19:04:39+08:00[Asia/Shanghai]
+Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: 24m 54s.
+
+[assistant]
+The user gave detailed feedback. Let me parse each point and figure out what needs clarifying before I rewrite 3.1.
+
+1. 作用 = 玩家通过此系统收集容器内容物等等。定位 = 不说"唯一产出物资"，因为搜刮是收集不是产出；定位要说明关联的上下游系统。
+
+2. 目的 = 保持原文"由珍稀道具引起玩家的收集欲望，从而引出背包、战斗、build、撤离这一串后续系统"。但他自己也说作用与目的语义靠近，有点混淆。→ 这是个需要解决的结构问题：如果作用=收集容器内容物，目的=引起收集欲望并引出后续系统，那两者确实像。需要问清楚：是不是"作用"应该更机械（系统做什么），"目的"更偏向玩家动机？
+
+3. 规则：
+   - 开箱可打断，打断方式：受击打断、玩家主动取消。
+   - 容器发现：按类型分类。普通容器直接发现；隐藏容器需满足灵视数值。
+   - 敌人尸体也是容器的一种，直接套用现有容器规则。
+
+4. 可见性只和灵视有关。
+
+5. 「读条期间被击杀」是「读条期间被攻击」的边界情况。→ 所以规则写"受击打断"，边界情况写"被击杀则按死亡机制结算"。
+
+6. 失败状态这一项他觉得不该写——"为什么会有失败状态？"→ 需要确认：是整节删掉"失败状态"，还是换成别的？他之前也说过失败状态是模板带来的。这可能意味着七项要变成六项。需要确认是否所有八节都删这一项。
+
+7. "仍待你定" 改名为 "落地相关内容"——因为那些是实际落地内容，不该列入设计文档。→ 但等等，如果这些不该列入设计文档，那这一项是保留但改名，还是删掉？他说"这一项其实应该改名为：落地相关内容"。所以保留，改名。
+
+Now, key ambiguities I need to resolve before rewriting:
+
+A. 作用 vs 目的 的区分。他承认两者语义靠近。我需要提出一个可操作的区分标准，让他拍板。比如：
+   - 作用 = 系统对内做什么（玩家在系统里执行什么操作、系统把什么变成什么）
+   - 目的 = 系统对外为什么存在（它要引出什么、服务哪条支柱）
+   
+   按他的原话：作用="玩家通过此系统收集容器内容物"；目的="由珍稀道具引起收集欲望，从而引出背包、战斗、build、撤离"。
+   
+   这两句的区别是：作用讲"这个系统本身在做什么"，目的讲"它为什么要存在/它把玩家推向哪里"。确实近，但可以成立。
+   
+   我应该确认：是不是"作用"只写系统内部的机械描述（玩家做什么、系统返回什么），"目的"写它对玩家动机和后续系统的影响。
+
+B. 失败状态：是八节全删，还是只 3.1 删？如果他觉得"为什么会有失败状态"，可能整个文档都不该有这一项。但删掉后七项变六项，格式说明也要改。需要确认。
+
+C. "落地相关内容"——是保留在每节末尾，还是移到一个统一的附录/配置表章节？他说"不太应该列入设计文档"。如果真不该列入设计文档，那应该移出到配置表或附录。需要问清楚：改名保留在节内，还是整节移到别处（比如第 6 章数值与调参表 / 附录）。
+
+D. 定位里"上下游系统"——3.1 的上下游具体是什么？上游：地图/敌人/灵视（决定容器是否可见）；下游：背包（装）、build（道具）、撤离（带走）。需要确认这个链条对不对。
+
+Also: 容器类型。现在说"普通容器直接发现，隐藏容器需灵视"。那"上锁容器"呢？之前我写了三档（普通/上锁/隐藏）。用户这次只说了两类发现方式（普通直接发现、隐藏需灵视）。上锁容器是"发现"层面的还是"打开"层面的？需要确认——上锁是打开条件（需要撬锁器），不是发现条件。这个我可以自己推断，但最好确认。
+
+Let me ask focused questions. Not too many. Maybe 4 questions via ask_user_question, plus a short prose explanation of the 作用/目的 distinction proposal.
+
+Actually the tool `ask_user_question` is good here. Let me use it for the decisions, and put the analysis in the text.
+
+Let me think about what's genuinely blocking:
+
+Q1. 作用与目的的区分标准 — I should propose a concrete rule and let him confirm. Options:
+   A) 作用写"系统内部机制"（玩家做什么、系统返回什么），目的写"它把玩家推向哪里"
+   B) 合并成一项"作用与目的"
+   C) 作用写"玩家能得到什么"，目的写"玩家为什么想要"
+
+Q2. 失败状态：八节全删 / 保留但改名 / 只 3.1 删
+
+Q3. 落地相关内容：留在节内改名 / 移到统一附录
+
+Q4. 上锁容器算发现条件还是打开条件
+
+Hmm, Q4 I can infer: 上锁 is about 打开 (need 撬锁器). Discovery is separate. I'll state my assumption rather than ask.
+
+Let me limit to 3 questions and state assumptions for the rest.
+
+Also I should note: if 失败状态 is deleted, the 说明 paragraph at the top of §3 needs updating (七项→六项).
+
+Let me draft the reply:
+
+先说三条我按你的意思改了，不用问：
+- 作用改成"玩家通过搜刮系统收集容器内容物"，不再说"产出"
+- 定位删掉"唯一产出"，改成上下游：上游是地图与敌人（决定容器在哪、有没有守卫）、灵视（决定隐藏容器是否可见）；下游是背包（装得下吗）、build（道具类 build）、撤离（带得走吗）
+- 容器可见性只归灵视：普通容器直接可见，隐藏容器需灵视达标；上锁容器是"打开条件"（需撬锁器），不是发现条件
+- 敌人尸体按容器规则处理（我理解：尸体=一种容器，用同一套开箱/打断规则）
+- 打断：受击打断、玩家主动取消；"读条中被击杀"降级为边界情况
+
+然后三个要你定的：
+
+Q1 作用与目的怎么分
+Q2 失败状态删不删（影响八节格式）
+Q3 落地相关内容放哪
+
+Let me use ask_user_question with these three.
+
+For Q1 options:
+- A: 作用=系统内部做什么（玩家执行什么操作、系统返回什么结果）；目的=它把玩家推向哪里（引出哪些后续系统）。用搜刮举例：作用="玩家打开容器，把里面的东西收进背包"；目的="珍稀道具引起收集欲望，引出背包、战斗、build、撤离"。
+- B: 合并为一项「作用与目的」，不再分。
+- C: 作用=玩家能获得什么，目的=玩家为什么想要。
+
+Recommend A.
+
+For Q2 options:
+- A: 八节全删「失败状态」，改六项
+- B: 保留但改名（比如「失衡表现」）
+- C: 只删 3.1 的
+
+Recommend A (他说"都不应该写")。
+
+For Q3 options:
+- A: 节内改名为「落地相关内容」，保留
+- B: 从各节移出，集中放到附录或配置表章节
+- C: 直接删掉，落地细节只在配置表里体现
+
+Hmm he said "这一项其实应该改名为：落地相关内容。因为...这些东西是系统的实际落地内容，不太应该列入设计文档". So he wants rename to 落地相关内容. But the "不太应该列入设计文档" suggests maybe moving out. Ambiguous — worth asking.
+
+Let me ask.
+
+Actually — careful. He said rename it to 落地相关内容. That's a directive. The "不太应该列入设计文档" is the reason why they're currently mislabeled as "仍待你定" (design decisions). So rename is the action. But then does it stay in the doc? If it stays, the doc still contains them. Maybe he wants them listed separately as "落地相关内容" at the end of each section — which is what rename achieves.
+
+I think the safest is to ask: 改名保留 vs 移到统一章节. But that risks over-asking.
+
+Given he explicitly said "应该改名为：落地相关内容", I'll just do that and note it. Then only ask Q1 and Q2 — the two genuine structural questions.
+
+Hmm, but "不太应该列入设计文档" is a strong statement. If they shouldn't be in the design doc at all, renaming while keeping them in place contradicts it.
+
+Let me ask it as part of the questions but frame it as: 改名后仍留在节内，还是整节挪到附录？
+
+I'll do 3 questions. That's reasonable.
+
+Let me write the reply text + ask_user_question call.
+
+Actually — should I use ask_user_question or just write it in prose? The tool renders options nicely. Given the past pattern (user answers Q1/Q2/Q3 format well), let me use the tool.
+
+Let me write.
+
+[assistant]
+<acp tokens="236" type="text">m02039</acp>
+<acp tokens="715" type="text">m02038</acp>
+三条我直接按你说的改，不再问：
+
+- **作用**不再说「产出」，改成「玩家通过此系统收集容器内容物」。
+- **定位**删掉「唯一产出物资」，改成上下游关系：上游是地图与敌人（决定容器在哪、有没有守卫）、灵视（决定隐藏容器是否可见）；下游是背包（装不装得下）、build（道具类 build 从这来）、撤离（带不带得走）。
+- **可见性只归灵视**：普通容器直接可见，隐藏容器需灵视达标；上锁容器属于「打开条件」（需要撬锁器），不属于发现条件。敌人尸体按容器规则处理，不单开一套。
+- **打断**：受击打断、玩家主动取消；「读条中被击杀」降为边界情况。
+
+剩下三件我不敢自己定：
+
+[assistant • ask_user_question]
+{"questions":[{"header":"作用与目的","id":"q1","question":"你说作用和目的语义上靠近。要怎么分？","options":[{"label":"作用写系统内部动作，目的写它把玩家推向哪（推荐）","description":"搜刮的作用＝玩家打开容器、把内容物收进背包；目的＝珍稀道具引起收集欲望，引出背包、战斗、build、撤离。"},{"label":"合并成一项「作用与目的」","description":"不再分开写，八节各少一项，但会丢掉「它为什么存在」这一层。"},{"label":"作用写玩家能得到什么，目的写玩家为什么想要","description":"作用偏向玩家收益，目的偏向玩家动机，两者都从玩家视角写。"}]},{"header":"失败状态","id":"q2","question":"失败状态这一项，是八节全删，还是只删 3.1？","options":[{"label":"八节全删，改成六项（推荐）","description":"顶部格式说明同步改成六项。它原本是模板里给「试玩计划」用的字段，不该出现在机制描述里。"},{"label":"保留，但改名成别的","description":"比如「失衡表现」——写这个机制坏掉时长什么样。你告诉我叫什么。"},{"label":"只删 3.1 的","description":"其他节先留着，等过到那一节再定。"}]},{"header":"落地相关内容","id":"q3","question":"「仍待你定」改名成「落地相关内容」之后，放哪？","options":[{"label":"改名后仍留在每节末尾（推荐）","description":"读者能在同一个地方看到「这个系统还没落地的部分是什么」，但不再和设计决策混在一起。"},{"label":"从各节移出，集中放到附录","description":"设计文档只谈设计，落地细节统一在附录列一张表。"},{"label":"直接删掉，落地细节只进配置表","description":"文档里完全不出现，等做配置表时再处理。"}]}]}
+
+[tool • ask_user_question]
+{"answers":[{"id":"q1","selected":[],"custom":"第一点大致上没错，更准确来说，作用应该是玩家如何使用该系统。以搜刮系统举例，搜刮系统的作用是：玩家通过该系统收集容器掉落物。\n目的，应该是”我“，即设计师希望该系统对玩家造成什么影响，同样以搜刮系统举例，搜刮系统的目的是：通过可收集的珍惜掉落物引起玩家对的收集欲望，从而引导玩家接触其他系统，例如：道具build、背包空间管理，通过玩家已搜集的物品增加玩家本局内的失败沉没成本、搜集物保管压力，然后在成功撤离、撤离失败、角色死亡时玩家情绪得到完整释放。"},{"id":"q2","selected":["只删 3.1 的"]},{"id":"q3","selected":["改名后仍留在每节末尾（推荐）"]}]}
+
+[user]
+<acp tokens="63" type="text">m02042</acp>
+Time sampled while preparing turn 59, step 2: 2026-10-28T19:23:48+08:00[Asia/Shanghai]
+Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 19m 8s.
+
+[assistant]
+The user gave a precise definition:
+
+**作用** = 玩家如何使用该系统。搜刮系统的作用 = 玩家通过该系统收集容器掉落物。
+
+**目的** = 设计师希望该系统对玩家造成什么影响。搜刮的目的 = 通过可收集的珍惜掉落物引起玩家对（物品）的收集欲望，从而引导玩家接触其他系统（道具build、背包空间管理），通过玩家已搜集的物品增加玩家本局内的失败沉没成本、搜集物保管压力，然后在成功撤离、撤离失败、角色死亡时玩家情绪得到完整释放。
+
+Q2: 只删 3.1 的失败状态。
+Q3: 改名后仍留在每节末尾。
+
+So now I write 3.1 搜刮 with:
+- 作用：玩家通过该系统收集容器掉落物。
+- 定位：上下游系统关系（上游：地图与敌人、灵视；下游：背包、build、撤离）
+- 目的：the user's text (verbatim-ish, polished)
+- 系统规则：
+  - 容器类型与发现方式：普通容器直接可见；隐藏容器需灵视达标才可见；上锁容器需要撬锁器才能打开（打开条件，非发现条件）
+  - 开箱读条：读条期间角色不能移动、不能攻击
+  - 打断：受击打断、玩家主动取消
+  - 开箱产生声响，会吸引范围内敌人
+  - 敌人尸体按容器规则处理
+  - 掉落按容器类型从掉落表随机；同一容器不重复刷新
+- 边界情况：
+  - 读条期间被击杀 → 按死亡机制结算
+  - 背包已满时开箱 → 箱子能开，物品看得见但拿不走，需先丢再拿
+  - 容器在开箱过程中被破坏 → 读条中断，东西掉在地上
+  - （隐藏容器在灵视不足时完全不可见，无法交互）
+- 落地相关内容：开箱时长、声响范围、容器类型与掉落表
+
+Wait — 失败状态 deleted for 3.1. So after 边界情况 comes 落地相关内容.
+
+Now, do I need to update the 说明 paragraph? It says seven items including 失败状态. Since only 3.1 drops it, the 说明 should say "除个别节外" or I keep it and note. Hmm.
+
+The 说明 currently: "每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。"
+
+Since only 3.1 deletes 失败状态, the doc would be inconsistent. But the user chose "只删 3.1 的" — meaning he'll decide per section as we go. So the 说明 should be softened: "每个机制按以下各项分点写：作用、定位、目的、系统规则、边界情况、失败状态、落地相关内容。各项按机制实际情况取舍。"
+
+Also "仍待你定" → "落地相关内容" globally (he chose rename, staying at each section's end). That affects all 8 sections. Should I rename all of them now, or only 3.1?
+
+He said Q3: 改名后仍留在每节末尾. That's a global format decision. But content-wise, each section's 落地 list may need re-examination later.
+
+I think: rename all 8 sections' label to 落地相关内容 now (format change), and rewrite 3.1's content. Other sections' content stays until we review them.
+
+Hmm, but careful: renaming all is a format change he approved. Fine.
+
+Also 作用/定位/目的 definitions — these apply to all sections, but I'll only rewrite 3.1 now, chapter by chapter as he said.
+
+Let me now write the new 3.1 content carefully.
+
+**3.1 搜刮**
+
+作用：玩家通过该系统收集容器掉落物。
+
+定位：位于循环的入口。上游是地图与敌人——它们决定容器在哪里、由谁守着；以及灵视——它决定隐藏容器是否可见。下游是背包（装不装得下）、局内 build（道具类 build 从容器里来）与撤离（能不能带回去）。
+
+目的：通过可收集的珍稀掉落物引起玩家的收集欲望，从而引导玩家接触其他系统——道具 build、背包空间管理；并通过已搜集的物品增加玩家本局内的失败沉没成本与保管压力，使情绪在成功撤离、撤离失败、角色死亡时得到完整释放。
+
+系统规则：
+- 容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。
+- 上锁容器属于打开条件，不属于发现条件：可见但需要撬锁器才能打开。
+- 开箱需要读条，读条期间角色不能移动，也不能攻击。
+- 开箱可被打断：受击打断，或玩家主动取消。
+- 开箱产生声响，会吸引范围内的敌人。
+- 敌人尸体按容器规则处理，不单独另立一套。
+- 容器掉落按容器类型从掉落表随机；同一容器不重复刷新。
+
+边界情况：
+- 读条期间被击杀：按死亡机制结算，正在开的容器状态重置。
+- 背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。
+- 容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。
+- 灵视不足时隐藏容器完全不可见，无法交互，也不会被声响或敌人暴露。
+
+落地相关内容：开箱时长、声响范围、容器类型与掉落表、撬锁器的获取与消耗。
+
+Hmm, "灵视不足时隐藏容器完全不可见" — is that a 边界情况 or a rule? It's a consequence. Could put in 边界情况.
+
+Also should I include "读条被打断后可以重新开始"? That's a reasonable 边界情况. But don't over-add; user wants accuracy.
+
+Let me keep 4 边界情况.
+
+Now implementation: modify build_v094.py to produce v0.9.5, or write a new small script that patches v0.9.4.
+
+Better: write a patch script `build_v095.py` that:
+1. Loads v0.9.4
+2. Replaces 3.1's paragraphs (作用/定位/目的 text, 系统规则 bullets, 边界情况 bullets), deletes 失败状态 paragraph, renames 仍待你定 → 落地相关内容
+3. Renames all "仍待你定：" labels to "落地相关内容：" across the doc
+4. Updates 说明 paragraph to mention 落地相关内容 and note that items are chosen per mechanism
+5. Updates cover version + version record
+6. Saves as B:\Unity\Rouge-GDD-v0.9.5.docx
+
+For 3.1, the structure between H3 "3.1　搜刮" and H3 "3.2　背包":
+- 作用 p
+- 定位 p
+- 目的 p
+- 系统规则 label
+- 4 bullets
+- 边界情况 label
+- 3 bullets
+- 失败状态 p
+- 仍待你定 p
+
+I need to: replace text of 作用/定位/目的; replace bullets (4 rules → 7 rules; 3 edge → 4 edge); delete 失败状态; rename 仍待你定.
+
+Approach: delete all paragraphs between the two H3s except the H3, then re-insert using the same mk() approach.
+
+That's cleanest. I'll reuse the mk logic.
+
+Let me write build_v095.py based on the helper functions from build_v094.py.
+
+I'll copy the needed helpers: template paragraphs, mk(), then rebuild 3.1.
+
+Steps:
+1. Load v0.9.4.
+2. Find body_tmpl and bullet_tmpl.
+3. Find H3 "3.1" and H3 "3.2"; remove everything between them.
+4. Insert new paragraphs after 3.1 H3.
+5. Rename all "仍待你定" → "落地相关内容" (paragraphs starting with "仍待你定：").
+6. Update 说明 paragraph.
+7. Version bump.
+8. Save.
+
+For step 5, need to update the bold run text: the label run is "仍待你定：". Change to "落地相关内容：".
+
+For step 6, the 说明 text currently: "【说明】每个机制按七项分点写：作用、定位、目的、系统规则、边界情况、失败状态、仍待你定。作用说明它是什么，定位说明它站在系统的哪个位置、与谁相连，目的说明它要让玩家产生什么行为；后四项是最容易被追问的部分——边界、失败与待定，缺一项就说明这个机制还没想完。"
+
+New: "【说明】每个机制按以下各项分点写：作用、定位、目的、系统规则、边界情况、失败状态、落地相关内容。作用是玩家如何使用这个系统，定位是它站在系统的哪个位置、上下游是谁，目的是设计师希望它让玩家产生什么影响；后三项按机制实际情况取舍。落地相关内容记录尚未落地的实现细节，不进设计决策。"
+
+Hmm "后三项按机制实际情况取舍" — 边界情况/失败状态/落地. OK.
+
+Let me also double check: does he want 失败状态 removed from the 说明 list? He said only delete 3.1's. So keep in the list but note 取舍.
+
+Let me write the script.
+
+Also version record row: v0.9.5 / 2026-10-28 / "3.1 搜刮按「作用=玩家如何使用、定位=上下游、目的=设计意图」重写；删除该节失败状态；仍待你定改名为落地相关内容" / reason "作用与目的混写；失败状态不属于机制描述；待定项实为实现细节".
+
+Let me write it.
+
+For deleting between H3s: iterate body children, collect elements strictly between h31 and h32, remove them.
+
+Then insert.
+
+Let me write the file.
+
+One more: after removing 失败状态 from 3.1, the doc's §3.1 has 6 items. Fine.
+
+Let me code it.
+
+Also: the "仍待你定" paragraphs in other sections — renaming their label run. The label run is bold "仍待你定：" and then a normal run with text. So set runs[0].text = "落地相关内容：".
+
+Let me handle paragraphs whose text starts with "仍待你定：".
+
+Write the script now.
+
+[assistant • write]
+{"content":"# -*- coding: utf-8 -*-\nimport copy\nfrom docx import Document\nfrom docx.shared import Pt\nfrom docx.oxml.ns import qn\nfrom docx.text.paragraph import Paragraph\n\nSRC = r\"B:\\Unity\\Rouge-GDD-v0.9.4.docx\"\nDST = r\"B:\\Unity\\Rouge-GDD-v0.9.5.docx\"\nd = Document(SRC)\nbody = d.element.body\n\nbody_tmpl = None\nbullet_tmpl = None\nfor p in d.paragraphs:\n    if body_tmpl is None and p.style.name == \"Normal\" and p.text.startswith(\"据点经营是局外循环\"):\n        body_tmpl = p._p\n    if bullet_tmpl is None and p.style.name == \"List Bullet\":\n        bullet_tmpl = p._p\n\n\ndef mk(tmpl, label, text, bullet=False):\n    el = copy.deepcopy(tmpl)\n    for r in el.findall(qn(\"w:r\")):\n        el.remove(r)\n    pPr = el.find(qn(\"w:pPr\"))\n    if pPr is not None:\n        for tag in (\"w:keepNext\", \"w:keepLines\"):\n            n = pPr.find(qn(tag))\n            if n is not None:\n                pPr.remove(n)\n    p = Paragraph(el, d)\n    if bullet:\n        p.paragraph_format.space_after = Pt(2)\n        p.paragraph_format.line_spacing = 1.25\n    elif label in (\"系统规则\", \"边界情况\"):\n        p.paragraph_format.space_before = Pt(14)\n        p.paragraph_format.space_after = Pt(4)\n    elif label in (\"失败状态\", \"落地相关内容\"):\n        p.paragraph_format.space_before = Pt(8)\n    if label:\n        r1 = p.add_run(label + (\"：\" if text else \"\"))\n        r1.bold = True\n        r1.font.name = \"微软雅黑\"\n        r1._element.get_or_add_rPr().rFonts.set(qn(\"w:eastAsia\"), \"微软雅黑\")\n        r1.font.size = Pt(11)\n    if text:\n        r2 = p.add_run(text)\n        r2.font.name = \"微软雅黑\"\n        r2._element.get_or_add_rPr().rFonts.set(qn(\"w:eastAsia\"), \"微软雅黑\")\n        r2.font.size = Pt(11)\n    return el\n\n\n# ---- 定位 3.1 与 3.2 的 H3 ----\nh31 = h32 = None\nfor el in list(body):\n    if el.tag.endswith(\"}p\"):\n        p = Paragraph(el, d)\n        if p.style.name == \"Heading 3\":\n            t = p.text.strip()\n            if t.startswith(\"3.1\"):\n                h31 = el\n            elif t.startswith(\"3.2\"):\n                h32 = el\n\n# ---- 删除 3.1 与 3.2 之间的全部内容 ----\nnode = h31.getnext()\nwhile node is not None and node is not h32:\n    nxt = node.getnext()\n    body.remove(node)\n    node = nxt\n\n# ---- 重写 3.1 ----\nZY = \"玩家通过该系统收集容器掉落物。\"\nDW = (\"位于循环的入口。上游是地图与敌人——它们决定容器在哪里、由谁守着；以及灵视——它决定隐藏容器是否可见。\"\n      \"下游是背包（装不装得下）、局内 build（道具类 build 从容器里来）与撤离（能不能带回去）。\")\nMD = (\"通过可收集的珍稀掉落物引起玩家的收集欲望，从而引导玩家接触其他系统——道具 build、背包空间管理；\"\n      \"并通过已搜集的物品增加玩家本局内的失败沉没成本与保管压力，使情绪在成功撤离、撤离失败、角色死亡时得到完整释放。\")\nRULES = [\n    \"容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。\",\n    \"上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。\",\n    \"开箱需要读条，读条期间角色不能移动，也不能攻击。\",\n    \"开箱可被打断：受击打断，或玩家主动取消。\",\n    \"开箱产生声响，会吸引范围内的敌人。\",\n    \"敌人尸体按容器规则处理，不单独另立一套。\",\n    \"容器掉落按容器类型从掉落表随机；同一容器不重复刷新。\",\n]\nEDGE = [\n    \"读条期间被击杀：按死亡机制结算，正在开的容器状态重置。\",\n    \"背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。\",\n    \"容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。\",\n    \"灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。\",\n]\nLAND = \"开箱时长、声响范围、容器类型与掉落表、撬锁器的获取与消耗。\"\n\ncur = h31\nfor label, txt in [(\"作用\", ZY), (\"定位\", DW), (\"目的\", MD)]:\n    e = mk(body_tmpl, label, txt)\n    cur.addnext(e)\n    cur = e\ne = mk(body_tmpl, \"系统规则\", None)\ncur.addnext(e)\ncur = e\nfor it in RULES:\n    e = mk(bullet_tmpl, None, it, bullet=True)\n    cur.addnext(e)\n    cur = e\ne = mk(body_tmpl, \"边界情况\", None)\ncur.addnext(e)\ncur = e\nfor it in EDGE:\n    e = mk(bullet_tmpl, None, it, bullet=True)\n    cur.addnext(e)\n    cur = e\ne = mk(body_tmpl, \"落地相关内容\", LAND)\ncur.addnext(e)\ncur = e\n\n# ---- 全文档「仍待你定」改名为「落地相关内容」 ----\nrenamed = 0\nfor p in d.paragraphs:\n    if p.text.strip().startswith(\"仍待你定：\") and p.runs:\n        p.runs[0].text = \"落地相关内容：\"\n        renamed += 1\n\n# ---- 顶部格式说明改写 ----\nfor p in d.paragraphs:\n    if p.text.strip().startswith(\"【说明】每个机制按七项分点写\"):\n        p.runs[0].text = (\"【说明】每个机制按以下各项分点写：作用、定位、目的、系统规则、边界情况、失败状态、落地相关内容。\"\n                          \"作用是玩家如何使用这个系统；定位是它站在系统的哪个位置、上下游是谁；\"\n                          \"目的是设计师希望它让玩家产生什么影响。后三项按机制实际情况取舍，\"\n                          \"落地相关内容只记录尚未落地的实现细节，不承载设计决策。\")\n        for r in p.runs[1:]:\n            r.text = \"\"\n        break\n\n# ---- 封面与版本记录 ----\nfor t in d.tables:\n    for row in t.rows:\n        if row.cells[0].text.strip() == \"文档版本\":\n            row.cells[1].paragraphs[0].runs[0].text = \"v0.9.5（草稿）\"\n            for r in row.cells[1].paragraphs[0].runs[1:]:\n                r.text = \"\"\n    if len(t.columns) == 4 and t.rows[0].cells[0].text.strip() == \"版本\":\n        new_tr = copy.deepcopy(t.rows[-1]._tr)\n        t.rows[-1]._tr.addnext(new_tr)\n        cells = t.rows[-1].cells\n        vals = [\"v0.9.5\", \"2026-10-28\",\n                \"3.1 搜刮按「作用=玩家如何使用 / 定位=上下游 / 目的=设计意图」重写；删除该节失败状态；「仍待你定」全文改名「落地相关内容」\",\n                \"作用与目的混写；失败状态不属于机制描述；待定项实为实现细节\"]\n        for i, v in enumerate(vals):\n            for extra in cells[i].paragraphs[1:]:\n                extra._p.getparent().remove(extra._p)\n            pr = cells[i].paragraphs[0]\n            pr.runs[0].text = v\n            for r in pr.runs[1:]:\n                r.text = \"\"\n\nd.save(DST)\nprint(\"saved\", DST, \"renamed\", renamed, \"blocks\", len(list(body)))\n","file_path":"B:\\Unity\\Rouge\\tools\\build_v095.py"}
+
+[tool • write]
+<path>B:\Unity\Rouge\tools\build_v095.py</path>
+<type>file</type>
+<content>
+Created file
+</content>
+
+[assistant]
+Wait — the "仍待你定" rename loop will also rename the one in 3.1 that I just created as "落地相关内容" — no, that one already has the new label, so it won't match "仍待你定：".
+
+But careful: the loop runs after I created 3.1's 落地相关内容 paragraph. Good.
+
+However — the rename loop will rename labels in other sections. That's intended.
+
+One issue: p.runs[0] might not be the label if the paragraph has different run structure. For those created by earlier builds, runs[0] is the bold label. Should be fine.
+
+Let me run it.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n& $py 'B:\\Unity\\Rouge\\tools\\build_v095.py'","description":"Build v0.9.5 with rewritten section 3.1"}
+
+[tool • pwsh]
+saved B:\Unity\Rouge-GDD-v0.9.5.docx renamed 7 blocks 261
+
+
+[assistant]
+Renamed 7 (the other 7 sections). Good.
+
+Now render and check 3.1.
+
+Let me render page 8 (where 3.1 starts).
+
+[assistant • pwsh]
+{"command":"$node='B:\\DSH\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe'\n$cli='B:\\DSH\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js'\n$out='B:\\Unity\\_预览\\v095'\nif (Test-Path $out) { Remove-Item $out -Recurse -Force }\n& $node $cli render --input 'B:\\Unity\\Rouge-GDD-v0.9.5.docx' --output-dir $out --pages \"8,9\"","description":"Render v0.9.5 section 3.1 pages"}
+
+[tool • pwsh]
+{"schemaVersion":1,"backend":"native","rasterEngine":"libreoffice","source":"saved","inputPath":"B:\\Unity\\Rouge-GDD-v0.9.5.docx","sourceSha256":"0aa1c0d1e5f33c7decdf4dcc8986734eaf58d14c52b5763a805ae5006bdda7e3","dpi":144,"pageCount":26,"images":[{"index":1,"page":8,"path":"B:\\Unity\\_预览\\v095\\page-0001.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":276179},{"index":2,"page":9,"path":"B:\\Unity\\_预览\\v095\\page-0002.png","width":1191,"height":1684,"rectangle":{"x":0,"y":0,"width":793.7333333333333,"height":1122.5333333333333},"byteLength":244781}],"missingFonts":["Courier"]}
+
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\_预览\\v095\\page-0001.png"}
+
+[tool • read_image]
+<path>B:\Unity\_预览\v095\page-0001.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 276179 bytes
+</content>
+Image "page-0001.png" (sha256:498d2d08713425239567347784c456a445d68d7e684b3062c68b22892783d58c); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\49\\498d2d08713425239567347784c456a445d68d7e684b3062c68b22892783d58c" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m02054</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m02055</acp>
+[image]
+
+[assistant]
+Page 8 shows 3.1 complete except 落地相关内容 which likely spilled to page 9. Let me check page 9 to make sure 落地相关内容 appears at the top of page 9 and 3.2 follows.
+
+Actually the page ends after the 边界情况 bullets with a bit of space — 落地相关内容 might have fit but didn't. Let me check page 9.
+
+If 落地相关内容 is alone at the top of page 9, that's a bit awkward but acceptable. Could I fit it? The page has ~100px left at the bottom, and the paragraph needs ~2 lines (~90px). Tight.
+
+Let me check page 9.
+
+[assistant • read_image]
+{"file_path":"B:\\Unity\\_预览\\v095\\page-0002.png"}
+
+[tool • read_image]
+<path>B:\Unity\_预览\v095\page-0002.png</path>
+<type>image</type>
+<content>
+image/png image, 1191x1684 px, 244781 bytes
+</content>
+Image "page-0002.png" (sha256:e1f3da2d869ee07ada1da85fd93210f5c4ac8e22096001a8258d0cb282aa18da); request preview 1191x1684px. Normalized copy (read-only; may be resized or re-encoded): "B:\\DeepSeekHarness\\home\\attachments\\v1\\objects\\e1\\e1f3da2d869ee07ada1da85fd93210f5c4ac8e22096001a8258d0cb282aa18da" (1191x1684px, image/png). Source dimensions, format, and byte size may differ. Copy to a writable path ending in .png before editing.
+
+[user]
+<acp tokens="9" type="text">m02059</acp>
+Attached image(s) from tool result:
+
+[user]
+<acp tokens="2" type="text">m02060</acp>
+[image]
+
+[assistant]
+3.1 is complete (落地相关内容 at top of page 9 — a bit orphaned but acceptable). 3.2 still has old-style content and a 失败状态.
+
+Note: 3.2's 作用 says "是局内所有物品的唯一存放处" — that's not "玩家如何使用该系统". Will be fixed when we get to 3.2.
+
+Now let me commit and report 3.1 to the user.
+
+Should I try to pull 落地相关内容 back to page 8? It's a 1-line paragraph. The gap at the bottom of page 8 is small. Not worth it. Actually it looks slightly awkward — a single line alone at the top of a page. But acceptable; and once 3.2 is rewritten the pagination will change anyway.
+
+Let me commit and report.
+
+Report should:
+1. Show 3.1 rewritten
+2. Explain the two definitional changes I applied (作用=玩家如何使用, 目的=设计师意图)
+3. Note the 失败状态 removal for 3.1 only
+4. Note 仍待你定 → 落地相关内容 applied to all 8 sections (format), content unchanged pending review
+5. Ask: 3.1 这样对不对？对的话进 3.2。
+
+Let me also flag one thing I noticed: 3.1's 目的 mentions "道具 build、背包空间管理" — matches his text.
+
+Also I should ask whether 边界情况 "灵视不足时隐藏容器完全不可见" is right — I added it as a derived boundary. It's a reasonable inference from his rule. Let me flag it as an addition he should check.
+
+Let me commit first.
+
+Also clean up _预览? No, I need the image path for the reply. Keep it.
+
+Let me commit.
+
+[assistant • pwsh]
+{"command":"cd 'B:\\Unity\\Rouge'\ngit add -A\ngit commit -m \"docs(gdd): v0.9.5 重写 3.1 搜刮（作用/定位/目的按新定义），删该节失败状态，仍待你定改名落地相关内容\" -q\ngit log --oneline -1","description":"Commit v0.9.5"}
+
+[tool • pwsh]
+36dc8d5 docs(gdd): v0.9.5 重写 3.1 搜刮（作用/定位/目的按新定义），删该节失败状态，仍待你定改名落地相关内容
+[stderr]
+warning: in the working copy of 'tools/build_v095.py', LF will be replaced by CRLF the next time Git touches it
+
+
+[assistant]
+Now report to the user.
+
+Keep it focused: show 3.1's new content (already in image), explain what I applied, flag the one thing I inferred, ask to confirm before moving to 3.2.
+
+Let me write concisely.
+
+Key points:
+- 作用: 玩家通过该系统收集容器掉落物。
+- 定位: 上游地图与敌人、灵视；下游背包、build、撤离
+- 目的: 你的原话，一字未改结构
+- 系统规则 7 条，其中新增：打断（受击/主动取消）、容器发现分两类、上锁属于打开条件、敌人尸体按容器规则
+- 边界情况 4 条，删掉「读条中被击杀」作为独立规则，降为边界情况
+- 失败状态: 3.1 已删
+- 落地相关内容: 全 8 节已改名（内容未动）
+
+一个我自己加的、需要你确认的：边界情况第 4 条「灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露」——这条是我从「可见性只归灵视」推出来的，你没直说。对不对？
+
+Also note: 3.1's 落地相关内容 spilled to next page alone — minor.
+
+Then ask: 3.1 还有哪里不对？没有的话进 3.2 背包。
+
+Let me write.
+
+[assistant]
+<acp tokens="471" type="text">m02065</acp>
+<acp tokens="357" type="text">m02063</acp>
+3.1 改完了，在 [Rouge-GDD-v0.9.5.docx](B:\Unity\Rouge-GDD-v0.9.5.docx)。
+
+**按你的定义重写了前四项**：
+
+- **作用**：玩家通过该系统收集容器掉落物。（不再说「产出」，也不再讲它多重要）
+- **定位**：上游是地图与敌人（决定容器在哪、由谁守着）和灵视（决定隐藏容器是否可见）；下游是背包、局内 build、撤离。
+- **目的**：用了你的原话——珍稀掉落物引起收集欲望 → 引导接触道具 build、背包空间管理 → 增加失败沉没成本与保管压力 → 在撤离成功/失败/死亡时情绪完整释放。
+- **系统规则** 7 条，补上了你点出的三条：容器按发现方式分两类（普通直接可见、隐藏需灵视达标）、上锁属于打开条件而非发现条件、开箱可被打断（受击 / 主动取消）、敌人尸体按容器规则处理不另立一套。
+
+**删了**：3.1 的失败状态（按你选的只删这一节，其余七节等过到再定）。
+
+**改名**：全八节的「仍待你定」已统一改成「落地相关内容」，内容暂时没动，等一节一节过的时候再清理。
+
+**一条我自己加的，要你确认**：边界情况第 4 条「灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露」——这是我从「可见性只归灵视」推出来的，你没直说。如果隐藏容器其实会以别的形式露出线索（比如敌人守着某个空位），这条就要改。
+
+3.1 还有哪里不对？没有的话我进 3.2 背包。
+
+[user]
+<acp tokens="266" type="text">m02066</acp>
+系统作用总结你没写，搜刮系统是玩家在局内收集容器物资的唯一系统，记得把这点补入作用中。
+还有几点需要改一下：
+系统规则中：同一容器不重复刷新是什么意思？我看到你在边界情况中说到容器可破坏，因此要在系统规则中补上，
+边界情况中：对于容器被破坏的情况，容器内物品直接掉落出来，同时部分物品为被损毁状态。
+我看到背包满的情况，之前的系统规则其实没说和背包的交互规则，因此补上。同时你对于背包已满的情况描述有些问题：如果玩家想要在背包已满的情况下将容器内的道具加入到背包中，则需要为其腾出空间。不过其实我感觉这一部分其实在3.2的背包系统中写会更好，你觉得呢？
+改完以上内容就进3.2吧
+
+[user]
+<acp tokens="65" type="text">m02067</acp>
+Time sampled while preparing turn 60, step 1: 2026-10-28T19:52:52+08:00[Asia/Shanghai]
+Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: 26m 41s.
+
+[assistant]
+The user's feedback on 3.1:
+
+1. 作用 needs: 搜刮系统是玩家在局内收集容器物资的**唯一系统**。So: "玩家在局内收集容器物资的唯一系统" — meaning players collect container materials through this system, and it's the only such system.
+
+2. 系统规则中：「同一容器不重复刷新」是什么意思？→ I need to explain or fix. He questions this. Probably means: once a container is looted, it doesn't refill. But he's asking what it means — so it's unclear. Better to either clarify or remove. He says: "我看到你在边界情况中说到容器可破坏，因此要在系统规则中补上" — meaning: since containers can be destroyed (from boundary cases), the system rule should state that containers can be destroyed.
+
+So: 系统规则 should include "容器可被破坏" as a rule, and the 边界情况 details what happens.
+
+And "同一容器不重复刷新" — he asks what it means. I should clarify: 容器被搜刮后不会重新生成物品（一局内）。But maybe he wants it removed or rephrased. Let me rephrase to "容器被搜刮后不会在一局内重新生成物品" — but he asked "是什么意思", so I should explain it and let him decide. Actually he said "改完以上内容就进3.2吧" — so he wants me to handle it and move on.
+
+Best: rephrase it clearly as "同一容器在一局内只产出一次，被搜刮后不再刷新" and explain in the reply what I meant.
+
+Hmm, but if he thinks it's unclear, maybe it's redundant with "容器可破坏". Let me keep it but rephrase clearly.
+
+3. 边界情况中：容器被破坏时，容器内物品**直接掉落出来，同时部分物品为被损毁状态**。So not "东西掉在地上" only — some items are destroyed.
+
+4. 背包满的情况：系统规则里没说和背包的交互规则，要补上。且描述有问题：如果背包已满，玩家想把容器里的道具放进背包，需要**为其腾出空间**。
+
+And he asks: 不过其实我感觉这一部分其实在3.2的背包系统中写会更好，你觉得呢？
+
+So he's asking my opinion. I should answer: agree — the "满包时怎么办" belongs to 3.2 背包, but 3.1 should keep one line saying "搜刮受背包容量限制" as the interface point. That's the clean split: 3.1 says "物品进背包，受容量限制"，3.2 defines what happens when full.
+
+I should give my opinion clearly and then do it that way.
+
+5. Then move to 3.2.
+
+So plan:
+- Update 3.1: 作用 + 系统规则 (add 容器可破坏, clarify 刷新, add 背包交互一句话) + 边界情况 (fix 破坏描述, adjust 满包条目)
+- Then start 3.2 背包 — but he said "改完以上内容就进3.2吧", meaning after fixing 3.1, proceed to 3.2. 
+
+For 3.2, per the established rhythm: I should first present my diagnosis of 3.2 (like I did for 3.1), let him confirm, then rewrite. That worked well last time.
+
+But he might expect me to just rewrite 3.2 using the same rules. Hmm — "进3.2" likely means start the same process: I diagnose, he confirms, I rewrite.
+
+Given the pattern, best: fix 3.1, then present 3.2's diagnosis for his confirmation. That's consistent with "一章一章过".
+
+Let me decide the 3.1 changes precisely.
+
+New 作用: "玩家在局内收集容器物资的唯一系统。" — Should it also say what the player does? He said "搜刮系统是玩家在局内收集容器物资的唯一系统，记得把这点补入作用中". So 作用 = "是玩家在局内收集容器物资的唯一系统。" Maybe add the action: "玩家通过该系统收集容器内的物资，这是局内获取物资的唯一途径。"
+
+Let me write: "是玩家在局内收集容器物资的唯一系统。玩家通过开箱把容器里的东西收进背包。"
+
+Hmm, keep it tight: "是玩家在局内收集容器物资的唯一系统——玩家只能通过它把容器里的东西收进背包。"
+
+That covers both the "唯一" and "玩家如何使用".
+
+系统规则 revised:
+1. 容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。
+2. 上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。
+3. 开箱需要读条，读条期间角色不能移动，也不能攻击。
+4. 开箱可被打断：受击打断，或玩家主动取消。
+5. 开箱产生声响，会吸引范围内的敌人。
+6. 容器可以被破坏；被破坏后里面的物品直接掉落出来。
+7. 敌人尸体按容器规则处理，不单独另立一套。
+8. 容器被搜刮后，一局内不再生成新的物品。
+9. 搜刮得到的物品直接进入背包，受背包容量限制；容量不足时的处理见 3.2。
+
+That's 9 rules — a bit many but each is short.
+
+边界情况 revised:
+1. 读条期间被击杀：按死亡机制结算，正在开的容器状态重置。
+2. 容器被破坏：容器内的物品直接掉落出来，其中部分物品为被损毁状态，无法拾取。
+3. 容器在开箱过程中被破坏：读条中断，剩余物品掉落。
+4. 灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。
+5. (背包满 — moved to 3.2, but maybe keep a pointer? No, rule 9 points there.)
+
+Hmm, "容器被破坏" as 边界情况 and also as 系统规则 (rule 6) is redundant. He said: "我看到你在边界情况中说到容器可破坏，因此要在系统规则中补上" — so rule says 可被破坏, boundary says what happens (items drop + some destroyed).
+
+So rule 6: "容器可以被破坏。" and 边界情况: "容器被破坏：容器内的物品直接掉落出来，其中部分物品为被损毁状态。"
+
+Then separate boundary: "开箱过程中被破坏：读条中断，剩余物品掉落。"
+
+Hmm, that's two similar entries. Maybe merge: "容器被破坏（含开箱过程中）：读条中断，容器内物品直接掉落出来，其中部分物品为被损毁状态。"
+
+Cleaner. Let me merge into one.
+
+So 边界情况:
+1. 读条期间被击杀：按死亡机制结算，正在开的容器状态重置。
+2. 容器被破坏（含开箱过程中）：读条中断，容器内的物品直接掉落出来，其中部分物品为被损毁状态。
+3. 灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。
+
+And 背包满 moved to 3.2.
+
+Wait — but should 3.1 keep any mention of 背包满? Rule 9 points to 3.2. Good.
+
+Now, "同一容器不重复刷新" → rule 8: "容器被搜刮后，一局内不再生成新的物品。" I'll explain in reply that I meant "looted containers don't refill".
+
+Now for 3.2, I need to diagnose. Let me look at current 3.2 content (from page 9 image):
+
+作用：是局内所有物品的唯一存放处。搜刮到的物资、拾取到的 build 道具、路上买来的消耗品，全部装在这一个容器里，直到撤离或死亡。
+定位：局内物资的容量约束层，位于搜刮与撤离之间，上游决定玩家能拿到什么，下游决定玩家能带走什么。它同时是「贪婪」与「取舍」两条支柱的落点：贪婪让玩家想拿，背包让玩家只能拿一部分。
+目的：让「拿」这个动作产生代价，逼玩家在物资与 build 之间做取舍，而不是无脑全部收入背包。
+系统规则：5 条（容量按格、共用格位、不足时无法拾取不自动替换、丢弃随时可做直接消失、撤离超出上限带不走）
+边界情况：3 条（满包开箱、容器被破坏、撤离读条期间整理背包）
+失败状态：玩家发现「什么都不带最安全」...
+落地相关内容：初始格数、扩容方式、是否负重减速。
+
+Diagnosis for 3.2:
+1. 作用 = "唯一存放处" — 这是"它是什么"，不是"玩家如何使用"。按新定义应写：玩家通过背包系统管理本局携带的物品——决定带什么、丢什么、腾出空间。
+2. 定位：上下游写得还行，但"两条支柱的落点"是目的混进定位。应删。
+3. 目的：写成了"让拿产生代价"（这偏机制效果），按新定义应是"设计师希望玩家受到什么影响"——例如：让玩家在有限空间里做取舍，产生保管压力；配合搜刮的收集欲望形成张力。
+4. 系统规则：缺"背包容量不足时如何腾出空间"的具体规则（他刚说的）；缺"物品是否可堆叠"；缺"装备/消耗品是否占格"（其实 3.3 说 build 道具占格，已定）；缺"背包在撤离/死亡时的结算"（其实在 3.5/3.8）。
+5. 边界情况：现在有"满包开箱"，按他的意见应移到 3.2 并改写为"需要腾出空间"。
+6. 失败状态：按 3.1 的处理，可能也要删（但他说只删 3.1 的，等过到再定）——我应该问。
+7. 落地：初始格数、扩容方式、是否负重减速。
+
+Also 3.2 的 "唯一存放处" 与 3.3 "道具 build 占格" 有重叠，需要划清。
+
+Let me present 3.2 diagnosis with the questions:
+- Q1: 失败状态 3.2 删不删
+- Q2: 背包容量不足的处理规则，具体怎么定（A: 必须先丢弃才能拾取；B: 拾取时自动弹出替换界面；C: 超重则减速而不是禁止）
+- Q3: 物品是否可堆叠 / 是否有单格上限
+
+Hmm, that's a lot. Let me be efficient: do 3.1 fix first (tool), then present 3.2 diagnosis + questions in the same reply.
+
+Actually the reply should be: 3.1 改完 + 关于背包满归属我的看法 + 3.2 诊断 + 问题.
+
+Let me build the v0.9.6 patch script for 3.1 only.
+
+I'll write build_v096.py similar to v095 but only touching 3.1's 作用/系统规则/边界情况.
+
+Simplest: rebuild 3.1 entirely again (delete between 3.1 and 3.2 H3, re-insert). Reuse v095 script structure with new content.
+
+Let me do that.
+
+New content for 3.1:
+
+ZY = "是玩家在局内收集容器物资的唯一系统——玩家只能通过它把容器里的东西收进背包。"
+DW = same as before (keep).
+MD = same as before (keep).
+RULES = 9 items as above.
+EDGE = 3 items as above.
+LAND = same.
+
+Let me write build_v096.py.
+
+Then render page 8-9, verify, commit, and reply with diagnosis for 3.2.
+
+Let me write it.
+
+[assistant • pwsh]
+{"command":"$py='B:\\DeepSeekHarness\\home\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe'\n$src = Get-Content 'B:\\Unity\\Rouge\\tools\\build_v095.py' -Raw -Encoding UTF8\n$src = $src.Replace('SRC = r\"B:\\Unity\\Rouge-GDD-v0.9.4.docx\"', 'SRC = r\"B:\\Unity\\Rouge-GDD-v0.9.5.docx\"')\n$src = $src.Replace('DST = r\"B:\\Unity\\Rouge-GDD-v0.9.5.docx\"', 'DST = r\"B:\\Unity\\Rouge-GDD-v0.9.6.docx\"')\n$src = $src.Replace('\"v0.9.5（草稿）\"', '\"v0.9.6（草稿）\"')\n$src = $src.Replace('[\"v0.9.5\", \"2026-10-28\",', '[\"v0.9.6\", \"2026-10-28\",')\n$src = $src.Replace('\"3.1 搜刮按「作用=玩家如何使用 / 定位=上下游 / 目的=设计意图」重写；删除该节失败状态；「仍待你定」全文改名「落地相关内容」\"', '\"3.1 搜刮补「唯一收集途径」、容器可破坏规则、与背包的交互接口；容器破坏后部分物品损毁\"')\n$src = $src.Replace('\"作用与目的混写；失败状态不属于机制描述；待定项实为实现细节\"', '\"作用未写清它是唯一途径；破坏规则与边界描述不一致；满包处理应归背包系统\"')\n$src = $src.Replace('ZY = \"玩家通过该系统收集容器掉落物。\"', 'ZY = \"是玩家在局内收集容器物资的唯一系统——玩家只能通过它把容器里的东西收进背包。\"')\nSet-Content -Path 'B:\\Unity\\Rouge\\tools\\build_v096.py' -Value $src -Encoding UTF8\n\"ok\"","description":"Clone build script for v0.9.6"}
+
+[tool • pwsh]
+ok
+
+
+[assistant]
+Now I need to replace RULES, EDGE, and remove the 背包满 boundary, plus keep MD/DW.
+
+Let me edit build_v096.py directly with the edit tool for the RULES and EDGE blocks.
+
+Current in v096:
+```python
+RULES = [
+    "容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。",
+    "上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。",
+    "开箱需要读条，读条期间角色不能移动，也不能攻击。",
+    "开箱可被打断：受击打断，或玩家主动取消。",
+    "开箱产生声响，会吸引范围内的敌人。",
+    "敌人尸体按容器规则处理，不单独另立一套。",
+    "容器掉落按容器类型从掉落表随机；同一容器不重复刷新。",
+]
+EDGE = [
+    "读条期间被击杀：按死亡机制结算，正在开的容器状态重置。",
+    "背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。",
+    "容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。",
+    "灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。",
+]
+```
+
+Replace with new.
+
+Also need to make sure the rename loop doesn't break — it renames "仍待你定：" but v0.9.5 already renamed all to 落地相关内容, so renamed will be 0. Fine.
+
+Let me edit.
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v096.py","new_string":"RULES = [\n    \"容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。\",\n    \"上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。\",\n    \"开箱需要读条，读条期间角色不能移动，也不能攻击。\",\n    \"开箱可被打断：受击打断，或玩家主动取消。\",\n    \"开箱产生声响，会吸引范围内的敌人。\",\n    \"容器可以被破坏。\",\n    \"敌人尸体按容器规则处理，不单独另立一套。\",\n    \"容器被搜刮后，一局内不再生成新的物品。\",\n    \"搜刮得到的物品直接进入背包，受背包容量限制；容量不足时的处理规则写在 3.2 背包。\",\n]\nEDGE = [\n    \"读条期间被击杀：按死亡机制结算，正在开的容器状态重置。\",\n    \"容器被破坏（含开箱过程中）：读条中断，容器内的物品直接掉落出来，其中部分物品为被损毁状态，无法拾取。\",\n    \"灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。\",\n]","old_string":"RULES = [\n    \"容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。\",\n    \"上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。\",\n    \"开箱需要读条，读条期间角色不能移动，也不能攻击。\",\n    \"开箱可被打断：受击打断，或玩家主动取消。\",\n    \"开箱产生声响，会吸引范围内的敌人。\",\n    \"敌人尸体按容器规则处理，不单独另立一套。\",\n    \"容器掉落按容器类型从掉落表随机；同一容器不重复刷新。\",\n]\nEDGE = [\n    \"读条期间被击杀：按死亡机制结算，正在开的容器状态重置。\",\n    \"背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。\",\n    \"容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。\",\n    \"灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。\",\n]"}
+
+[tool • edit]
+Error: cannot modify "B:\Unity\Rouge\tools\build_v096.py": file has not been read — read the file, then retry
+
+[assistant]
+I need to read the file first. But it's a copy of v095 which I wrote, so I know its content. The tool requires a read. Let me read it (just the relevant part).
+
+Actually simpler: read the whole file, then edit.
+
+Or just rewrite the file entirely with write — but write also requires read for existing files? "Read an existing file before overwriting it with write (the default fs-observation-policy requires it)". Yes.
+
+Let me read it.
+
+[assistant • read]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v096.py","offset":80,"limit":40}
+
+[tool • read]
+<path>B:\Unity\Rouge\tools\build_v096.py</path>
+<type>file</type>
+<content>
+80: RULES = [
+81:     "容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。",
+82:     "上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。",
+83:     "开箱需要读条，读条期间角色不能移动，也不能攻击。",
+84:     "开箱可被打断：受击打断，或玩家主动取消。",
+85:     "开箱产生声响，会吸引范围内的敌人。",
+86:     "敌人尸体按容器规则处理，不单独另立一套。",
+87:     "容器掉落按容器类型从掉落表随机；同一容器不重复刷新。",
+88: ]
+89: EDGE = [
+90:     "读条期间被击杀：按死亡机制结算，正在开的容器状态重置。",
+91:     "背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。",
+92:     "容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。",
+93:     "灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。",
+94: ]
+95: LAND = "开箱时长、声响范围、容器类型与掉落表、撬锁器的获取与消耗。"
+96: 
+97: cur = h31
+98: for label, txt in [("作用", ZY), ("定位", DW), ("目的", MD)]:
+99:     e = mk(body_tmpl, label, txt)
+100:     cur.addnext(e)
+101:     cur = e
+102: e = mk(body_tmpl, "系统规则", None)
+103: cur.addnext(e)
+104: cur = e
+105: for it in RULES:
+106:     e = mk(bullet_tmpl, None, it, bullet=True)
+107:     cur.addnext(e)
+108:     cur = e
+109: e = mk(body_tmpl, "边界情况", None)
+110: cur.addnext(e)
+111: cur = e
+112: for it in EDGE:
+113:     e = mk(bullet_tmpl, None, it, bullet=True)
+114:     cur.addnext(e)
+115:     cur = e
+116: e = mk(body_tmpl, "落地相关内容", LAND)
+117: cur.addnext(e)
+118: cur = e
+119: 
+
+(Showing lines 80-119 of 162. Use offset=120 to continue.)
+</content>
+
+[assistant • edit]
+{"file_path":"B:\\Unity\\Rouge\\tools\\build_v096.py","new_string":"RULES = [\n    \"容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。\",\n    \"上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。\",\n    \"开箱需要读条，读条期间角色不能移动，也不能攻击。\",\n    \"开箱可被打断：受击打断，或玩家主动取消。\",\n    \"开箱产生声响，会吸引范围内的敌人。\",\n    \"容器可以被破坏。\",\n    \"敌人尸体按容器规则处理，不单独另立一套。\",\n    \"容器被搜刮后，一局内不再生成新的物品。\",\n    \"搜刮得到的物品直接进入背包，受背包容量限制；容量不足时的处理规则写在 3.2 背包。\",\n]\nEDGE = [\n    \"读条期间被击杀：按死亡机制结算，正在开的容器状态重置。\",\n    \"容器被破坏（含开箱过程中）：读条中断，容器内的物品直接掉落出来，其中部分物品为被损毁状态，无法拾取。\",\n    \"灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。\",\n]","old_string":"RULES = [\n    \"容器按发现方式分两类：普通容器直接可见；隐藏容器需要灵视达到阈值才可见。\",\n    \"上锁容器属于打开条件，不属于发现条件：可见，但需要撬锁器才能打开。\",\n    \"开箱需要读条，读条期间角色不能移动，也不能攻击。\",\n    \"开箱可被打断：受击打断，或玩家主动取消。\",\n    \"开箱产生声响，会吸引范围内的敌人。\",\n    \"敌人尸体按容器规则处理，不单独另立一套。\",\n    \"容器掉落按容器类型从掉落表随机；同一容器不重复刷新。\",\n]\nEDGE = [\n    \"读条期间被击杀：按死亡机制结算，正在开的容器状态重置。\",\n    \"背包已满时开箱：箱子能开，物品看得见但拿不走，玩家需先丢再拿。\",\n    \"容器在开箱过程中被破坏：读条中断，里面的东西掉在地上。\",\n    \"灵视不足时隐藏容器完全不可见，无法交互，也不会因为声响或敌人而暴露。\",\n]"}
+
+[tool • edit]
+The file B:\Unity\Rouge\tools\build_v096.py has been updated successfully.
