@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import zipfile, re, io
 from lxml import etree
-P = r"B:\Unity\Rouge-GDD-v0.9.11.docx"
+P = r"B:\Unity\Rouge-GDD-v0.9.12.docx"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 z = zipfile.ZipFile(P)
 names = z.namelist()
@@ -27,3 +27,4 @@ for i,p in enumerate(paras):
         out.append(f"ANCHOR p{i} ids={ids} refs={refs} text={txt[:120]!r}")
 io.open(r"B:\Unity\Rouge\tools\comments_now.txt","w",encoding="utf-8").write("\n".join(out))
 print("done")
+

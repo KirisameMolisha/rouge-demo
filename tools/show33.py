@@ -1,6 +1,6 @@
 from docx import Document
 import io
-d=Document(r"B:\Unity\Rouge-GDD-v0.9.12.docx")
+d=Document(r"B:\Unity\Rouge-GDD-v0.9.13.docx")
 ps=d.paragraphs
 start=None
 for i,p in enumerate(ps):
@@ -15,5 +15,6 @@ for i in range(start, end):
     out.append(f"{i:3d} [{p.style.name}] {p.text}")
 io.open(r"B:\Unity\Rouge\tools\sec33.txt","w",encoding="utf-8").write("\n".join(out))
 print("ok")
+
 
 
