@@ -2,7 +2,7 @@ import zipfile
 from lxml import etree
 W='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 NS={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-f=r"B:\Unity\Rouge-GDD-v0.9.16.docx"
+f=r"B:\Unity\Rouge-GDD-v0.9.20.docx"
 z=zipfile.ZipFile(f)
 cm=etree.fromstring(z.read('word/comments.xml'))
 doc=etree.fromstring(z.read('word/document.xml'))
@@ -28,4 +28,6 @@ for c in cm.findall('w:comment',NS):
     lines.append(f"[{cid}] {dt}\n批注: {txt}\n锚点: {anchors.get(cid,'(空)')}\n")
 open(r"B:\Unity\Rouge\tools\comments_now.txt","w",encoding="utf-8").write("\n".join(lines))
 print("ok")
+
+
 

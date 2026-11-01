@@ -1,5 +1,5 @@
 from docx import Document
-d=Document(r"B:\Unity\Rouge-GDD-v0.9.19.docx")
+d=Document(r"B:\Unity\Rouge-GDD-v0.9.20.docx")
 ps=d.paragraphs
 out=[]
 cur=False
@@ -20,4 +20,5 @@ for t in d.tables:
             out.append(row)
 open(r"B:\Unity\Rouge\tools\s34.txt","w",encoding="utf-8").write("\n".join(out))
 print("ok")
+
 
