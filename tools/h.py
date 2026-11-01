@@ -1,10 +1,16 @@
-import io
 from docx import Document
-d=Document(r"B:\Unity\Rouge-GDD-v0.9.7.docx")
+import io
+d=Document(r"B:\Unity\Rouge-GDD-v0.9.16.docx")
 out=[]
-for p in d.paragraphs:
-    s=p.style.name; t=p.text.strip()
-    if s in ("Heading 1","Heading 2","Heading 3") and t:
-        out.append(f"{s:10s} {t}")
-io.open(r"B:\Unity\Rouge\tools\h097.txt","w",encoding="utf-8").write("\n".join(out))
-print(len(out))
+for i,p in enumerate(d.paragraphs):
+    if p.style.name.startswith("Heading"):
+        out.append(f"{i:3d} [{p.style.name}] {p.text}")
+out.append("---3.3---")
+cur=False
+for i,p in enumerate(d.paragraphs):
+    if p.style.name.startswith("Heading") and p.text.strip().startswith("3.3"): cur=True
+    elif p.style.name.startswith("Heading") and p.text.strip().startswith("3.4"): cur=False
+    if cur: out.append(f"{i:3d} [{p.style.name}] {p.text}")
+open(r"B:\Unity\Rouge\tools\headings.txt","w",encoding="utf-8").write("\n".join(out))
+print("ok")
+
