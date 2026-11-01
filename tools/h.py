@@ -1,6 +1,6 @@
 from docx import Document
 import io
-d=Document(r"B:\Unity\Rouge-GDD-v0.9.17.docx")
+d=Document(r"B:\Unity\Rouge-GDD-v0.9.18.docx")
 out=[]
 for i,p in enumerate(d.paragraphs):
     if p.style.name.startswith("Heading"):
@@ -13,5 +13,6 @@ for i,p in enumerate(d.paragraphs):
     if cur: out.append(f"{i:3d} [{p.style.name}] {p.text}")
 open(r"B:\Unity\Rouge\tools\headings.txt","w",encoding="utf-8").write("\n".join(out))
 print("ok")
+
 
 
