@@ -10,6 +10,7 @@ using UnityEngine;
 ///   依赖组件：Entity（本物体上；实际是 PlayerBehaviour）——只调用它的公开伤害入口。
 ///   目录归属：Battle 场景 → Combat 战斗系统（临时验收件，A1 建立、B2 删除）。
 /// </summary>
+#if UNITY_EDITOR
 [DisallowMultipleComponent]
 public class DebugHurtTester : MonoBehaviour
 {
@@ -52,3 +53,10 @@ public class DebugHurtTester : MonoBehaviour
         self.TakeDamage(damage, Vector2.zero); // 走正式伤害入口（同一条链路）
     }
 }
+#else
+// Player 构建只保留空壳，避免场景引用变成 Missing Script；调试逻辑不进入正式包。
+[DisallowMultipleComponent]
+public class DebugHurtTester : MonoBehaviour
+{
+}
+#endif

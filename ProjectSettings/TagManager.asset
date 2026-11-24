@@ -3,7 +3,11 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 2
-  tags: []
+  tags:
+  - Enemy
+  - Interactable
+  - Loot
+  - Extraction
   layers:
   - Default
   - TransparentFX
@@ -15,12 +19,12 @@ TagManager:
   - 
   - Player
   - Enemy
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Interactable
+  - Loot
+  - Extraction
+  - Projectile
+  - Ground
+  - VFX
   - 
   - 
   - NextPanel
@@ -38,6 +42,21 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: Background
+    uniqueID: 1
+    locked: 0
+  - name: Ground
+    uniqueID: 2
+    locked: 0
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Entities
+    uniqueID: 3
+    locked: 0
+  - name: VFX
+    uniqueID: 4
+    locked: 0
+  - name: UI
+    uniqueID: 5
     locked: 0

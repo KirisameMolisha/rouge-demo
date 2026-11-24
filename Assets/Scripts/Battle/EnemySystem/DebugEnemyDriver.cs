@@ -15,6 +15,7 @@ using UnityEngine;
 ///   依赖组件：EnemyEntity（同物体上）。
 ///   目录归属：Battle 场景 → EnemySystem 敌人系统（B0 临时件）。
 /// </summary>
+#if UNITY_EDITOR
 [DisallowMultipleComponent]
 public class DebugEnemyDriver : MonoBehaviour
 {
@@ -98,3 +99,10 @@ public class DebugEnemyDriver : MonoBehaviour
     }
     #endregion
 }
+#else
+// Player 构建只保留空壳，避免场景引用变成 Missing Script；调试逻辑不进入正式包。
+[DisallowMultipleComponent]
+public class DebugEnemyDriver : MonoBehaviour
+{
+}
+#endif
