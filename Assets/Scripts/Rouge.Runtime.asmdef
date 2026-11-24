@@ -2,7 +2,11 @@
     "name": "Rouge.Runtime",
     "rootNamespace": "Rouge",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "Cinemachine",
+        "Unity.TextMeshPro",
+        "UnityHFSM"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
