@@ -1,38 +1,214 @@
+using System.Collections;
+using Rouge.Save;
+using Rouge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// 存档槽面板逻辑（挂在 SaveSlotPanel 物体上）。
 ///
-/// 当前阶段（UI 先行）只做三件事：
-/// 1. 关闭按钮被点击时淡出面板；
-/// 2. 按 Esc 键淡出面板（与设置面板行为一致）；
-/// 3. 开合动画交给 UIPanelFade，动画期间面板不响应点击。
-///
-/// 存档数据层接入后再补全：面板每次显示时读取三个槽位的存档状态，
-/// 逐行切换"空态（+ 按钮）/ 有档态（StateOccupied）"两组子物体的显隐，
-/// 并刷新每行的进度、时长文本。
+/// Phase 1.2 接入：
+///   · 每次打开读取三槽摘要，切换空态（+ / 提示文本）与有档态（StateOccupied）；
+///   · 「+」新建存档、「继续游戏」读档（本阶段只发事件/提示，不切场景）、
+///     「删除存档」走场景内已有的 ConfirmPopup 二次确认；
+///   · 面板显隐、Esc 返回统一交给 UIPanel/UIRouter。
 /// </summary>
-public class SaveSlotPanelUI : MonoBehaviour
+public class SaveSlotPanelUI : UIPanel
 {
     [Header("控件引用（从层级窗口把物体拖进下面的框）")]
 
     [Tooltip("面板的关闭按钮：拖带 Button 组件的物体（右上角的 CloseButton）")]
     [SerializeField] private Button closeButton;
 
-    /// <summary>面板淡入淡出组件。</summary>
-    private UIPanelFade fade;
+    [Header("存档数据（留空自动按名字查找）")]
+    [Tooltip("三张槽位卡片的父物体（SlotList）")]
+    [SerializeField] private Transform slotList;
 
-    /// <summary>
-    /// 第一次激活时执行一次：缓存淡入淡出组件、绑定关闭按钮。
-    /// 面板平时是未激活状态，所以 Awake 不会在场景启动时执行，
-    /// 而是第一次 SetActive(true) 时才执行。
-    /// </summary>
-    private void Awake()
+    [Tooltip("删除确认弹窗（ConfirmPopup），留空自动查找")]
+    [SerializeField] private GameObject confirmPopup;
+
+    [Tooltip("可选提示文本；场景里没有就只打日志")]
+    [SerializeField] private Text toastText;
+
+    [Tooltip("提示文本停留秒数")]
+    [SerializeField] private float toastDuration = 1.4f;
+
+    private SaveSlotListPresenter presenter;
+    private readonly SaveSlotRowView[] rows = new SaveSlotRowView[SaveConstants.SlotCount];
+
+    private Button confirmButton;
+    private Button cancelButton;
+    private Text confirmMessage;
+    private Text confirmTitle;
+    private int pendingDeleteSlot = -1;
+
+    private Coroutine toastRoutine;
+
+    protected override UIPanelId DefaultPanelId
     {
-        fade = GetComponent<UIPanelFade>();
-        if (fade == null) fade = gameObject.AddComponent<UIPanelFade>();
+        get { return UIPanelId.SaveSlots; }
+    }
 
+    protected override void OnInitialize()
+    {
+        ResolveRefs();
+
+        if (closeButton != null)
+        {
+            closeButton.onClick.AddListener(Close);
+        }
+        else
+        {
+            Debug.LogWarning("[SaveSlotPanelUI] 关闭按钮引用未拖入：面板将只能用 Esc 关闭");
+        }
+
+        ResolveRows();
+        ResolveConfirmPopup();
+
+        presenter = new SaveSlotListPresenter(AppServices.Save);
+        presenter.Bind(this);
+    }
+
+    protected override void OnWillShow()
+    {
+        HideConfirm();
+        if (presenter != null) presenter.Refresh();
+    }
+
+    protected override void OnWillHide()
+    {
+        HideConfirm();
+
+        if (toastRoutine != null)
+        {
+            StopCoroutine(toastRoutine);
+            toastRoutine = null;
+        }
+
+        if (toastText != null) toastText.gameObject.SetActive(false);
+    }
+
+    protected override bool HandleBack()
+    {
+        // 删除确认弹窗优先消费 Esc
+        if (confirmPopup != null && confirmPopup.activeSelf)
+        {
+            HideConfirm();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>按三槽摘要刷新所有卡片（由 Presenter 调用）。</summary>
+    public void RenderSlots(System.Collections.Generic.IReadOnlyList<SaveSlotSummary> summaries)
+    {
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i] == null) continue;
+
+            SaveSlotSummary summary = summaries != null && i < summaries.Count
+                ? summaries[i]
+                : SaveSlotSummary.Empty(i);
+            rows[i].Bind(summary, OnCreateSlot, OnContinueSlot, OnDeleteSlot);
+        }
+    }
+
+    /// <summary>显示一行提示（无 toastText 时退回日志）。也供 Presenter 调用。</summary>
+    public void ShowToast(string message)
+    {
+        if (toastText == null || !gameObject.activeInHierarchy)
+        {
+            Debug.Log("[SaveSlotPanel] " + message);
+            return;
+        }
+
+        toastText.text = message;
+        toastText.gameObject.SetActive(true);
+
+        if (toastRoutine != null) StopCoroutine(toastRoutine);
+        toastRoutine = StartCoroutine(ToastRoutine());
+    }
+
+    private void OnCreateSlot(int slotIndex)
+    {
+        if (presenter == null) return;
+
+        SaveOperationResult result = presenter.CreateSlot(slotIndex);
+        ShowToast(result.Success
+            ? "已创建第 " + (slotIndex + 1) + " 个存档"
+            : "创建失败：" + result.Message);
+    }
+
+    private void OnContinueSlot(int slotIndex)
+    {
+        if (presenter != null) presenter.RequestContinue(slotIndex);
+    }
+
+    private void OnDeleteSlot(int slotIndex)
+    {
+        if (presenter == null) return;
+
+        if (confirmPopup == null)
+        {
+            // 场景里没有确认弹窗时退化为一键删除，保证流程可用
+            SaveOperationResult direct = presenter.DeleteSlot(slotIndex);
+            ShowToast(direct.Success ? "已删除存档" : "删除失败：" + direct.Message);
+            return;
+        }
+
+        pendingDeleteSlot = slotIndex;
+
+        if (confirmTitle != null) confirmTitle.text = "删除存档";
+        if (confirmMessage != null)
+        {
+            confirmMessage.text = "确定删除第 " + (slotIndex + 1) + " 个槽位的存档吗？删除后不可恢复。";
+        }
+
+        confirmPopup.SetActive(true);
+    }
+
+    private void OnConfirmDelete()
+    {
+        if (pendingDeleteSlot >= 0 && presenter != null)
+        {
+            SaveOperationResult result = presenter.DeleteSlot(pendingDeleteSlot);
+            ShowToast(result.Success ? "已删除存档" : "删除失败：" + result.Message);
+        }
+
+        HideConfirm();
+    }
+
+    private void HideConfirm()
+    {
+        pendingDeleteSlot = -1;
+        if (confirmPopup != null) confirmPopup.SetActive(false);
+    }
+
+    private IEnumerator ToastRoutine()
+    {
+        Color baseColor = toastText.color;
+        yield return new WaitForSecondsRealtime(Mathf.Max(0f, toastDuration - 0.4f));
+
+        float elapsed = 0f;
+        while (elapsed < 0.4f)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            Color c = baseColor;
+            c.a = baseColor.a * (1f - elapsed / 0.4f);
+            toastText.color = c;
+            yield return null;
+        }
+
+        toastText.color = baseColor;
+        toastText.gameObject.SetActive(false);
+        toastRoutine = null;
+    }
+
+    // ---------- 引用兜底 ----------
+
+    private void ResolveRefs()
+    {
         if (closeButton == null)
         {
             foreach (Button b in GetComponentsInChildren<Button>(true))
@@ -41,49 +217,97 @@ public class SaveSlotPanelUI : MonoBehaviour
             }
         }
 
-        if (closeButton == null)
+        if (slotList == null)
         {
-            Debug.LogWarning("[SaveSlotPanelUI] 关闭按钮引用未拖入：面板将只能用 Esc 关闭");
+            Transform found = FindDeep(transform, "SlotList");
+            if (found != null) slotList = found;
+        }
+
+        if (confirmPopup == null)
+        {
+            Transform found = FindDeep(transform, "ConfirmPopup");
+            if (found != null) confirmPopup = found.gameObject;
+        }
+
+        if (toastText == null) toastText = FindText("Text_Toast");
+    }
+
+    private void ResolveRows()
+    {
+        if (slotList == null)
+        {
+            Debug.LogWarning("[SaveSlotPanelUI] 未找到 SlotList，三槽卡片无法刷新");
             return;
         }
 
-        // onClick：点击时触发。AddListener 是运行时监听，检视面板 OnClick 框里看不到
-        closeButton.onClick.AddListener(Close);
+        for (int i = 0; i < rows.Length; i++)
+        {
+            Transform row = FindDeep(slotList, "SlotRow-" + (i + 1));
+            if (row == null && i < slotList.childCount) row = slotList.GetChild(i);
+            if (row == null)
+            {
+                Debug.LogWarning("[SaveSlotPanelUI] 未找到第 " + (i + 1) + " 个槽位卡片");
+                continue;
+            }
+
+            SaveSlotRowView view = row.GetComponent<SaveSlotRowView>();
+            if (view == null) view = row.gameObject.AddComponent<SaveSlotRowView>();
+            view.Attach(i);
+            rows[i] = view;
+        }
     }
 
-    /// <summary>每帧执行：监听 Esc 键关闭面板。</summary>
-    private void Update()
+    private void ResolveConfirmPopup()
     {
-        // GetKeyDown：按键被按下的这一帧返回一次 true（按住不放只触发一次）
-        if (Input.GetKeyDown(KeyCode.Escape)) Close();
+        if (confirmPopup == null) return;
+
+        Transform confirm = FindDeep(confirmPopup.transform, "Btn_Confirm");
+        if (confirm != null) confirmButton = confirm.GetComponent<Button>();
+
+        Transform cancel = FindDeep(confirmPopup.transform, "Btn_Cancel");
+        if (cancel != null) cancelButton = cancel.GetComponent<Button>();
+
+        Transform message = FindDeep(confirmPopup.transform, "Text_Message");
+        if (message != null) confirmMessage = message.GetComponent<Text>();
+
+        Transform title = FindDeep(confirmPopup.transform, "Text_Title");
+        if (title != null) confirmTitle = title.GetComponent<Text>();
+
+        if (confirmButton != null)
+        {
+            confirmButton.onClick.RemoveAllListeners();
+            confirmButton.onClick.AddListener(OnConfirmDelete);
+        }
+
+        if (cancelButton != null)
+        {
+            cancelButton.onClick.RemoveAllListeners();
+            cancelButton.onClick.AddListener(HideConfirm);
+        }
+
+        confirmPopup.SetActive(false);
     }
 
-    /// <summary>
-    /// 取淡入淡出组件。面板平时是未激活的，Awake 没跑过，
-    /// 所以每次都要兜底查一次，不能只靠 Awake 缓存的字段。
-    /// </summary>
-    private UIPanelFade ResolveFade()
+    private Text FindText(string name)
     {
-        if (fade == null) fade = GetComponent<UIPanelFade>();
-        if (fade == null) fade = gameObject.AddComponent<UIPanelFade>();
-        return fade;
+        foreach (Text t in GetComponentsInChildren<Text>(true))
+        {
+            if (t.gameObject.name == name) return t;
+        }
+        return null;
     }
 
-    /// <summary>淡入并显示面板（供 MainMenuUI 等其他脚本调用）。</summary>
-    public void Open()
+    private static Transform FindDeep(Transform root, string name)
     {
-        ResolveFade().Show();
-    }
+        if (root == null) return null;
+        if (root.name == name) return root;
 
-    /// <summary>淡出并隐藏面板（供关闭按钮和其他脚本调用）。</summary>
-    public void Close()
-    {
-        ResolveFade().Hide();
-    }
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindDeep(root.GetChild(i), name);
+            if (found != null) return found;
+        }
 
-    // TODO（存档逻辑阶段）：
-    // 1. 在 OnEnable() 里遍历三个 SlotRow，读存档状态后切换
-    //    StateEmpty（+ 按钮）与 StateOccupied 的显隐；
-    // 2. 刷新每行"存档进度"和"游戏时长"文本（当前阶段为占位值）；
-    // 3. 接"+"新建存档、"继续游戏"读档进场景、"删除存档"+确认弹窗的完整逻辑。
+        return null;
+    }
 }

@@ -51,27 +51,8 @@ AnimationClip:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
   m_ClipBindingConstant:
-    genericBindings:
-    - serializedVersion: 2
-      path: 0
-      attribute: 0
-      script: {fileID: 0}
-      typeID: 212
-      customType: 23
-      isPPtrCurve: 1
-      isIntCurve: 0
-      isSerializeReferenceCurve: 0
-    pptrCurveMapping:
-    - {fileID: 21300000, guid: 51d269d1fea44684988f4b6cd5fbf564, type: 3}
-    - {fileID: 21300000, guid: c2e8483a7ce266643b29dc2b85c6ff34, type: 3}
-    - {fileID: 21300000, guid: e9a32b03ea4491448a34aa4a7030a938, type: 3}
-    - {fileID: 21300000, guid: f7a880e939842504588e4c348ff4d572, type: 3}
-    - {fileID: 21300000, guid: ec23f43a0389e35439d2e1cfdb288763, type: 3}
-    - {fileID: 21300000, guid: e9bb1c4ab5e97ee4dbeec152657a7f93, type: 3}
-    - {fileID: 21300000, guid: 8e1ae92bce7f4704988f9b506863cb10, type: 3}
-    - {fileID: 21300000, guid: 5d7b6346f756f6d4ea034e917f44d108, type: 3}
-    - {fileID: 21300000, guid: 7873f0fb33b23ff48af76d56426151ab, type: 3}
-    - {fileID: 21300000, guid: 17e09d24eac02834b89acf98492cb09a, type: 3}
+    genericBindings: []
+    pptrCurveMapping: []
   m_AnimationClipSettings:
     serializedVersion: 2
     m_AdditiveReferencePoseClip: {fileID: 0}
@@ -96,11 +77,4 @@ AnimationClip:
   m_EulerEditorCurves: []
   m_HasGenericRootTransform: 0
   m_HasMotionFloatCurves: 0
-  m_Events:
-  - time: 0.7916666
-    functionName: OnMoveTransitionFinished
-    data: 
-    objectReferenceParameter: {fileID: 0}
-    floatParameter: 0
-    intParameter: 0
-    messageOptions: 0
+  m_Events: []

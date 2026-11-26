@@ -1,3 +1,4 @@
+using Rouge.Battle.Combat;
 using UnityEngine;
 
 /// <summary>
@@ -113,6 +114,15 @@ public abstract class Entity : MonoBehaviour, IDamageable
         {
             Kill(DeathCause.HpZero);                   // 死亡走单一入口（A1）：血量归零路径
         }
+    }
+
+    /// <summary>
+    /// 新伤害结构适配器：旧 Entity 仍走原公式，保留 Phase 1.3 前的兼容。
+    /// 新逻辑请优先使用 Health + DamageResolver；这里不处理 IgnoreDefense/伤害类型。
+    /// </summary>
+    public void TakeDamage(in DamageInfo damage)
+    {
+        TakeDamage(damage.Amount, damage.KnockbackDirection);
     }
     #endregion
 

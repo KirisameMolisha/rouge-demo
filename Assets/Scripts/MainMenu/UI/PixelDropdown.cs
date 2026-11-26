@@ -84,6 +84,12 @@ public class PixelDropdown : MonoBehaviour
     /// <summary>下拉列表是否展开。</summary>
     public bool IsOpen { get { return isOpen; } }
 
+    /// <summary>
+    /// 最近一次“收起”的帧号。面板的 Esc 处理靠它判断“这一帧的 Esc 已经被下拉框消费”，
+    /// 避免同一次按键先关下拉、又立刻把整个设置面板关掉。
+    /// </summary>
+    public int LastClosedFrame { get; private set; }
+
     /// <summary>选项数量。</summary>
     public int ItemCount { get { return itemTexts != null ? itemTexts.Count : 0; } }
 
@@ -146,6 +152,8 @@ public class PixelDropdown : MonoBehaviour
     /// <summary>强制设置展开状态。</summary>
     public void SetOpen(bool open)
     {
+        // 只在“开着 → 收起”的瞬间记录帧号，Start 里的初始化收起不算
+        if (!open && isOpen) LastClosedFrame = Time.frameCount;
         isOpen = open;
 
         if (listRoot != null) listRoot.gameObject.SetActive(open);

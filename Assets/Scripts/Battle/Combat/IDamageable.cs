@@ -1,3 +1,4 @@
+using Rouge.Battle.Combat;
 using UnityEngine;
 
 /// <summary>
@@ -25,4 +26,11 @@ public interface IDamageable
     ///     amount       —— 伤害数值（正整数；≤0 视为无效、不结算）
     ///     knockbackDir —— 击退方向（世界方向；本期只做记录，实际位移留给模块② 攻击判定）
     void TakeDamage(int amount, Vector2 knockbackDir);
+
+    /// ▸ 功能点：TakeDamage（新伤害结构入口）
+    ///   是什么：与旧方法并存的扩展入口，携带来源、命中点、击退力度与伤害类型。
+    ///   进入条件：新 HitResolver / 陷阱 / 脚本伤害调用。
+    ///   退出条件：一次性调用（一次命中调一次）。
+    ///   在本模块中的作用：让新伤害链路不必立刻删除旧接口；旧实现可先做适配器。
+    void TakeDamage(in DamageInfo damage);
 }

@@ -1,0 +1,231 @@
+using UnityEngine;
+using Rouge.Battle.Combat;
+
+namespace Rouge.Battle.Player
+{
+    /// <summary>
+    /// Joanna 的移动/闪避/受击锁。只负责 Rigidbody2D 速度与闪避无敌窗口，
+    /// 不处理输入、朝向、攻击或动画。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PlayerMotor : MonoBehaviour
+    {
+        [Header("引用")]
+        [SerializeField] private Rigidbody2D body;
+        [SerializeField] private Health health;
+        [SerializeField] private Collider2D[] damageColliders;
+
+        [Header("移动")]
+        [SerializeField] private float moveSpeed = 5f;
+        [Tooltip("按住 Run（左 Shift）时的移动倍率；建议 1.5~1.7。")]
+        [SerializeField] private float runSpeedMultiplier = 1.6f;
+
+        [Header("闪避")]
+        [SerializeField] private float dodgeSpeed = 12f;
+        [SerializeField] private float dodgeDuration = 0.18f;
+        [SerializeField] private float dodgeCooldown = 0.45f;
+
+        private Vector2 _moveInput;
+        private Vector2 _dodgeDirection;
+        private float _dodgeEndTime;
+        private float _dodgeReadyTime;
+        private float _hurtUntil;
+        private bool _isDodging;
+        private bool _controlEnabled = true;
+        private bool _isRunning;
+
+        public bool IsDodging { get { return _isDodging; } }
+        public bool IsHurtLocked { get { return Time.time < _hurtUntil; } }
+        public bool CanDodge { get { return _controlEnabled && !_isDodging && Time.time >= _dodgeReadyTime; } }
+        public bool IsMoving { get { return _moveInput.sqrMagnitude > 0.0001f; } }
+        public bool IsRunning { get { return _isRunning && _controlEnabled && !IsHurtLocked; } }
+        public Vector2 MoveInput { get { return _moveInput; } }
+        public float MoveSpeed { get { return moveSpeed; } }
+        public float CurrentMoveSpeed { get { return moveSpeed * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f); } }
+
+        private void Awake()
+        {
+            if (body == null)
+            {
+                body = GetComponent<Rigidbody2D>();
+            }
+
+            if (health == null)
+            {
+                health = GetComponent<Health>();
+            }
+
+            if (damageColliders == null || damageColliders.Length == 0)
+            {
+                damageColliders = GetComponentsInChildren<Collider2D>(true);
+            }
+        }
+
+        /// <summary>Prefab 生成时注入引用与调参；运行时也可调用。</summary>
+        public void Configure(
+            Rigidbody2D rigidbody2D,
+            Health healthComponent,
+            Collider2D[] colliders,
+            float speed,
+            float dodgeMoveSpeed,
+            float dodgeTime,
+            float dodgeCd,
+            float runMultiplier = 1.6f)
+        {
+            body = rigidbody2D;
+            health = healthComponent;
+            damageColliders = colliders;
+            moveSpeed = Mathf.Max(0.01f, speed);
+            dodgeSpeed = Mathf.Max(0.01f, dodgeMoveSpeed);
+            dodgeDuration = Mathf.Max(0.01f, dodgeTime);
+            dodgeCooldown = Mathf.Max(0f, dodgeCd);
+            runSpeedMultiplier = Mathf.Max(1f, runMultiplier);
+        }
+
+        public void SetMoveInput(Vector2 input)
+        {
+            _moveInput = Vector2.ClampMagnitude(input, 1f);
+        }
+
+        /// <summary>Run 输入只影响移动速度倍率；不改变 Animator，动画由 JoannaPlayer 的 HFSM 决定。</summary>
+        public void SetRunning(bool running)
+        {
+            _isRunning = running;
+        }
+
+        public void SetControlEnabled(bool enabled)
+        {
+            _controlEnabled = enabled;
+            if (!enabled)
+            {
+                _isRunning = false;
+                CancelDodge();
+                Stop();
+            }
+        }
+
+        public bool TryStartDodge(Vector2 direction)
+        {
+            if (!CanDodge)
+            {
+                return false;
+            }
+
+            if (direction.sqrMagnitude <= 0.0001f)
+            {
+                direction = _moveInput.sqrMagnitude > 0.0001f ? _moveInput : Vector2.right;
+            }
+
+            _dodgeDirection = direction.normalized;
+            _isDodging = true;
+            _dodgeEndTime = Time.time + dodgeDuration;
+            _dodgeReadyTime = Time.time + dodgeDuration + dodgeCooldown;
+            SetDamageColliders(false);
+            return true;
+        }
+
+        public void ApplyHurtLock(float duration)
+        {
+            CancelDodge();
+            _hurtUntil = Mathf.Max(_hurtUntil, Time.time + Mathf.Max(0f, duration));
+            _moveInput = Vector2.zero;
+            Stop();
+        }
+
+        public void Stop()
+        {
+            if (body != null)
+            {
+                body.velocity = Vector2.zero;
+            }
+        }
+
+        public void ResetForSpawn()
+        {
+            CancelDodge();
+            _moveInput = Vector2.zero;
+            _hurtUntil = 0f;
+            _dodgeReadyTime = 0f;
+            _controlEnabled = true;
+            _isRunning = false;
+            SetDamageColliders(true);
+            Stop();
+        }
+
+        private void FixedUpdate()
+        {
+            if (body == null)
+            {
+                return;
+            }
+
+            if (_isDodging && Time.time >= _dodgeEndTime)
+            {
+                EndDodge();
+            }
+
+            if (_isDodging)
+            {
+                body.velocity = _dodgeDirection * dodgeSpeed;
+                return;
+            }
+
+            if (!_controlEnabled || IsHurtLocked)
+            {
+                body.velocity = Vector2.zero;
+                return;
+            }
+
+            body.velocity = _moveInput * CurrentMoveSpeed;
+        }
+
+        private void EndDodge()
+        {
+            _isDodging = false;
+            SetDamageColliders(true);
+        }
+
+        private void CancelDodge()
+        {
+            if (!_isDodging)
+            {
+                return;
+            }
+
+            _isDodging = false;
+            SetDamageColliders(true);
+        }
+
+        private void SetDamageColliders(bool enabledState)
+        {
+            if (damageColliders == null)
+            {
+                return;
+            }
+
+            // 死亡后 Health 会主动关闭碰撞体；闪避结束不能把它们重新打开。
+            if (enabledState && health != null && health.IsDead)
+            {
+                return;
+            }
+
+            for (int i = 0; i < damageColliders.Length; i++)
+            {
+                Collider2D collider = damageColliders[i];
+                if (collider != null)
+                {
+                    collider.enabled = enabledState;
+                }
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_isDodging)
+            {
+                _isDodging = false;
+                SetDamageColliders(true);
+            }
+        }
+    }
+}

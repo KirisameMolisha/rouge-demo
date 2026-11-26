@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using Rouge.Save;
+using Rouge.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,10 +13,12 @@ using UnityEngine.UI;
 ///   · 键位设置：动作 / 按键两列表格，点按键可重新绑定
 /// 底部左右分别是「保存设置」「重置设置」，两页共用。
 ///
-/// 生命周期提示：面板平时是未激活状态，脚本完全不运行。第一次 Show() 调用
-/// SetActive(true) 的瞬间才依次执行 Awake（仅一次）→ OnEnable（每次显示都执行）。
+/// Phase 1.2 接入：
+///   · 音量/分辨率修改即时预览，但只有点「保存设置」才会写入 settings.json；
+///   · 关闭面板会丢弃未保存的预览并回滚到已持久化设置；
+///   · 键位仍是 UI 内存态（Input System 重绑定由 task-7 接管），本阶段不落盘。
 /// </summary>
-public class SettingsPanelUI : MonoBehaviour
+public class SettingsPanelUI : UIPanel
 {
     [Header("通用")]
     [Tooltip("右上角关闭按钮")]
@@ -62,8 +66,8 @@ public class SettingsPanelUI : MonoBehaviour
     [Tooltip("提示文本停留秒数")]
     [SerializeField] private float toastDuration = 1.4f;
 
-    /// <summary>面板淡入淡出组件。</summary>
-    private UIPanelFade fade;
+    /// <summary>草稿/持久化逻辑。</summary>
+    private SettingsPresenter presenter;
 
     /// <summary>当前页下标。</summary>
     private int currentPage;
@@ -71,11 +75,21 @@ public class SettingsPanelUI : MonoBehaviour
     /// <summary>提示文本的计时协程。</summary>
     private Coroutine toastRoutine;
 
-    private void Awake()
+    /// <summary>场景里的下拉框没有正确配置时，用这几档兜底。</summary>
+    private static readonly Vector2Int[] FallbackResolutions =
     {
-        fade = GetComponent<UIPanelFade>();
-        if (fade == null) fade = gameObject.AddComponent<UIPanelFade>();
+        new Vector2Int(1920, 1080),
+        new Vector2Int(1600, 900),
+        new Vector2Int(1280, 720),
+    };
 
+    protected override UIPanelId DefaultPanelId
+    {
+        get { return UIPanelId.Settings; }
+    }
+
+    protected override void OnInitialize()
+    {
         ResolveRefs();
 
         if (closeButton != null) closeButton.onClick.AddListener(Close);
@@ -104,19 +118,70 @@ public class SettingsPanelUI : MonoBehaviour
             }
         }
 
-        // 回显：音量取当前全局音量，分辨率取当前屏幕分辨率
-        ApplyVolume(Mathf.RoundToInt(AudioListener.volume * 100f), true);
-        if (resolutionDropdown != null) resolutionDropdown.SetValueWithoutNotify(FindCurrentResolutionIndex());
+        // 创建 Presenter 并回显“已持久化/默认”的设置（不读当前屏幕状态，避免显示未保存值）
+        presenter = new SettingsPresenter(AppServices.Settings);
+        presenter.Bind(this);
 
         ShowPage(defaultPage);
 
         if (toastText != null) toastText.gameObject.SetActive(false);
     }
 
-    /// <summary>每帧执行：Esc 关闭面板。</summary>
-    private void Update()
+    protected override void OnWillShow()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) Close();
+        // 每次打开都回到已保存的设置，避免上次未保存的预览残留
+        if (presenter != null) presenter.RefreshDraft();
+    }
+
+    protected override void OnDidShow()
+    {
+        // 面板激活后 PixelDropdown 的 Awake/Start 才跑，这里再同步一次下拉显示
+        if (presenter != null) SyncFromSettings(presenter.Draft);
+    }
+
+    protected override void OnWillHide()
+    {
+        // 未点保存就关闭：回滚音量/分辨率，避免“看起来改了其实没存”
+        if (presenter != null) presenter.Revert();
+
+        if (toastRoutine != null)
+        {
+            StopCoroutine(toastRoutine);
+            toastRoutine = null;
+        }
+
+        if (toastText != null) toastText.gameObject.SetActive(false);
+    }
+
+    protected override bool HandleBack()
+    {
+        if (resolutionDropdown != null)
+        {
+            // 下拉框展开时，第一次 Esc 只收起下拉框
+            if (resolutionDropdown.IsOpen)
+            {
+                resolutionDropdown.SetOpen(false);
+                return true;
+            }
+
+            // 下拉框自己的 Update 可能已经把 Esc 消费掉，避免同帧把面板也关掉
+            if (resolutionDropdown.LastClosedFrame == Time.frameCount) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>用一份设置回显控件（不触发 onValueChanged）。</summary>
+    public void SyncFromSettings(SettingsData data)
+    {
+        if (data == null) return;
+
+        ApplyVolume(data.masterVolume, true);
+
+        if (resolutionDropdown != null && resolutionDropdown.ItemCount > 0)
+        {
+            resolutionDropdown.SetValueWithoutNotify(FindResolutionIndex(data));
+        }
     }
 
     /// <summary>切到指定页（0 = 基础设置，1 = 键位设置）。</summary>
@@ -140,16 +205,14 @@ public class SettingsPanelUI : MonoBehaviour
         ShowPage(tab.PageIndex);
     }
 
-    /// <summary>音量滑条回调：刷新数值文本，并驱动全局音量。</summary>
+    /// <summary>音量滑条回调：刷新数值文本，并把草稿音量即时应用到 AudioListener。</summary>
     private void OnVolumeChanged(float value)
     {
         int shown = Mathf.RoundToInt(value);
 
         if (volumeValueText != null) volumeValueText.text = shown.ToString();
 
-        // AudioListener.volume：全局音量，0 静音、1 最大。
-        // 正式的 AudioMixer 音量系统留到"音量调整"阶段再接。
-        AudioListener.volume = Mathf.Clamp01(shown / 100f);
+        if (presenter != null) presenter.SetMasterVolume(shown);
     }
 
     /// <summary>把音量应用到滑条与文本上。silent = true 时不触发 onValueChanged。</summary>
@@ -169,37 +232,78 @@ public class SettingsPanelUI : MonoBehaviour
         AudioListener.volume = value / 100f;
     }
 
-    /// <summary>分辨率下拉框回调。本轮只记日志，真正 Screen.SetResolution 留到后续阶段。</summary>
+    /// <summary>分辨率下拉框回调：解析选项文本并立即预览切换。</summary>
     private void OnResolutionChanged(int index)
     {
-        Debug.Log("[SettingsPanel] 选中分辨率第 " + index + " 项（本轮仅做选中高亮，未真正切换）");
+        if (resolutionDropdown == null || presenter == null) return;
+
+        int width;
+        int height;
+        if (!TryParseResolution(resolutionDropdown.TextAt(index), index, out width, out height)) return;
+
+        presenter.SetResolution(width, height);
     }
 
-    /// <summary>找"当前屏幕分辨率"对应的选项下标；对不上（比如 Game 视图被缩放）就用第一项。</summary>
-    private int FindCurrentResolutionIndex()
+    private bool TryParseResolution(string text, int index, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+
+        if (!string.IsNullOrEmpty(text))
+        {
+            string[] parts = text.Split('×', 'x', 'X');
+            if (parts.Length == 2
+                && int.TryParse(parts[0].Trim(), out width)
+                && int.TryParse(parts[1].Trim(), out height)
+                && width > 0 && height > 0)
+            {
+                return true;
+            }
+        }
+
+        if (index >= 0 && index < FallbackResolutions.Length)
+        {
+            width = FallbackResolutions[index].x;
+            height = FallbackResolutions[index].y;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>找设置里的分辨率对应的下拉选项下标；对不上就用第一项。</summary>
+    private int FindResolutionIndex(SettingsData data)
     {
         if (resolutionDropdown == null) return 0;
 
-        string want = Screen.width + "×" + Screen.height;
         for (int i = 0; i < resolutionDropdown.ItemCount; i++)
         {
-            if (resolutionDropdown.TextAt(i) == want) return i;
+            int width;
+            int height;
+            if (!TryParseResolution(resolutionDropdown.TextAt(i), i, out width, out height)) continue;
+            if (width == data.resolutionWidth && height == data.resolutionHeight) return i;
         }
+
         return 0;
     }
 
     private void OnSaveClicked()
     {
-        // 本轮只做界面反馈；真正的 PlayerPrefs / 配置文件持久化留到"设置保存"阶段
-        Debug.Log("[SettingsPanel] 保存设置：音量 " + Mathf.RoundToInt(AudioListener.volume * 100f));
-        ShowToast("设置已保存");
+        if (presenter == null) return;
+
+        SaveOperationResult result = presenter.Save();
+        ShowToast(result.Success ? "设置已保存" : "保存失败：" + result.Message);
     }
 
     private void OnResetClicked()
     {
-        ApplyVolume(defaultVolume, false);
+        if (presenter != null)
+        {
+            presenter.ResetToDefaults();
 
-        if (resolutionDropdown != null) resolutionDropdown.SetValueWithoutNotify(FindCurrentResolutionIndex());
+            // defaultVolume 是场景里配置的“项目默认音量”（0 视为未配置，沿用 SettingsData 默认值）
+            if (defaultVolume > 0) presenter.SetMasterVolume(defaultVolume);
+        }
 
         if (keyRows != null)
         {
@@ -209,14 +313,17 @@ public class SettingsPanelUI : MonoBehaviour
             }
         }
 
-        Debug.Log("[SettingsPanel] 已重置为默认设置");
         ShowToast("已恢复默认设置");
     }
 
     /// <summary>短暂显示一行提示文本。</summary>
     private void ShowToast(string message)
     {
-        if (toastText == null) return;
+        if (toastText == null)
+        {
+            Debug.Log("[SettingsPanel] " + message);
+            return;
+        }
 
         toastText.text = message;
         toastText.gameObject.SetActive(true);
@@ -245,29 +352,6 @@ public class SettingsPanelUI : MonoBehaviour
         toastText.color = baseColor;
         toastText.gameObject.SetActive(false);
         toastRoutine = null;
-    }
-
-    /// <summary>
-    /// 取淡入淡出组件。注意：面板平时是未激活的，Awake 根本没跑过，
-    /// 所以不能只靠 Awake 里缓存的 fade 字段，这里每次都兜底查一次。
-    /// </summary>
-    private UIPanelFade ResolveFade()
-    {
-        if (fade == null) fade = GetComponent<UIPanelFade>();
-        if (fade == null) fade = gameObject.AddComponent<UIPanelFade>();
-        return fade;
-    }
-
-    /// <summary>淡入并显示面板。</summary>
-    public void Open()
-    {
-        ResolveFade().Show();
-    }
-
-    /// <summary>淡出并隐藏面板。</summary>
-    public void Close()
-    {
-        ResolveFade().Hide();
     }
 
     // ---------- 引用兜底 ----------
