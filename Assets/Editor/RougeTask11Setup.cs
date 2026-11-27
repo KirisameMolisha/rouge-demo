@@ -20,7 +20,7 @@ namespace Rouge.EditorTools
         private const string EnemyControllerPath = "Assets/Animators/Enemies/Skeleton.controller";
         private const string EnemyPrefabPath = "Assets/Prefabs/Enemy/SkeletonEnemy.prefab";
 
-        [MenuItem("Rouge/Task11/Apply Animator Integration")]
+        [MenuItem("Rouge/工具/应用动画集成")]
         public static void ApplyAll()
         {
             BuildPlayerController();
