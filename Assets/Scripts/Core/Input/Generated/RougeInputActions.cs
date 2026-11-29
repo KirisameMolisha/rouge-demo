@@ -109,6 +109,42 @@ namespace Rouge.Core.Input
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Pause"",
+                    ""type"": ""Button"",
+                    ""id"": ""3c7f9a21-8d4e-4b6c-a1f0-9b2d5e7c4a18"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""OpenBag"",
+                    ""type"": ""Button"",
+                    ""id"": ""5e2b8c14-7a93-4f60-b6d8-1c4a9e3f7b52"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Character"",
+                    ""type"": ""Button"",
+                    ""id"": ""8f1d4a67-2c95-4e3b-b7a0-6d8e2f5c9a43"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickUse"",
+                    ""type"": ""Button"",
+                    ""id"": ""b4a6e9d3-5f17-4c82-9d0a-2e7b8c1f6d95"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -265,6 +301,50 @@ namespace Rouge.Core.Input
                     ""action"": ""Run"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7a9c2e51-4b83-4d6f-a0e9-3c8b5f1d7a26"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2d8f5b93-6e14-4a7c-8b0d-5f9c3e1a7b64"",
+                    ""path"": ""<Keyboard>/b"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""OpenBag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9c3e7a15-1f64-4d8b-a2c0-7b5e9d3f8a41"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Character"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""6b1d4f87-3a92-4e5c-b8f1-0d7a2c9e5b36"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""QuickUse"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -299,6 +379,10 @@ namespace Rouge.Core.Input
             m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
             m_Player_Inventory = m_Player.FindAction("Inventory", throwIfNotFound: true);
             m_Player_Run = m_Player.FindAction("Run", throwIfNotFound: true);
+            m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
+            m_Player_OpenBag = m_Player.FindAction("OpenBag", throwIfNotFound: true);
+            m_Player_Character = m_Player.FindAction("Character", throwIfNotFound: true);
+            m_Player_QuickUse = m_Player.FindAction("QuickUse", throwIfNotFound: true);
         }
 
         public void Dispose()
@@ -369,6 +453,10 @@ namespace Rouge.Core.Input
         private readonly InputAction m_Player_Interact;
         private readonly InputAction m_Player_Inventory;
         private readonly InputAction m_Player_Run;
+        private readonly InputAction m_Player_Pause;
+        private readonly InputAction m_Player_OpenBag;
+        private readonly InputAction m_Player_Character;
+        private readonly InputAction m_Player_QuickUse;
         public struct PlayerActions
         {
             private @RougeInputActions m_Wrapper;
@@ -382,6 +470,10 @@ namespace Rouge.Core.Input
             public InputAction @Interact => m_Wrapper.m_Player_Interact;
             public InputAction @Inventory => m_Wrapper.m_Player_Inventory;
             public InputAction @Run => m_Wrapper.m_Player_Run;
+            public InputAction @Pause => m_Wrapper.m_Player_Pause;
+            public InputAction @OpenBag => m_Wrapper.m_Player_OpenBag;
+            public InputAction @Character => m_Wrapper.m_Player_Character;
+            public InputAction @QuickUse => m_Wrapper.m_Player_QuickUse;
             public InputActionMap Get() { return m_Wrapper.m_Player; }
             public void Enable() { Get().Enable(); }
             public void Disable() { Get().Disable(); }
@@ -418,6 +510,18 @@ namespace Rouge.Core.Input
                 @Run.started += instance.OnRun;
                 @Run.performed += instance.OnRun;
                 @Run.canceled += instance.OnRun;
+                @Pause.started += instance.OnPause;
+                @Pause.performed += instance.OnPause;
+                @Pause.canceled += instance.OnPause;
+                @OpenBag.started += instance.OnOpenBag;
+                @OpenBag.performed += instance.OnOpenBag;
+                @OpenBag.canceled += instance.OnOpenBag;
+                @Character.started += instance.OnCharacter;
+                @Character.performed += instance.OnCharacter;
+                @Character.canceled += instance.OnCharacter;
+                @QuickUse.started += instance.OnQuickUse;
+                @QuickUse.performed += instance.OnQuickUse;
+                @QuickUse.canceled += instance.OnQuickUse;
             }
 
             private void UnregisterCallbacks(IPlayerActions instance)
@@ -449,6 +553,18 @@ namespace Rouge.Core.Input
                 @Run.started -= instance.OnRun;
                 @Run.performed -= instance.OnRun;
                 @Run.canceled -= instance.OnRun;
+                @Pause.started -= instance.OnPause;
+                @Pause.performed -= instance.OnPause;
+                @Pause.canceled -= instance.OnPause;
+                @OpenBag.started -= instance.OnOpenBag;
+                @OpenBag.performed -= instance.OnOpenBag;
+                @OpenBag.canceled -= instance.OnOpenBag;
+                @Character.started -= instance.OnCharacter;
+                @Character.performed -= instance.OnCharacter;
+                @Character.canceled -= instance.OnCharacter;
+                @QuickUse.started -= instance.OnQuickUse;
+                @QuickUse.performed -= instance.OnQuickUse;
+                @QuickUse.canceled -= instance.OnQuickUse;
             }
 
             public void RemoveCallbacks(IPlayerActions instance)
@@ -486,6 +602,10 @@ namespace Rouge.Core.Input
             void OnInteract(InputAction.CallbackContext context);
             void OnInventory(InputAction.CallbackContext context);
             void OnRun(InputAction.CallbackContext context);
+            void OnPause(InputAction.CallbackContext context);
+            void OnOpenBag(InputAction.CallbackContext context);
+            void OnCharacter(InputAction.CallbackContext context);
+            void OnQuickUse(InputAction.CallbackContext context);
         }
     }
 }

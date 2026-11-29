@@ -1,8 +1,11 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityHFSM;
 using Rouge.Core.Input;
 using Rouge.Battle.Combat;
+using Rouge.Battle.Inventory;
+using Rouge.Battle.Loot;
 
 namespace Rouge.Battle.Player
 {
@@ -22,6 +25,12 @@ namespace Rouge.Battle.Player
         [SerializeField] private Health health;
         [SerializeField] private HurtFeedback hurtFeedback;
         [SerializeField] private Animator animator;
+
+        [Header("背包与交互（留空则自动获取 / 运行时挂载）")]
+        [Tooltip("背包与拾取收集器；预制体未挂载时运行时自动 AddComponent 兜底（T5 统一挂载后以预制体配置为准）。")]
+        [SerializeField] private PlayerInventory playerInventory;
+        [Tooltip("交互探测与读条会话；预制体未挂载时运行时自动 AddComponent 兜底。")]
+        [SerializeField] private PlayerInteractor interactor;
 
         [Header("受击")]
         [SerializeField] private float hurtDuration = 0.28f;
@@ -44,9 +53,52 @@ namespace Rouge.Battle.Player
         public PlayerMotor Motor { get { return motor; } }
         public PlayerCombat Combat { get { return combat; } }
         public AimController Aim { get { return aim; } }
+        public VisualFacing VisualFacing { get { return visualFacing; } }
         public Health Health { get { return health; } }
         public Animator Animator { get { return animator; } }
         public JoannaState CurrentState { get { return _fsm != null ? _fsm.ActiveStateName : JoannaState.Idle; } }
+
+        /// <summary>背包组件（T4 的背包 / 双栏 UI 用）。</summary>
+        public PlayerInventory Inventory { get { return playerInventory; } }
+
+        /// <summary>背包数据模型快捷入口（主背包 + 贴身安全格 + 随身补给槽）。</summary>
+        public InventoryModel Bag { get { return playerInventory != null ? playerInventory.Inventory : null; } }
+
+        /// <summary>交互组件（附近可交互物 / 读条进度）。</summary>
+        public PlayerInteractor Interactor { get { return interactor; } }
+
+        /// <summary>当前最近的可交互物（null = 附近没有；T4 据此显示「[F] 搜刮…」提示）。</summary>
+        public IInteractable CurrentNearestInteractable
+        {
+            get { return interactor != null ? interactor.CurrentNearestInteractable : null; }
+        }
+
+        /// <summary>是否正在交互读条。</summary>
+        public bool IsInteracting { get { return interactor != null && interactor.IsInteracting; } }
+
+        /// <summary>交互读条进度 0~1（供 T4 的进度条直接轮询）。</summary>
+        public float InteractProgress { get { return interactor != null ? interactor.InteractProgress : 0f; } }
+
+        /// <summary>Tab / B 请求开关背包：只广播请求，不直接依赖 T4 的具体 UI 面板类，由 UI 自己决定打开 / 关闭。</summary>
+        public event Action InventoryToggleRequested;
+
+        /// <summary>附近可交互物变化（null = 离开范围），T4 据此显示 / 隐藏「[F] 搜刮…」提示。</summary>
+        public event Action<IInteractable> NearestInteractableChanged;
+
+        /// <summary>任意交互读条完成（含地面掉落瞬时拾取）。</summary>
+        public event Action<IInteractable> InteractionCompleted;
+
+        /// <summary>容器开盖完成且开盖结算后仍有剩余战利品 → T4 打开左右双栏搜刮面板。</summary>
+        public event Action<LootContainer> LootContainerOpened;
+
+        /// <summary>尸体搜刮完成且仍有剩余战利品 → T4 打开左右双栏搜刮面板。</summary>
+        public event Action<CorpseLootable> CorpseLootCompleted;
+
+        /// <summary>背包内容变化（转发 PlayerInventory.InventoryChanged）。</summary>
+        public event Action InventoryChanged;
+
+        /// <summary>负重状态翻转（转发 PlayerInventory.OverweightChanged）。</summary>
+        public event Action<bool> OverweightChanged;
 
         private void Awake()
         {
@@ -57,6 +109,8 @@ namespace Rouge.Battle.Player
             if (health == null) health = GetComponent<Health>();
             if (hurtFeedback == null) hurtFeedback = GetComponent<HurtFeedback>();
             if (animator == null) animator = GetComponent<Animator>();
+
+            ResolveInteractionSystems();
 
             _input = new InputService();
             BuildStateMachine();
@@ -71,6 +125,113 @@ namespace Rouge.Battle.Player
             {
                 combat.ComboStepChanged += OnComboStepChanged;
             }
+
+            WireInteractionSystems();
+            ApplyWeightSpeedMultiplier();
+        }
+
+        /// <summary>
+        /// 背包 / 交互组件在预制体上允许留空（由 T5 单写者统一挂载），
+        /// 这里运行时兜底挂载，保证战斗场景单独可跑。
+        /// </summary>
+        private void ResolveInteractionSystems()
+        {
+            if (playerInventory == null)
+            {
+                playerInventory = GetComponent<PlayerInventory>();
+            }
+
+            if (playerInventory == null)
+            {
+                playerInventory = gameObject.AddComponent<PlayerInventory>();
+            }
+
+            if (interactor == null)
+            {
+                interactor = GetComponent<PlayerInteractor>();
+            }
+
+            if (interactor == null)
+            {
+                interactor = gameObject.AddComponent<PlayerInteractor>();
+            }
+        }
+
+        private void WireInteractionSystems()
+        {
+            if (playerInventory != null)
+            {
+                playerInventory.InventoryChanged += OnInventoryChanged;
+                playerInventory.OverweightChanged += OnOverweightChanged;
+            }
+
+            if (interactor != null)
+            {
+                interactor.NearestInteractableChanged += OnNearestInteractableChanged;
+                interactor.InteractionCompleted += OnInteractionCompleted;
+                interactor.LootContainerOpened += OnLootContainerOpened;
+                interactor.CorpseLootCompleted += OnCorpseLootCompleted;
+            }
+        }
+
+        private void UnwireInteractionSystems()
+        {
+            if (playerInventory != null)
+            {
+                playerInventory.InventoryChanged -= OnInventoryChanged;
+                playerInventory.OverweightChanged -= OnOverweightChanged;
+            }
+
+            if (interactor != null)
+            {
+                interactor.NearestInteractableChanged -= OnNearestInteractableChanged;
+                interactor.InteractionCompleted -= OnInteractionCompleted;
+                interactor.LootContainerOpened -= OnLootContainerOpened;
+                interactor.CorpseLootCompleted -= OnCorpseLootCompleted;
+            }
+        }
+
+        private void OnInventoryChanged()
+        {
+            ApplyWeightSpeedMultiplier();
+            InventoryChanged?.Invoke();
+        }
+
+        private void OnOverweightChanged(bool isOverweight)
+        {
+            ApplyWeightSpeedMultiplier();
+            OverweightChanged?.Invoke(isOverweight);
+        }
+
+        /// <summary>把背包的负重移速倍率实时灌给 PlayerMotor（超 70% 负重 → 0.85 倍速）。</summary>
+        private void ApplyWeightSpeedMultiplier()
+        {
+            if (motor == null || playerInventory == null)
+            {
+                return;
+            }
+
+            motor.SetWeightSpeedMultiplier(playerInventory.CurrentSpeedMultiplier);
+        }
+
+        private void OnNearestInteractableChanged(IInteractable nearest)
+        {
+            NearestInteractableChanged?.Invoke(nearest);
+        }
+
+        private void OnInteractionCompleted(IInteractable target)
+        {
+            InteractionCompleted?.Invoke(target);
+        }
+
+        private void OnLootContainerOpened(LootContainer container)
+        {
+            LootContainerOpened?.Invoke(container);
+        }
+
+        private void OnCorpseLootCompleted(CorpseLootable corpse)
+        {
+            CorpseLootCompleted?.Invoke(corpse);
         }
 
         private void OnDestroy()
@@ -85,6 +246,8 @@ namespace Rouge.Battle.Player
             {
                 combat.ComboStepChanged -= OnComboStepChanged;
             }
+
+            UnwireInteractionSystems();
 
             if (_input != null)
             {
@@ -111,12 +274,57 @@ namespace Rouge.Battle.Player
             motor.SetMoveInput(move);
             motor.SetRunning(_input.RunHeld);
 
+            HandleInventoryHotkeys();
+            HandleQuickUse();
+            RefreshInteractTarget();
+
             if (_fsm.ActiveStateName != JoannaState.Hurt && _fsm.ActiveStateName != JoannaState.Dead)
             {
                 UpdateVisualFacing(move);
             }
 
             _fsm.OnLogic();
+        }
+
+        /// <summary>
+        /// Tab（Inventory）/ B（OpenBag）等价开关背包：只广播请求事件，
+        /// 不持有也不调用任何具体 UI 面板类，避免玩家脚本与 T4 的 UI 目录反向耦合。
+        /// </summary>
+        private void HandleInventoryHotkeys()
+        {
+            if (_input.InventoryPressed || _input.OpenBagPressed)
+            {
+                InventoryToggleRequested?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// R 键快捷使用随身补给槽（1 格）：只在移动层（Idle/Move/Run）响应，
+        /// 攻击 / 闪避 / 技能 / 受击 / 读条期间不响应，避免打断动作或误消耗。
+        /// </summary>
+        private void HandleQuickUse()
+        {
+            if (!_input.QuickUsePressed || playerInventory == null)
+            {
+                return;
+            }
+
+            JoannaState state = _fsm.ActiveStateName;
+            if (state != JoannaState.Idle && state != JoannaState.Move && state != JoannaState.Run)
+            {
+                return;
+            }
+
+            playerInventory.TryUseQuickSlot();
+        }
+
+        /// <summary>每帧刷新「最近可交互物」；读条期间由 PlayerInteractor 内部保持锁定。</summary>
+        private void RefreshInteractTarget()
+        {
+            if (interactor != null)
+            {
+                interactor.RefreshNearest();
+            }
         }
 
         private void UpdateVisualFacing(Vector2 move)
@@ -126,26 +334,62 @@ namespace Rouge.Battle.Player
                 return;
             }
 
-            // 移动优先：A/D 的水平输入决定表现朝向，鼠标移动不会翻转人物。
+            // 鼠标点击优先：按下鼠标左/右键瞬间（或攻击触发帧）按指针方向调整朝向，优先级高于 A/D。
+            if (ApplyClickFacing())
+            {
+                return;
+            }
+
+            // 攻击或技能动画期间不让持续按住的 A/D 覆盖鼠标点击朝向。
+            JoannaState activeState = _fsm.ActiveStateName;
+            if (activeState == JoannaState.Attack || activeState == JoannaState.SkillQ || activeState == JoannaState.SkillE)
+            {
+                return;
+            }
+
+            // 次优先：非点击帧且处于移动/待机等状态时，由 A/D 水平输入决定表现朝向。
             if (Mathf.Abs(move.x) > 0.05f)
             {
                 visualFacing.SetFacing(move.x >= 0f ? 1 : -1);
-                return;
+            }
+        }
+
+        /// <summary>
+        /// 鼠标点击（左/右键按下瞬间）或攻击触发帧的朝向裁决：按指针方向调整表现朝向。
+        /// 返回 true 表示本帧朝向已由鼠标决定，调用方不应再让持续按住的 A/D 覆盖它。
+        /// </summary>
+        public bool ApplyClickFacing()
+        {
+            bool clicked = (Mouse.current != null &&
+                (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)) ||
+                (_input != null && _input.AttackPressed);
+            if (!clicked)
+            {
+                return false;
             }
 
-            // 只有点击瞬间才允许指针决定翻面；此时 AimController 已在本帧 Update 前段更新。
-            bool clicked = Mouse.current != null &&
-                (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame);
-            if (!clicked || aim == null || !aim.HasAim)
+            return TryFaceTowardAim();
+        }
+
+        /// <summary>
+        /// 按当前指针（AimController.AimDirection）设置表现朝向；无指针 / 无有效水平分量时返回 false。
+        /// 供攻击触发帧与 PlayMode 探针共用，保证「鼠标点击优先于 A/D」只有一处实现。
+        /// </summary>
+        public bool TryFaceTowardAim()
+        {
+            if (visualFacing == null || aim == null || !aim.HasAim)
             {
-                return;
+                return false;
             }
 
             Vector2 direction = aim.AimDirection;
-            if (Mathf.Abs(direction.x) > 0.05f)
+            if (Mathf.Abs(direction.x) <= 0.05f)
             {
-                visualFacing.SetFacing(direction.x >= 0f ? 1 : -1);
+                return false;
             }
+
+            visualFacing.SetFacing(direction.x >= 0f ? 1 : -1);
+            return true;
         }
 
         private void BuildStateMachine()
@@ -173,6 +417,10 @@ namespace Rouge.Battle.Player
             _fsm.AddState(JoannaState.SkillE, new State<JoannaState>(
                 onEnter: state => EnterSkill(JoannaState.SkillE),
                 onLogic: state => TickSkill()));
+            _fsm.AddState(JoannaState.Interact, new State<JoannaState>(
+                onEnter: state => EnterInteract(),
+                onLogic: state => TickInteractState(),
+                onExit: state => ExitInteract()));
             _fsm.AddState(JoannaState.Hurt, new State<JoannaState>(
                 onEnter: state => EnterHurt(),
                 onLogic: state => TickHurt()));
@@ -225,6 +473,11 @@ namespace Rouge.Battle.Player
             }
 
             if (_input.SkillEPressed && TrySkill(false))
+            {
+                return;
+            }
+
+            if (_input.InteractPressed && TryBeginInteract())
             {
                 return;
             }
@@ -353,6 +606,101 @@ namespace Rouge.Battle.Player
             if (Time.time >= _skillEndTime)
             {
                 _fsm.RequestStateChange(GetLocomotionState(), true);
+            }
+        }
+
+        // ───────────────────────────── 交互读条 ─────────────────────────────
+
+        /// <summary>
+        /// F 键交互：附近有可交互物时起读条并切到 Interact 状态。
+        /// 起读条失败（目标不可交互 / 目标内部拒绝，如掉落物改走 UI 面板）时不切状态、不消耗资源。
+        /// </summary>
+        private bool TryBeginInteract()
+        {
+            if (interactor == null)
+            {
+                return false;
+            }
+
+            if (!interactor.TryBeginNearestInteraction())
+            {
+                return false;
+            }
+
+            _fsm.RequestStateChange(JoannaState.Interact, true);
+            return true;
+        }
+
+        private void EnterInteract()
+        {
+            // 读条期间定身：禁用控制并清零速度；容器 / 尸体侧 InteractionChannel 还有位移容差做安全网。
+            motor.SetControlEnabled(false);
+            motor.Stop();
+            combat.EndAttack();
+
+            // Player.controller 没有 Interact 剪辑，不能 Play 不存在的状态（会触发 Animator 告警）；
+            // 站定读条先用 Idle 表现，正式交互动画到位后再替换本行。
+            PlayAnimator("Idle");
+        }
+
+        private void TickInteractState()
+        {
+            if (interactor == null)
+            {
+                _fsm.RequestStateChange(GetLocomotionState(), true);
+                return;
+            }
+
+            if (ShouldCancelInteract())
+            {
+                interactor.CancelInteraction();
+                _fsm.RequestStateChange(GetLocomotionState(), true);
+                return;
+            }
+
+            bool completed = interactor.TickInteraction(Time.deltaTime);
+            if (completed || !interactor.IsInteracting)
+            {
+                // 完成，或被受击 / 位移超容差等内部原因打断：均不消耗任何资源，直接回移动层。
+                _fsm.RequestStateChange(GetLocomotionState(), true);
+            }
+        }
+
+        /// <summary>
+        /// 读条打断条件：移动输入 / 攻击 / 闪避 / Q / E / 死亡。
+        /// 受击打断由 Health.Damaged → Hurt 状态经 onExit 统一收口，这里不重复判断。
+        /// </summary>
+        private bool ShouldCancelInteract()
+        {
+            if (health != null && health.IsDead)
+            {
+                return true;
+            }
+
+            if (_input.Move.sqrMagnitude > 0.01f)
+            {
+                return true;
+            }
+
+            if (_input.AttackPressed || _input.DodgePressed || _input.SkillQPressed || _input.SkillEPressed)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private void ExitInteract()
+        {
+            if (interactor != null && interactor.IsInteracting)
+            {
+                interactor.CancelInteraction();
+            }
+
+            // 死亡路径由 EnterDead 再次关闭控制；此处只负责把移动层控制权还回去。
+            if (health == null || !health.IsDead)
+            {
+                motor.SetControlEnabled(true);
             }
         }
 

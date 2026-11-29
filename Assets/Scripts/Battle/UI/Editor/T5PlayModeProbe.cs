@@ -1,0 +1,1115 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using Rouge.Battle.Combat;
+using Rouge.Battle.EnemySystem;
+using Rouge.Battle.Inventory;
+using Rouge.Battle.Loot;
+using Rouge.Battle.Player;
+using Rouge.Battle.UI;
+using Rouge.Core.Data;
+
+namespace Rouge.EditorTools
+{
+    public static class T5PlayModeBootstrap
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Launch()
+        {
+            if (!File.Exists("B:/Unity/T5_playtest_request.txt")) return;
+            var go = new GameObject("[T5PlayModeProbe]");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<T5PlayModeProbe>();
+        }
+    }
+
+    public sealed class T5PlayModeProbe : MonoBehaviour
+    {
+        private const string ResultPath = "B:/Unity/T5_playtest.txt";
+        private readonly StringBuilder _out = new StringBuilder();
+        private int _pass, _fail;
+        private JoannaPlayer _player;
+        private BattleLootUICoordinator _coord;
+        private PlayerInventory _bag;
+        private InventoryModel _inv;
+        private InventoryGridView _grid;
+        private LootPanelUI _lootPanel;
+
+        private void Check(string id, bool ok, string detail)
+        {
+            if (ok) _pass++; else _fail++;
+            _out.AppendLine((ok ? "PASS" : "FAIL") + " | " + id + " | " + detail);
+            Debug.Log("[T5Probe] " + (ok ? "PASS" : "FAIL") + " " + id + " :: " + detail);
+        }
+
+        private void Note(string id, string detail)
+        {
+            _out.AppendLine("INFO | " + id + " | " + detail);
+            Debug.Log("[T5Probe] INFO " + id + " :: " + detail);
+        }
+
+        private IEnumerator Start()
+        {
+            _out.AppendLine("# T5 PlayMode probe " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            yield return null; yield return null;
+            yield return RunGuarded();
+            _out.AppendLine("# SUMMARY pass=" + _pass + " fail=" + _fail);
+            File.WriteAllText(ResultPath, _out.ToString());
+            Debug.Log("[T5Probe] DONE pass=" + _pass + " fail=" + _fail);
+            yield return new WaitForSecondsRealtime(0.4f);
+            EditorApplication.isPlaying = false;
+        }
+
+        private IEnumerator RunGuarded()
+        {
+            IEnumerator it = Run();
+            while (true)
+            {
+                object cur;
+                try
+                {
+                    if (!it.MoveNext()) break;
+                    cur = it.Current;
+                }
+                catch (Exception ex)
+                {
+                    _fail++;
+                    _out.AppendLine("FAIL | probe.exception | " + ex);
+                    Debug.LogError("[T5Probe] EXCEPTION " + ex);
+                    break;
+                }
+                yield return cur;
+            }
+        }
+
+        private IEnumerator Run()
+        {
+            _player = FindScene<JoannaPlayer>();
+            _coord = FindScene<BattleLootUICoordinator>();
+            var bridge = FindScene<BattlePlayerUIBridge>();
+            if (_player == null || _coord == null)
+            {
+                Check("refs", false, "player=" + (_player != null) + " coord=" + (_coord != null));
+                yield break;
+            }
+
+            _bag = _player.Inventory;
+            _inv = _bag != null ? _bag.Inventory : null;
+            _grid = _coord.InventoryPanel != null ? _coord.InventoryPanel.Grid : null;
+            _lootPanel = _coord.LootPanel;
+            Check("refs", _bag != null && _inv != null && bridge != null && _lootPanel != null,
+                "bridge=" + (bridge != null) + " bag=" + (_bag != null) + " inv=" + (_inv != null) + " lootPanel=" + (_lootPanel != null));
+
+            // 0. 禁用刷怪器并清场，避免干扰后续定点测试
+            var spawner = FindScene<EnemySpawner>();
+            if (spawner != null) spawner.enabled = false;
+            foreach (var brain in UnityEngine.Object.FindObjectsOfType<EnemyBrain>(true))
+            {
+                if (brain != null) Destroy(brain.gameObject);
+            }
+            yield return null;
+
+            // 1. 配置/资产数值
+            var cfg = _bag.Config;
+            Check("config.inventory", cfg != null && cfg.mainCapacity == 6 && cfg.safeSlotCount == 2 && cfg.quickSlotCount == 1
+                && Mathf.Approximately(cfg.overweightRatio, 0.7f) && Mathf.Approximately(cfg.overweightSpeedMultiplier, 0.85f)
+                && Mathf.Approximately(cfg.maxWeight, 10f),
+                cfg == null ? "null" : string.Format("main={0} safe={1} quick={2} ratio={3} slow={4} maxWeight={5}", cfg.mainCapacity, cfg.safeSlotCount, cfg.quickSlotCount, cfg.overweightRatio, cfg.overweightSpeedMultiplier, cfg.maxWeight));
+
+            var gold = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_GoldCoin.asset");
+            var potion = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HealPotion.asset");
+            var relic = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HeavyRelic.asset");
+            var charm = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HolyCharm.asset");
+            Check("item.gold", gold != null && gold.category == ItemCategory.Loot && gold.slotSize == 1 && gold.maxStack > 1 && gold.baseValue == 100,
+                gold == null ? "null" : string.Format("{0} cat={1} size={2} stack={3} value={4}", gold.id, gold.category, gold.slotSize, gold.maxStack, gold.baseValue));
+            Check("item.potion", potion != null && potion.category == ItemCategory.Consumable && potion.slotSize == 1 && potion.maxStack == 3
+                && potion.effectType == ConsumableEffectType.HealHp && potion.HealAmount == 30,
+                potion == null ? "null" : string.Format("{0} cat={1} stack={2} effect={3} heal={4}", potion.id, potion.category, potion.maxStack, potion.effectType, potion.HealAmount));
+            Check("item.relic", relic != null && relic.category == ItemCategory.Loot && relic.slotSize == 2 && relic.maxStack == 1 && relic.baseValue == 250,
+                relic == null ? "null" : string.Format("{0} cat={1} size={2} value={3}", relic.id, relic.category, relic.slotSize, relic.baseValue));
+            Check("item.charm", charm != null && charm.category == ItemCategory.BuildProp && charm.slotSize == 1 && charm.maxStack == 1 && charm.baseValue == 300,
+                charm == null ? "null" : string.Format("{0} cat={1} size={2} value={3}", charm.id, charm.category, charm.slotSize, charm.baseValue));
+            Check("item.weights", gold != null && potion != null && relic != null && charm != null
+                && Mathf.Approximately(gold.Weight, 0.2f) && Mathf.Approximately(potion.Weight, 0.8f)
+                && Mathf.Approximately(relic.Weight, 4.5f) && Mathf.Approximately(charm.Weight, 1.5f),
+                "gold=" + (gold != null ? gold.Weight : -1f) + " potion=" + (potion != null ? potion.Weight : -1f)
+                + " relic=" + (relic != null ? relic.Weight : -1f) + " charm=" + (charm != null ? charm.Weight : -1f));
+
+            var normalCfg = LoadAsset<LootContainerConfigSO>("Assets/ScriptableObjects/Loot/LootConfig_NormalChest.asset");
+            var hiddenCfg = LoadAsset<LootContainerConfigSO>("Assets/ScriptableObjects/Loot/LootConfig_HiddenChest.asset");
+            Check("cfg.normalChest", normalCfg != null && F<ContainerType>(normalCfg, "containerType") == ContainerType.Normal
+                && Mathf.Approximately(F<float>(normalCfg, "channelDuration"), 1.5f)
+                && Mathf.Approximately(F<float>(normalCfg, "rippleRadius"), 8.5f)
+                && Mathf.Approximately(F<float>(normalCfg, "breakHp"), 30f)
+                && Mathf.Approximately(F<float>(normalCfg, "breakLootLossChance"), 0.4f)
+                && ArraySize(normalCfg, "dropTable") > 0,
+                normalCfg == null ? "null" : "type=" + F<ContainerType>(normalCfg, "containerType") + " dur=" + F<float>(normalCfg, "channelDuration") + " ripple=" + F<float>(normalCfg, "rippleRadius") + " hp=" + F<float>(normalCfg, "breakHp") + " loss=" + F<float>(normalCfg, "breakLootLossChance"));
+            Check("cfg.hiddenChest", hiddenCfg != null && F<ContainerType>(hiddenCfg, "containerType") == ContainerType.Hidden
+                && Mathf.Approximately(F<float>(hiddenCfg, "channelDuration"), 2.0f)
+                && Mathf.Approximately(F<float>(hiddenCfg, "rippleRadius"), 9.5f)
+                && F<bool>(hiddenCfg, "requireSanityForInteraction") == false,
+                hiddenCfg == null ? "null" : "type=" + F<ContainerType>(hiddenCfg, "containerType") + " dur=" + F<float>(hiddenCfg, "channelDuration") + " ripple=" + F<float>(hiddenCfg, "rippleRadius") + " requireSanity=" + F<bool>(hiddenCfg, "requireSanityForInteraction"));
+
+            // 2. 桥接绑定 + 背包面板结构
+            _coord.CloseAll();
+            yield return null;
+            _coord.OpenInventory();
+            yield return null;
+            var panel = _coord.InventoryPanel;
+            Check("ui.inventoryOpen", panel != null && panel.IsOpen, panel == null ? "null" : "open=" + panel.IsOpen);
+            Check("bridge.bound", panel != null && panel.InventoryService == _inv,
+                panel == null ? "no panel" : "service=" + (panel.InventoryService == null ? "null" : panel.InventoryService.GetType().Name));
+            Check("bridge.modalBlocks", _player.enabled == false, "player.enabled=" + _player.enabled);
+
+            var slots = panel != null ? panel.GetComponentsInChildren<InventorySlotUI>(true) : new InventorySlotUI[0];
+            int mainCount = slots.Count(s => s.Kind == InventorySlotKind.Main);
+            int quickCount = slots.Count(s => s.Kind == InventorySlotKind.Quick);
+            int safeCount = slots.Count(s => s.Kind == InventorySlotKind.Main && s.IsSafeSlot);
+            Check("ui.grid6", mainCount == 6 && quickCount == 1, "main=" + mainCount + " quick=" + quickCount);
+            Check("ui.safe2", safeCount == 2, "safe=" + safeCount);
+            var safeSlot = slots.FirstOrDefault(s => s.Kind == InventorySlotKind.Main && s.IsSafeSlot);
+            var safeBorder = safeSlot != null ? F<Image>(safeSlot, "borderImage") : null;
+            Check("ui.safeGold", safeBorder != null && safeBorder.color.r > 0.85f && safeBorder.color.g > 0.6f && safeBorder.color.b < 0.45f,
+                safeBorder == null ? "no border" : "color=" + safeBorder.color);
+
+            var weightText = _grid != null ? F<TextMeshProUGUI>(_grid, "weightText") : null;
+            Check("ui.weightText", weightText != null && !string.IsNullOrEmpty(weightText.text)
+                && weightText.text.Contains("总重量") && weightText.text.Contains("占格"),
+                weightText == null ? "null" : weightText.text);
+            string weightSummary = panel != null ? panel.BuildWeightSummaryText() : null;
+            Check("ui.weightSummary", !string.IsNullOrEmpty(weightSummary)
+                && weightSummary.Contains("总重量") && weightSummary.Contains("占格"),
+                weightSummary == null ? "null" : weightSummary);
+            _coord.CloseAll();
+            yield return null;
+            yield return null;
+
+            // 3. 场景/预制体接线 + 中文层级命名
+            var legacyRoots = new[] { "Main Camera", "Joanna", "EnemySpawner", "EventSystem", "CameraBounds", "T5_LootChests", "BattleLootCanvas" };
+            var remainingLegacy = legacyRoots.Where(n => FindGO(n) != null).ToArray();
+            var expectedRoots = new[] { "主摄像机（跟随与震屏）", "玩家_乔安娜", "敌人生成器", "相机活动边界", "宝箱容器组", "战斗UI画布（背包与搜刮）", "UI事件系统" };
+            var missingRoots = expectedRoots.Where(n => FindGO(n) == null).ToArray();
+            Check("scene.rootsRenamed", remainingLegacy.Length == 0 && missingRoots.Length == 0,
+                "legacy=[" + string.Join(",", remainingLegacy) + "] missing=[" + string.Join(",", missingRoots) + "]");
+
+            var chestsRoot = FindGO("宝箱容器组");
+            var chestA = chestsRoot != null ? chestsRoot.transform.Find("普通宝箱_右（声源测试）") : null;
+            var chestB = chestsRoot != null ? chestsRoot.transform.Find("普通宝箱_左") : null;
+            var hiddenT = chestsRoot != null ? chestsRoot.transform.Find("隐藏宝箱_上") : null;
+            var cA = chestA != null ? chestA.GetComponent<LootContainer>() : null;
+            var cB = chestB != null ? chestB.GetComponent<LootContainer>() : null;
+            var cH = hiddenT != null ? hiddenT.GetComponent<LootContainer>() : null;
+            Check("scene.chests", cA != null && cB != null && cH != null, "A=" + (cA != null) + " B=" + (cB != null) + " H=" + (cH != null));
+            if (cA == null || cB == null || cH == null) yield break;
+            Check("scene.chestPositions",
+                Vector3.Distance(cA.transform.position, new Vector3(2.5f, 0f, 0f)) < 0.05f
+                && Vector3.Distance(cB.transform.position, new Vector3(-3.5f, 0f, 0f)) < 0.05f
+                && Vector3.Distance(cH.transform.position, new Vector3(0f, 3.0f, 0f)) < 0.05f,
+                "A=" + cA.transform.position + " B=" + cB.transform.position + " H=" + cH.transform.position);
+            Check("chest.autoCollectOff", F<bool>(cA, "autoCollectOnOpen") == false && F<GameObject>(cA, "worldLootPrefab") != null,
+                "auto=" + F<bool>(cA, "autoCollectOnOpen") + " worldPrefab=" + (F<GameObject>(cA, "worldLootPrefab") != null));
+            Check("chest.hiddenRevealed", cH.IsRevealed, "revealed=" + cH.IsRevealed + " type=" + cH.Type);
+
+            var boxA = cA.GetComponent<BoxCollider2D>();
+            var boxB = cB.GetComponent<BoxCollider2D>();
+            var boxH = cH.GetComponent<BoxCollider2D>();
+            Check("chest.triggerCollider", boxA != null && boxA.isTrigger && boxB != null && boxB.isTrigger && boxH != null && boxH.isTrigger,
+                "A=" + (boxA != null && boxA.isTrigger) + " B=" + (boxB != null && boxB.isTrigger) + " H=" + (boxH != null && boxH.isTrigger));
+            var normalChestPrefab = LoadAsset<GameObject>("Assets/Prefabs/Loot/NormalChest.prefab");
+            var hiddenChestPrefab = LoadAsset<GameObject>("Assets/Prefabs/Loot/HiddenChest.prefab");
+            var prefabBoxN = normalChestPrefab != null ? normalChestPrefab.GetComponent<BoxCollider2D>() : null;
+            var prefabBoxH = hiddenChestPrefab != null ? hiddenChestPrefab.GetComponent<BoxCollider2D>() : null;
+            Check("chest.prefabTrigger", prefabBoxN != null && prefabBoxN.isTrigger && prefabBoxH != null && prefabBoxH.isTrigger,
+                "normal=" + (prefabBoxN != null && prefabBoxN.isTrigger) + " hidden=" + (prefabBoxH != null && prefabBoxH.isTrigger));
+
+            var spawnPts = F<Transform[]>(spawner, "spawnPoints");
+            var expectSpawnPos = new[] { new Vector3(-11.0f, 2.0f, 0f), new Vector3(9.5f, 0.5f, 0f), new Vector3(0f, 10.5f, 0f) };
+            var expectSpawnNames = new[] { "刷怪点_1（左侧）", "刷怪点_2（右侧）", "刷怪点_3（上方）" };
+            float minSpawnChestGap = float.MaxValue;
+            bool spawnOk = spawnPts != null && spawnPts.Length == 3;
+            string spawnDetail = spawnPts == null ? "null" : "count=" + spawnPts.Length;
+            if (spawnOk)
+            {
+                var chestPositions = new[] { cA.transform.position, cB.transform.position, cH.transform.position };
+                for (int i = 0; i < 3; i++)
+                {
+                    Transform pt = spawnPts[i];
+                    spawnOk &= pt != null && pt.name == expectSpawnNames[i]
+                        && Vector3.Distance(pt.position, expectSpawnPos[i]) < 0.05f;
+                    spawnDetail += " | " + i + ":" + (pt != null ? pt.name + "@" + pt.position : "null");
+                    if (pt != null)
+                    {
+                        foreach (var cp in chestPositions)
+                        {
+                            minSpawnChestGap = Mathf.Min(minSpawnChestGap, Vector3.Distance(pt.position, cp));
+                        }
+                    }
+                }
+            }
+            Check("scene.spawnPoints", spawnOk, spawnDetail);
+            Check("scene.spawnChestGap", minSpawnChestGap > 6f, "minGap=" + minSpawnChestGap.ToString("0.00"));
+
+            var canvasGO = FindGO("战斗UI画布（背包与搜刮）");
+            var canvas = canvasGO != null ? canvasGO.GetComponent<Canvas>() : null;
+            var scaler = canvasGO != null ? canvasGO.GetComponent<CanvasScaler>() : null;
+            var raycaster = canvasGO != null ? canvasGO.GetComponent<GraphicRaycaster>() : null;
+            Check("ui.canvas", canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay && scaler != null && raycaster != null,
+                "canvas=" + (canvas != null) + " scaler=" + (scaler != null) + " raycaster=" + (raycaster != null));
+            var tmps = canvasGO != null ? canvasGO.GetComponentsInChildren<TextMeshProUGUI>(true) : new TextMeshProUGUI[0];
+            int badFont = tmps.Count(t => t.font == null || !t.font.name.Contains("cat SDF"));
+            Check("ui.fonts", tmps.Length > 0 && badFont == 0, "tmp=" + tmps.Length + " badFont=" + badFont + " font=" + (tmps.Length > 0 && tmps[0].font != null ? tmps[0].font.name : "null"));
+            var es = FindScene<EventSystem>();
+            Check("ui.eventSystem", es != null && es.GetComponent<InputSystemUIInputModule>() != null, "eventSystem=" + (es != null));
+
+            var hud = FindScene<PlayerHudUI>();
+            var hudRect = hud != null ? hud.transform as RectTransform : null;
+            var hudHpFill = hud != null ? F<Image>(hud, "hpFill") : null;
+            var hudHpText = hud != null ? F<TextMeshProUGUI>(hud, "hpText") : null;
+            var hudKey = hud != null ? F<TextMeshProUGUI>(hud, "quickSlotKeyText") : null;
+            var hudCount = hud != null ? F<TextMeshProUGUI>(hud, "quickSlotCountText") : null;
+            var hudToast = hud != null ? F<TextMeshProUGUI>(hud, "toastText") : null;
+            Check("ui.hud", hud != null && bridge.PlayerHud == hud && hud.BoundHealth == _player.Health && hud.BoundInventory == _bag
+                && hudHpFill != null && hudHpFill.type == Image.Type.Filled && hudHpFill.fillMethod == Image.FillMethod.Horizontal
+                && hudHpText != null && hudHpText.text == "生命：" + _player.Health.CurrentHp + " / " + _player.Health.MaxHp
+                && hudKey != null && hudKey.text == "[R]" && hudCount != null && hudToast != null,
+                "hud=" + (hud != null) + " bridge=" + (hud != null && bridge.PlayerHud == hud)
+                + " hp=" + (hudHpText != null ? hudHpText.text : "null") + " key=" + (hudKey != null ? hudKey.text : "null")
+                + " count=" + (hudCount != null ? hudCount.text : "null"));
+            bool hudAnchor = hudRect != null
+                && Vector2.Distance(hudRect.anchorMin, new Vector2(0f, 1f)) < 0.01f
+                && Vector2.Distance(hudRect.anchorMax, new Vector2(0f, 1f)) < 0.01f
+                && Vector2.Distance(hudRect.pivot, new Vector2(0f, 1f)) < 0.01f
+                && Vector2.Distance(hudRect.anchoredPosition, new Vector2(24f, -24f)) < 0.5f;
+            Check("ui.hudAnchor", hudAnchor, hudRect == null ? "null"
+                : "anchor=" + hudRect.anchorMin + "/" + hudRect.anchorMax + " pivot=" + hudRect.pivot + " pos=" + hudRect.anchoredPosition);
+
+            // 交互提示默认隐藏：远离交互物时 Root 不应显示
+            var ipUI = FindScene<InteractionProgressUI>();
+            SetPlayerAt(new Vector3(0f, 14f, 0f));
+            yield return new WaitForSecondsRealtime(0.25f);
+            Check("interact.hiddenByDefault", ipUI != null && !ipUI.IsVisible,
+                ipUI == null ? "no InteractionProgressUI" : "visible=" + ipUI.IsVisible);
+
+            var boundsGO = FindGO("相机活动边界");
+            var poly = boundsGO != null ? boundsGO.GetComponent<PolygonCollider2D>() : null;
+            var rig = FindScene<Rouge.CameraSystem.CameraRig>();
+            Check("camera.bounds", poly != null && poly.isTrigger && poly.bounds.size.x > 45f && poly.bounds.size.y > 30f,
+                poly == null ? "no poly" : "trigger=" + poly.isTrigger + " size=" + poly.bounds.size);
+            var confinerShape = rig != null ? F<Collider2D>(rig, "boundingShape") : null;
+            string boundsName = rig != null ? F<string>(rig, "boundingShapeObjectName") : null;
+            Check("camera.confiner", rig != null && confinerShape == poly && boundsName == "相机活动边界",
+                "rig=" + (rig != null) + " shape=" + (confinerShape != null ? confinerShape.name : "null") + " name=" + boundsName);
+
+            // 4. 读条：提示 / 取消 / 完成 + 声响 Investigate
+            _inv.ClearAll();
+            yield return null;
+            var enemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemy/SkeletonEnemy.prefab");
+            var soundEnemy = PrefabUtility.InstantiatePrefab(enemyPrefab) as GameObject;
+            soundEnemy.transform.position = cA.transform.position + new Vector3(0f, 4.8f, 0f);
+            yield return null;
+            var soundBrain = soundEnemy.GetComponent<EnemyBrain>();
+            SetPlayerAt(cA.transform.position + new Vector3(0f, -1.6f, 0f));
+            yield return new WaitForSecondsRealtime(0.2f);
+            _player.Interactor.RefreshNearest();
+            var near = _player.Interactor.CurrentNearestInteractable;
+            Check("interact.prompt", (object)near == (object)cA && !string.IsNullOrEmpty(cA.InteractPrompt) && cA.InteractPrompt.Contains("F"),
+                "near=" + (near != null ? near.ToString() : "null") + " prompt=" + cA.InteractPrompt);
+            yield return null;
+            bool promptVisible = ipUI != null && ipUI.IsVisible;
+            Check("interact.promptVisibleNear", promptVisible, "visible=" + promptVisible);
+            bool promptSafe = false;
+            string safeDetail = "invisible";
+            if (promptVisible)
+            {
+                GameObject promptRootGo = F<GameObject>(ipUI, "root");
+                RectTransform promptRootRt = promptRootGo != null ? promptRootGo.transform as RectTransform : null;
+                if (promptRootRt != null)
+                {
+                    var corners = new Vector3[4];
+                    promptRootRt.GetWorldCorners(corners);
+                    float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+                    foreach (var corner in corners)
+                    {
+                        minX = Mathf.Min(minX, corner.x); maxX = Mathf.Max(maxX, corner.x);
+                        minY = Mathf.Min(minY, corner.y); maxY = Mathf.Max(maxY, corner.y);
+                    }
+                    promptSafe = minX >= 0f && maxX <= Screen.width && minY >= 0f && maxY <= Screen.height;
+                    safeDetail = string.Format("rect=({0:0},{1:0})-({2:0},{3:0}) screen={4}x{5}",
+                        minX, minY, maxX, maxY, Screen.width, Screen.height);
+                }
+                else safeDetail = "no root rect";
+            }
+            Check("interact.promptSafeArea", promptSafe, safeDetail);
+            bool begunA = _player.Interactor.BeginInteraction(cA);
+            yield return null;
+            _player.Interactor.TickInteraction(0.5f);
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool alertObserved = soundBrain != null && (soundBrain.HasSoundAlert || soundBrain.CurrentState == EnemyState.Investigate);
+            Note("ripple.alert", "state=" + (soundBrain != null ? soundBrain.CurrentState.ToString() : "null") + " hasAlert=" + (soundBrain != null && soundBrain.HasSoundAlert));
+            Check("interact.progress", begunA && cA.IsInteracting && cA.InteractProgress > 0.1f && !cA.IsOpened,
+                "begun=" + begunA + " interacting=" + cA.IsInteracting + " progress=" + cA.InteractProgress.ToString("0.00") + " opened=" + cA.IsOpened);
+            int lootBeforeCancel = cA.TotalItemCount;
+            _player.Interactor.CancelInteraction();
+            yield return null;
+            Check("interact.cancelNoCost", !cA.IsOpened && cA.TotalItemCount == lootBeforeCancel,
+                "opened=" + cA.IsOpened + " loot=" + cA.TotalItemCount + "/" + lootBeforeCancel);
+            Check("ripple.investigate", alertObserved, "state=" + (soundBrain != null ? soundBrain.CurrentState.ToString() : "null"));
+
+            _player.Interactor.BeginInteraction(cA);
+            _player.Interactor.TickInteraction(1.6f);
+            yield return new WaitForSecondsRealtime(0.15f);
+            Check("interact.complete", cA.IsOpened, "opened=" + cA.IsOpened + " loot=" + cA.TotalItemCount);
+            Check("loot.panel", _lootPanel.IsOpen && _lootPanel.Source != null && _lootPanel.InventoryGrid != null,
+                "open=" + _lootPanel.IsOpen + " source=" + (_lootPanel.Source != null ? _lootPanel.Source.Title : "null") + " grid=" + (_lootPanel.InventoryGrid != null));
+            int beforeTake = _inv.UsedSlots;
+            var takeSrc = _lootPanel.Source;
+            try
+            {
+                _out.AppendLine("# DIAG source=" + (takeSrc == null ? "null" : takeSrc.GetType().Name)
+                    + " canTake=" + (takeSrc != null && takeSrc.CanTake)
+                    + " stacks=" + (takeSrc != null ? takeSrc.StackCount : -1)
+                    + " entries=" + (takeSrc != null && takeSrc.Entries != null ? takeSrc.Entries.Count : -1)
+                    + " free=" + _inv.FreeSlots + " grid=" + (_lootPanel.InventoryGrid != null));
+                _lootPanel.TakeAll();
+            }
+            catch (System.Exception ex)
+            {
+                _out.AppendLine("# DIAG TakeAll EX " + ex.GetType().Name + ": " + ex.Message + "\n" + ex.StackTrace);
+            }
+            yield return null;
+            // 负重改造后 TakeAll 会在「下一堆放不进负重上限」时停下（不自动替换），因此剩余重量也算作合法停止条件
+            float remainWeight = 0f;
+            if (cA.TotalItemCount > 0)
+            {
+                var remainStacks = cA.Contents;
+                for (int ri = 0; ri < remainStacks.Count; ri++)
+                {
+                    var remainStack = remainStacks[ri];
+                    if (remainStack.IsEmpty) continue;
+                    remainWeight += remainStack.Item.Weight * remainStack.Count;
+                }
+            }
+            bool takeAllBounded = cA.TotalItemCount == 0 || _inv.IsWeightCapped || _inv.FreeSlots <= 0
+                || _inv.CurrentTotalWeight + remainWeight > _inv.MaxWeight + 0.01f;
+            Check("loot.takeAll", _inv.UsedSlots > beforeTake
+                && _inv.CurrentTotalWeight <= _inv.MaxWeight + 0.01f && takeAllBounded,
+                "chestLeft=" + cA.TotalItemCount + " used=" + _inv.UsedSlots + " (was " + beforeTake + ")"
+                + " weight=" + _inv.CurrentTotalWeight.ToString("0.##") + "/" + _inv.MaxWeight.ToString("0.##")
+                + " remainW=" + remainWeight.ToString("0.##"));
+
+            var tooltip = FindScene<ItemTooltipUI>();
+            if (tooltip != null && relic != null)
+            {
+                tooltip.Show(relic, 1);
+                yield return null;
+                var ttName = F<TextMeshProUGUI>(tooltip, "nameText");
+                var ttEffect = F<TextMeshProUGUI>(tooltip, "effectText");
+                var ttStat = F<TextMeshProUGUI>(tooltip, "statText");
+                Check("tooltip.show", tooltip.gameObject.activeInHierarchy && ttName != null && ttName.text.Contains(relic.displayName),
+                    "active=" + tooltip.gameObject.activeInHierarchy + " name=" + (ttName != null ? ttName.text : "null") + " effect=" + (ttEffect != null ? ttEffect.text : "null"));
+                Check("tooltip.weight", ttStat != null && ttStat.text.Contains("单件重量") && ttStat.text.Contains("4.5"),
+                    ttStat != null ? ttStat.text : "null");
+                if (ttStat != null && gold != null)
+                {
+                    tooltip.Show(gold, 5);
+                    yield return null;
+                    Check("tooltip.weightSubtotal", ttStat.text.Contains("小计重量") && ttStat.text.Contains("×5"),
+                        ttStat.text);
+                }
+                tooltip.Hide();
+            }
+            else Check("tooltip.show", false, "tooltip=" + (tooltip != null) + " relic=" + (relic != null));
+            _coord.CloseAll();
+            yield return null; yield return null;
+
+            // 5. 总重量 = 主背包 + 随身补给槽；>70%（>7.0）降速 0.85，恢复后立即回到 1.0
+            _inv.ClearAll();
+            yield return null;
+            Check("weight.empty", Mathf.Approximately(_inv.CurrentTotalWeight, 0f) && Mathf.Approximately(_inv.MaxWeight, 10f)
+                && Mathf.Approximately(_inv.WeightRatio, 0f) && !_inv.IsOverweight && !_inv.IsWeightCapped
+                && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 1f),
+                "total=" + _inv.CurrentTotalWeight.ToString("0.##") + " max=" + _inv.MaxWeight.ToString("0.##")
+                + " over=" + _inv.IsOverweight + " motor=" + _player.Motor.WeightSpeedMultiplier);
+
+            int got1 = _bag.TryCollect(relic, 1);
+            yield return new WaitForSecondsRealtime(0.1f);
+            Check("inv.relicTwoSlots", got1 == 1 && _inv.UsedSlots == 2 && _inv.GetAnchorIndexAt(1) == 0,
+                "got=" + got1 + " used=" + _inv.UsedSlots + " anchor1=" + _inv.GetAnchorIndexAt(1));
+            Check("weight.relic", Mathf.Approximately(_inv.CurrentTotalWeight, 4.5f),
+                "total=" + _inv.CurrentTotalWeight.ToString("0.##"));
+
+            // 随身补给槽同样计重：药水移入随身槽后总重量保持不变
+            int gotPotion = _bag.TryCollect(potion, 1);
+            yield return null;
+            int potionAnchor = _inv.GetAnchorIndexAt(2);
+            bool movedToQuick = potionAnchor >= 0 && _inv.TryMoveToQuickSlot(potionAnchor);
+            yield return new WaitForSecondsRealtime(0.05f);
+            Check("weight.quickSlotCounts", gotPotion == 1 && movedToQuick && _inv.UsedSlots == 2 && _inv.QuickSlot.Count == 1
+                && Mathf.Approximately(_inv.CurrentTotalWeight, 5.3f),
+                "potion=" + gotPotion + " moved=" + movedToQuick + " used=" + _inv.UsedSlots
+                + " quick=" + (_inv.QuickSlot != null ? _inv.QuickSlot.Count : -1) + " total=" + _inv.CurrentTotalWeight.ToString("0.##"));
+
+            int gotGold = _bag.TryCollect(gold, 5);
+            yield return new WaitForSecondsRealtime(0.05f);
+            Check("weight.under70NoSlow", gotGold == 5 && Mathf.Approximately(_inv.CurrentTotalWeight, 6.3f)
+                && !_inv.IsOverweight && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 1f),
+                "gold=" + gotGold + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " ratio=" + _inv.WeightRatio.ToString("0.00") + " motor=" + _player.Motor.WeightSpeedMultiplier);
+
+            int gotCharm = _bag.TryCollect(charm, 1);
+            yield return new WaitForSecondsRealtime(0.1f);
+            Check("weight.over70Slow", gotCharm == 1 && Mathf.Approximately(_inv.CurrentTotalWeight, 7.8f)
+                && _inv.IsOverweight && Mathf.Approximately(_inv.CurrentSpeedMultiplier, 0.85f)
+                && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 0.85f),
+                "charm=" + gotCharm + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " ratio=" + _inv.WeightRatio.ToString("0.00") + " over=" + _inv.IsOverweight
+                + " motor=" + _player.Motor.WeightSpeedMultiplier);
+
+            _coord.OpenInventory();
+            yield return null;
+            var warn = F<TextMeshProUGUI>(_grid, "overweightWarningText");
+            var weightLive = F<TextMeshProUGUI>(_grid, "weightText");
+            bool warnRed = warn != null && warn.gameObject.activeInHierarchy && warn.text.Contains("负重过高") && warn.color.r > 0.7f && warn.color.g < 0.55f;
+            Check("weight.warningUI", warnRed, warn == null ? "null" : "text=" + warn.text + " color=" + warn.color + " active=" + warn.gameObject.activeInHierarchy);
+            Check("weight.textShowsTotal", weightLive != null && weightLive.text.Contains("总重量") && weightLive.text.Contains("7.8")
+                && weightLive.color.r > 0.7f && weightLive.color.g < 0.55f,
+                weightLive == null ? "null" : "text=" + weightLive.text + " color=" + weightLive.color);
+            var liveSlots = _grid.GetComponentsInChildren<InventorySlotUI>(true);
+            int extCount = liveSlots.Count(s => s.Kind == InventorySlotKind.Main && s.IsExtensionCell);
+            Check("ui.extensionCell", extCount >= 1, "extension=" + extCount);
+            _coord.CloseAll();
+            yield return null; yield return null;
+
+            // 喝药消耗随身槽 → 总重量同步下降；恰好 70%（=7.0）不属于「超过」，立即恢复 1.0
+            bool consumed = _bag.TryUseQuickSlot();
+            yield return new WaitForSecondsRealtime(0.1f);
+            Check("weight.consumeQuickRestoresSpeed", consumed && Mathf.Approximately(_inv.CurrentTotalWeight, 7f)
+                && _inv.QuickSlot == null && !_inv.IsOverweight && !_inv.IsWeightCapped
+                && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 1f),
+                "used=" + consumed + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " quick=" + (_inv.QuickSlot != null ? _inv.QuickSlot.Count : 0)
+                + " over=" + _inv.IsOverweight + " motor=" + _player.Motor.WeightSpeedMultiplier);
+
+            _coord.OpenInventory();
+            yield return null;
+            var warnCleared = F<TextMeshProUGUI>(_grid, "overweightWarningText");
+            Check("weight.warningCleared", warnCleared != null && !warnCleared.gameObject.activeSelf,
+                warnCleared == null ? "null" : "active=" + warnCleared.gameObject.activeSelf + " text=" + warnCleared.text);
+            _coord.CloseAll();
+            yield return null; yield return null;
+
+            // 6. 负重 100% 硬上限：即使仍有空格位也禁止继续拾取（不自动替换），但可查看 / 丢弃
+            _inv.ClearAll();
+            yield return null;
+            _bag.TryCollect(relic, 1);              // 4.5，占 2 格
+            _bag.TryCollect(charm, 1);              // 1.5，占 1 格 → 6.0
+            int gold15 = _bag.TryCollect(gold, 15); // 3.0，占 1 格 → 9.0（已用 4 格 / 余 2 格）
+            yield return new WaitForSecondsRealtime(0.05f);
+            Check("weight.underCap90", gold15 == 15 && Mathf.Approximately(_inv.CurrentTotalWeight, 9f)
+                && _inv.FreeSlots == 2 && !_inv.IsWeightCapped && _inv.IsOverweight
+                && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 0.85f),
+                "gold=" + gold15 + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " free=" + _inv.FreeSlots + " capped=" + _inv.IsWeightCapped);
+
+            // 放入后将超过上限（9.0 + 1.5 > 10）→ 拒绝，且不自动替换
+            int overCharm = _bag.TryCollect(charm, 1);
+            yield return new WaitForSecondsRealtime(0.05f);
+            Check("cap.rejectWouldExceed", overCharm == 0 && _inv.UsedSlots == 4
+                && Mathf.Approximately(_inv.CurrentTotalWeight, 9f) && !_inv.CanFitWeight(charm, 1)
+                && _inv.GetMaxAddableCountByWeight(charm) == 0,
+                "got=" + overCharm + " used=" + _inv.UsedSlots + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " canFit=" + _inv.CanFitWeight(charm, 1));
+
+            // 恰好补到 100%（9.0 + 1.0 = 10.0）允许；之后再拾取一律拒绝
+            int gold5 = _bag.TryCollect(gold, 5);
+            yield return new WaitForSecondsRealtime(0.05f);
+            int atCapCharm = _bag.TryCollect(charm, 1);
+            int atCapGold = _bag.TryCollect(gold, 1);
+            int atCapPotion = _bag.TryCollect(potion, 1);
+            yield return new WaitForSecondsRealtime(0.05f);
+            Check("cap.reach100", gold5 == 5 && Mathf.Approximately(_inv.CurrentTotalWeight, 10f)
+                && _inv.IsWeightCapped && Mathf.Approximately(_inv.WeightRatio, 1f),
+                "gold5=" + gold5 + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
+                + " ratio=" + _inv.WeightRatio.ToString("0.000") + " capped=" + _inv.IsWeightCapped);
+            Check("cap.noReplaceWithFreeSlots", atCapCharm == 0 && atCapGold == 0 && atCapPotion == 0
+                && _inv.FreeSlots == 2 && _inv.UsedSlots == 4
+                && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 0.85f),
+                "free=" + _inv.FreeSlots + " used=" + _inv.UsedSlots
+                + " got=" + atCapCharm + "/" + atCapGold + "/" + atCapPotion
+                + " motor=" + _player.Motor.WeightSpeedMultiplier);
+
+            // 上限状态仍可开箱查看 / 整理
+            _coord.OpenInventory();
+            yield return null;
+            var capWeightText = F<TextMeshProUGUI>(_grid, "weightText");
+            var capWarn = F<TextMeshProUGUI>(_grid, "overweightWarningText");
+            bool capUI = capWeightText != null && capWeightText.text.Contains("总重量")
+                && capWeightText.text.Contains("100%") && capWeightText.text.Contains("已达负重上限")
+                && capWarn != null && capWarn.gameObject.activeInHierarchy && capWarn.text.Contains("上限");
+            Check("cap.uiNotice", capUI,
+                "weight=" + (capWeightText != null ? capWeightText.text : "null") + " warn=" + (capWarn != null ? capWarn.text : "null"));
+            Check("cap.panelOpenAtCap", panel != null && panel.IsOpen, "panelOpen=" + (panel != null && panel.IsOpen));
+            _coord.CloseAll();
+            yield return null; yield return null;
+
+            // 7. 丢弃生成地面 WorldLootItem 并可再拾取
+            var dropSlot = _grid.GetComponentsInChildren<InventorySlotUI>(true).FirstOrDefault(s => s.Kind == InventorySlotKind.Main && s.HasItem);
+            int worldBefore = CountWorldLoot();
+            _grid.DropSlot(dropSlot);
+            yield return new WaitForSecondsRealtime(0.2f);
+            int worldAfter = CountWorldLoot();
+            Check("drop.worldItem", worldAfter > worldBefore, "before=" + worldBefore + " after=" + worldAfter);
+            var ground = UnityEngine.Object.FindObjectsOfType<WorldLootItem>(true).OrderBy(w => Vector3.Distance(w.transform.position, _player.transform.position)).FirstOrDefault();
+            if (ground != null)
+            {
+                SetPlayerAt(ground.transform.position + new Vector3(0f, -0.8f, 0f));
+                yield return null;
+                _player.Interactor.RefreshNearest();
+                bool pickBegun = _player.Interactor.BeginInteraction(ground);
+                _player.Interactor.TickInteraction(0.5f);
+                yield return null;
+                Check("drop.pickupAgain", pickBegun && _inv.UsedSlots >= 1, "begun=" + pickBegun + " used=" + _inv.UsedSlots);
+            }
+            else Check("drop.pickupAgain", false, "no ground item");
+
+            // 8. 快捷槽 [R] 生命药水回血
+            _inv.ClearAll();
+            _bag.TryCollect(potion, 2);
+            bool toQuick = _inv.TryMoveToQuickSlot(0);
+            _player.Health.SetCurrentHp(40);
+            int hpBefore = _player.Health.CurrentHp;
+            bool usedQuick = _bag.TryUseQuickSlot();
+            yield return null;
+            Check("quickSlot.heal", toQuick && usedQuick && _player.Health.CurrentHp == Mathf.Min(_player.Health.MaxHp, hpBefore + 30) && _inv.QuickSlot.Count == 1,
+                "moved=" + toQuick + " used=" + usedQuick + " hp=" + hpBefore + "->" + _player.Health.CurrentHp + " quickCount=" + (_inv.QuickSlot != null ? _inv.QuickSlot.Count : -1));
+            Check("hud.healToast", hud != null && hud.IsToastVisible && hud.CurrentToast == "使用 治疗药水：生命 +30",
+                "toast=" + (hud != null ? hud.CurrentToast : "null") + " visible=" + (hud != null && hud.IsToastVisible));
+            Check("hud.hpTextAfterHeal", hudHpText != null && hudHpText.text == "生命：" + _player.Health.CurrentHp + " / " + _player.Health.MaxHp,
+                hudHpText != null ? hudHpText.text : "null");
+            Check("hud.quickCount", hudCount != null && hudCount.text == "×1", "count=" + (hudCount != null ? hudCount.text : "null"));
+
+            // 9. 搜刮面板：格位满 / 负重 100% 分别给出清晰提示（均不自动替换）+ 隐藏容器
+            _inv.ClearAll();
+            for (int i = 0; i < 6; i++) _bag.TryCollect(charm, 1);   // 6 格全占，总重 9.0（未到 100%）
+            yield return null;
+            SetPlayerAt(cH.transform.position + new Vector3(0f, -1.5f, 0f));
+            yield return null;
+            _player.Interactor.RefreshNearest();
+            _player.Interactor.BeginInteraction(cH);
+            _player.Interactor.TickInteraction(2.1f);
+            yield return new WaitForSecondsRealtime(0.15f);
+            Check("hidden.open", cH.IsOpened && _lootPanel.IsOpen, "opened=" + cH.IsOpened + " panel=" + _lootPanel.IsOpen + " source=" + (_lootPanel.Source != null ? _lootPanel.Source.Title : "null"));
+            bool took = _lootPanel.TakeStack(0);
+            yield return null;
+            var msg = F<TextMeshProUGUI>(_lootPanel, "messageText");
+            Check("loot.fullMessage", !took && msg != null && msg.text.Contains("背包格位已满"),
+                "took=" + took + " msg=" + (msg != null ? msg.text : "null"));
+
+            // 负重 100% 但仍有空格位 → 提示负重上限（而不是格满），且不自动替换
+            _inv.ClearAll();
+            yield return null;
+            _bag.TryCollect(relic, 1);   // 4.5 / 2 格
+            _bag.TryCollect(charm, 1);   // 1.5 / 1 格
+            _bag.TryCollect(gold, 20);   // 4.0 / 1 格 → 10.0，已用 4 格 / 余 2 格
+            yield return new WaitForSecondsRealtime(0.05f);
+            bool tookAtCap = _lootPanel.TakeStack(0);
+            yield return null;
+            var capMsg = F<TextMeshProUGUI>(_lootPanel, "messageText");
+            Check("loot.weightCappedMessage", !tookAtCap && capMsg != null && capMsg.text.Contains("负重已达上限")
+                && _inv.IsWeightCapped && _inv.FreeSlots == 2 && _inv.UsedSlots == 4,
+                "took=" + tookAtCap + " free=" + _inv.FreeSlots + " used=" + _inv.UsedSlots
+                + " msg=" + (capMsg != null ? capMsg.text : "null"));
+            _coord.CloseAll();
+            yield return null; yield return null;
+
+            // 10. 攻击破坏宝箱 -> 散落 WorldLootItem
+            var genLoot = typeof(LootContainer).GetMethod("EnsureLootGenerated", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (genLoot != null) genLoot.Invoke(cB, null);
+            _out.AppendLine("# DIAG cB cfg=" + (cB.Config != null ? cB.Config.name : "null")
+                + " type=" + cB.Type + " contents=" + cB.Contents.Count + " total=" + cB.TotalItemCount
+                + " drops=" + (cB.Config != null ? ArraySize(cB.Config, "dropTable") : -1));
+            int beforeBreak = CountWorldLoot();
+            int groundBeforeBreak = CountWorldLootNear(cB.transform.position, 3f);
+            int chestLootBeforeBreak = cB.TotalItemCount;
+            // 走真实玩家攻击链路：把 Loot 层并入 HitResolver 后，三连击应打碎 30 HP 宝箱。
+            var attackResolver = _player.GetComponent<HitResolver>();
+            int lootLayerBit = LayerMask.NameToLayer("Loot") >= 0 ? (1 << LayerMask.NameToLayer("Loot")) : 0;
+            bool maskHasLoot = attackResolver != null && (attackResolver.TargetLayers.value & lootLayerBit) != 0;
+            SetPlayerAt(cB.transform.position + new Vector3(-1.05f, 0f, 0f));
+            _player.Interactor.CancelInteraction();
+            _player.Motor.Stop();
+            yield return null;
+
+            // Q4：攻击判定调试示意线 —— drawGizmos 默认开启；SetPreview / Resolve 正确更新状态
+            var q4Shape = HitShape.Sector(1.1f, 120f, 0.2f);
+            LayerMask savedMask = attackResolver.TargetLayers;
+            attackResolver.SetPreview(q4Shape, Vector2.right);
+            bool q4Preview = attackResolver.DrawGizmosEnabled && attackResolver.HasPreview
+                && attackResolver.PreviewShape.Shape == HitShape.ShapeType.Sector
+                && Mathf.Abs(attackResolver.PreviewShape.Angle - 120f) < 0.01f
+                && Vector2.Dot(attackResolver.PreviewDirection, Vector2.right) > 0.99f
+                && !attackResolver.IsSwingActive && !attackResolver.IsGizmoVisible;
+            attackResolver.BeginSwing();
+            bool q4SwingVisible = attackResolver.IsSwingActive && attackResolver.IsGizmoVisible;
+            attackResolver.EndSwing();
+            bool q4IdleAfterEnd = !attackResolver.IsSwingActive;
+            attackResolver.SetTargetLayers(0);
+            attackResolver.Resolve(q4Shape, new DamageInfo(1, _player.gameObject, _player.transform.position, Vector2.right), 90f);
+            attackResolver.SetTargetLayers(savedMask);
+            bool q4Resolve = attackResolver.HasPreview && Mathf.Abs(Mathf.DeltaAngle(attackResolver.PreviewAngle, 90f)) < 0.5f
+                && attackResolver.IsGizmoVisible;
+            Check("q4.gizmoPreview", q4Preview && q4SwingVisible && q4IdleAfterEnd,
+                "default=" + attackResolver.DrawGizmosEnabled + " preview=" + attackResolver.HasPreview
+                + " swingVisible=" + q4SwingVisible + " idleHidden=" + q4Preview + " ended=" + q4IdleAfterEnd);
+            Check("q4.resolveGizmo", q4Resolve,
+                "hasPreview=" + attackResolver.HasPreview + " angle=" + attackResolver.PreviewAngle.ToString("0.##")
+                + " visible=" + attackResolver.IsGizmoVisible);
+
+            _player.Aim.SetAimDirection(((Vector2)cB.transform.position - (Vector2)_player.transform.position).normalized);
+            yield return null;
+            int swings = 0;
+            bool q4SwingSeen = false;
+            bool q4PreviewDuringSwing = false;
+            int hpStart = cB.BreakHp;
+            Vector2 aimDir = ((Vector2)cB.transform.position - (Vector2)_player.transform.position).normalized;
+            for (int i = 0; i < 6 && !cB.IsDestroyed; i++)
+            {
+                if (!_player.Combat.TryBeginAttack()) break;
+                swings++;
+                q4SwingSeen |= attackResolver.IsSwingActive;
+                q4PreviewDuringSwing |= attackResolver.HasPreview
+                    && attackResolver.PreviewShape.Shape == HitShape.ShapeType.Sector;
+                float guard = 0f;
+                while (guard < 1.3f)
+                {
+                    _player.Aim.SetAimDirection(aimDir);
+                    bool fighting = _player.Combat.TickAttack();
+                    guard += Time.deltaTime;
+                    if (!fighting) break;
+                    yield return null;
+                }
+                _out.AppendLine("# DIAG swing " + swings + " hp=" + cB.BreakHp + "/" + hpStart);
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.2f);
+            int afterBreak = CountWorldLoot();
+            int groundAfterBreak = CountWorldLootNear(cB.transform.position, 3f);
+            _out.AppendLine("# DIAG attack maskLoot=" + maskHasLoot + " targetLayers=" + (attackResolver != null ? attackResolver.TargetLayers.value : -1) + " swings=" + swings + " hp=" + cB.BreakHp);
+            // WorldLootItem 走对象池：回收后对象仍留在场景里（inactive），全局计数会被上一段的掉落物干扰，
+            // 因此改判「宝箱散落半径内的地面物品总件数」是否增加。
+            Check("chest.breakScatter", maskHasLoot && cB.IsDestroyed && chestLootBeforeBreak > 0 && groundAfterBreak > groundBeforeBreak,
+                "destroyed=" + cB.IsDestroyed + " loot=" + chestLootBeforeBreak
+                + " groundNear=" + groundBeforeBreak + "->" + groundAfterBreak
+                + " world=" + beforeBreak + "->" + afterBreak + " swings=" + swings);
+            Check("q4.playerSwing", q4SwingSeen && q4PreviewDuringSwing && attackResolver.HasPreview,
+                "swingActive=" + q4SwingSeen + " preview=" + q4PreviewDuringSwing
+                + " angle=" + attackResolver.PreviewAngle.ToString("0.##") + " swings=" + swings);
+
+            // 11. 击杀敌人 -> 半透明尸体 -> F 搜刮
+            _inv.ClearAll();
+            var corpseEnemy = PrefabUtility.InstantiatePrefab(enemyPrefab) as GameObject;
+            corpseEnemy.transform.position = _player.transform.position + new Vector3(2.2f, 0f, 0f);
+            yield return null;
+            var corpseHealth = corpseEnemy.GetComponent<Health>();
+            var corpse = corpseEnemy.GetComponent<CorpseLootable>();
+            var deathComp = corpseEnemy.GetComponent<EnemyDeath>();
+            _out.AppendLine("# DIAG corpse auto=" + (F<CorpseLootable>(deathComp, "corpseLootable") == corpse)
+                + " tableSize=" + ArraySize(corpse, "lootTable")
+                + " minRolls=" + F<int>(corpse, "minRolls") + " maxRolls=" + F<int>(corpse, "maxRolls")
+                + " enabled=" + (corpse != null && corpse.enabled) + " child=" + (corpse != null && corpse.transform != corpseEnemy.transform));
+            var corpseTable = F<LootDropEntry[]>(corpse, "lootTable");
+            if (corpseTable != null)
+            {
+                for (int ti = 0; ti < corpseTable.Length; ti++)
+                {
+                    _out.AppendLine("# DIAG corpEntry" + ti + " item=" + (corpseTable[ti].Item != null ? corpseTable[ti].Item.Id : "NULL")
+                        + " w=" + corpseTable[ti].Weight + " " + corpseTable[ti].MinCount + "-" + corpseTable[ti].MaxCount);
+                }
+            }
+            corpseHealth.Kill(DeathCause.HpZero);
+            yield return new WaitForSecondsRealtime(0.85f);
+            _out.AppendLine("# DIAG corpseAfterDelay active=" + (corpse != null && corpse.IsActive)
+                + " loot=" + (corpse != null ? corpse.TotalItemCount : -1) + " goActive=" + corpseEnemy.activeInHierarchy);
+            yield return new WaitForSecondsRealtime(0.45f);
+            var srs = corpseEnemy.GetComponentsInChildren<SpriteRenderer>(true);
+            float alpha = srs.Length > 0 ? srs[0].color.a : -1f;
+            Check("corpse.keepFaded", corpse != null && corpse.IsActive && !corpse.IsDepleted && alpha > 0.35f && alpha < 0.8f,
+                "active=" + (corpse != null && corpse.IsActive) + " alpha=" + alpha.ToString("0.00") + " loot=" + (corpse != null ? corpse.TotalItemCount : -1));
+            SetPlayerAt(corpseEnemy.transform.position + new Vector3(0f, -1.2f, 0f));
+            yield return null;
+            _player.Interactor.RefreshNearest();
+            bool corpseBegun = _player.Interactor.BeginInteraction(corpse);
+            _player.Interactor.TickInteraction(1.6f);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Check("corpse.lootPanel", corpseBegun && corpse.IsLooted && _lootPanel.IsOpen && _lootPanel.Source != null,
+                "begun=" + corpseBegun + " looted=" + corpse.IsLooted + " panel=" + _lootPanel.IsOpen);
+            if (_lootPanel.IsOpen) _lootPanel.TakeAll();
+            yield return null;
+            Check("corpse.looted", corpse.IsDepleted, "depleted=" + corpse.IsDepleted + " left=" + corpse.TotalItemCount);
+            _coord.CloseAll();
+            yield return null;
+
+            // 12. HUD 受击提示 + 生命文本联动
+            int hpBeforeHit = _player.Health.CurrentHp;
+            _player.Health.TakeDamage(new DamageInfo(7, null, _player.transform.position, Vector2.zero));
+            yield return null;
+            int hpAfterHit = _player.Health.CurrentHp;
+            int actualDamage = hpBeforeHit - hpAfterHit;
+            string hitToast = hud != null ? hud.CurrentToast : null;
+            Check("hud.damageToast", hud != null && hud.IsToastVisible && actualDamage > 0 && hitToast == "受到 " + actualDamage + " 点伤害",
+                "toast=" + hitToast + " visible=" + (hud != null && hud.IsToastVisible) + " hp=" + hpBeforeHit + "->" + hpAfterHit);
+            Check("hud.hpTextAfterHit", hudHpText != null && hudHpText.text == "生命：" + hpAfterHit + " / " + _player.Health.MaxHp,
+                hudHpText != null ? hudHpText.text : "null");
+
+            // 13. Q5：按住 A/D 向左移动 + 鼠标点击向右攻击 → 朝向以鼠标点击方向为准（点击优先于 A/D）
+            // 受击硬直（Hurt，0.28s）期间 UpdateVisualFacing 不刷新朝向，先等硬直结束再模拟点击
+            yield return new WaitForSecondsRealtime(0.55f);
+            var facingComp = _player.VisualFacing;
+            Check("q5.wired", facingComp != null && _player.Aim != null && _player.Input != null,
+                "facing=" + (facingComp != null) + " aim=" + (_player.Aim != null) + " input=" + (_player.Input != null));
+
+            bool q5Devices = Keyboard.current != null && Mouse.current != null;
+            bool q5MoveLeft = false;
+            bool q5FaceRightByClick = false;
+            bool q5FallbackClickWins = false;
+            if (facingComp != null && _player.Aim != null)
+            {
+                _player.Aim.SetAimDirection(Vector2.right);
+                facingComp.SetFacing(-1);   // 先摆成「A/D 向左」的朝向
+
+                if (q5Devices)
+                {
+                    var clickPos = new Vector2(Screen.width - 8f, Screen.height * 0.5f);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.A));
+                    InputSystem.QueueStateEvent(Mouse.current, new MouseState
+                    {
+                        position = clickPos,
+                        buttons = 1   // bit0 = 鼠标左键按下
+                    });
+                    yield return null;   // 下一帧生效：A 按住 + 左键点击（向右）
+                    q5MoveLeft = _player.Input != null && _player.Input.Move.x < -0.5f;
+                    // Update 写入朝向可能落在下一帧；最多采样 5 帧，只要鼠标点击把朝向翻到右即通过
+                    for (int f = 0; f < 5 && facingComp.FacingSign <= 0; f++)
+                    {
+                        Note("q5.sample" + f,
+                            "leftPressed=" + Mouse.current.leftButton.wasPressedThisFrame
+                            + " leftHeld=" + Mouse.current.leftButton.isPressed
+                            + " attackPressed=" + (_player.Input != null && _player.Input.AttackPressed)
+                            + " facing=" + facingComp.FacingSign
+                            + " aim=" + _player.Aim.AimDirection
+                            + " sinking=" + (attackResolver != null && attackResolver.IsSwingActive));
+                        yield return null;
+                    }
+                    q5FaceRightByClick = facingComp.FacingSign > 0;
+                    Note("q5.realInput", "move=" + (_player.Input != null ? _player.Input.Move : Vector2.zero)
+                        + " facing=" + facingComp.FacingSign + " aim=" + _player.Aim.AimDirection);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+                    InputSystem.QueueStateEvent(Mouse.current, new MouseState
+                    {
+                        position = clickPos,
+                        buttons = 0
+                    });
+                    yield return null;
+                }
+                else
+                {
+                    // 无真实键鼠设备（批处理播放模式）：直接验证「点击朝向」优先于已按 A/D 摆好的朝向左
+                    facingComp.SetFacing(-1);
+                    q5FallbackClickWins = _player.TryFaceTowardAim() && facingComp.FacingSign > 0;
+                }
+            }
+            Check("q5.mouseClickFacingWins",
+                facingComp != null && (q5Devices ? (q5MoveLeft && q5FaceRightByClick) : q5FallbackClickWins),
+                "devices=" + q5Devices + " moveLeft=" + q5MoveLeft
+                + " facing=" + (facingComp != null ? facingComp.FacingSign : 0)
+                + " fallback=" + q5FallbackClickWins);
+
+            // ————————————————————————————————————————————————————————————————
+            // 阶段二新增：全屏三栏背包 / 三栏搜刮 / u4·u5 页签切换 / HUD 占位条 / 九宫格
+            // ————————————————————————————————————————————————————————————————
+            SetPlayerAt(new Vector3(0f, 14f, 0f));
+            _coord.CloseAll();
+            yield return new WaitForSecondsRealtime(0.3f);
+
+            var invPanel = _coord.InventoryPanel;
+            var invRoot = invPanel != null ? invPanel.transform : null;
+            var colU1 = invRoot != null ? invRoot.Find("LeftColumn") as RectTransform : null;
+            var colU2 = invRoot != null ? invRoot.Find("QuickColumn") as RectTransform : null;
+            var colU3 = invRoot != null ? invRoot.Find("BackpackColumn") as RectTransform : null;
+            Check("ui.inv.threeColumns", colU1 != null && colU2 != null && colU3 != null
+                && Vector2.Distance(colU1.sizeDelta, new Vector2(680f, 870f)) < 1f
+                && Vector2.Distance(colU2.sizeDelta, new Vector2(162f, 870f)) < 1f
+                && Vector2.Distance(colU3.sizeDelta, new Vector2(691f, 870f)) < 1f
+                && Vector2.Distance(colU1.anchoredPosition, new Vector2(-440f, 0f)) < 1f
+                && Vector2.Distance(colU2.anchoredPosition, Vector2.zero) < 1f
+                && Vector2.Distance(colU3.anchoredPosition, new Vector2(445.5f, 0f)) < 1f,
+                "u1=" + (colU1 != null ? colU1.sizeDelta + "@" + colU1.anchoredPosition : "null")
+                + " u2=" + (colU2 != null ? colU2.sizeDelta + "@" + colU2.anchoredPosition : "null")
+                + " u3=" + (colU3 != null ? colU3.sizeDelta + "@" + colU3.anchoredPosition : "null"));
+
+            var invPortrait = invPanel != null ? F<Image>(invPanel, "portraitImage") : null;
+            var invStatText = invPanel != null ? F<TextMeshProUGUI>(invPanel, "statText") : null;
+            var invSanityStat = invPanel != null ? F<TextMeshProUGUI>(invPanel, "sanityStatText") : null;
+            var invCorruptionStat = invPanel != null ? F<TextMeshProUGUI>(invPanel, "corruptionStatText") : null;
+            var invSanityFill = invPanel != null ? F<Image>(invPanel, "sanityStatFill") : null;
+            var invCorruptionFill = invPanel != null ? F<Image>(invPanel, "corruptionStatFill") : null;
+            Check("ui.inv.leftColumn", invPortrait != null && invStatText != null
+                && invStatText.text.Contains("生命") && invStatText.text.Contains("攻击") && invStatText.text.Contains("移速") && invStatText.text.Contains("当前总重")
+                && invSanityStat != null && invSanityStat.text.Contains("理智") && invSanityStat.text.Contains("占位")
+                && invCorruptionStat != null && invCorruptionStat.text.Contains("腐化") && invCorruptionStat.text.Contains("占位"),
+                "portrait=" + (invPortrait != null) + " stat=" + (invStatText != null ? invStatText.text.Replace("\n", " | ") : "null"));
+
+            Check("ui.inv.placeholderBars", invSanityFill != null && invSanityFill.type == Image.Type.Filled
+                && invSanityFill.fillMethod == Image.FillMethod.Horizontal
+                && invCorruptionFill != null && invCorruptionFill.type == Image.Type.Filled
+                && invCorruptionFill.fillMethod == Image.FillMethod.Horizontal
+                && invSanityFill.fillAmount > 0.99f && invCorruptionFill.fillAmount < 0.01f,
+                "sanity=" + (invSanityFill != null ? invSanityFill.fillAmount : -1f)
+                + " corruption=" + (invCorruptionFill != null ? invCorruptionFill.fillAmount : -1f));
+
+            var invQuickContainer = invPanel != null && invPanel.Grid != null ? F<RectTransform>(invPanel.Grid, "quickSlotContainer") : null;
+            var invReserved2 = FindDeep(invRoot, "QuickSlotReserved2");
+            Check("ui.inv.quickSlotReserved", invQuickContainer != null && invReserved2 != null
+                && !invReserved2.gameObject.activeSelf
+                && invQuickContainer.parent != null && invQuickContainer.parent.name == "QuickSlotColumn",
+                "container=" + (invQuickContainer != null ? invQuickContainer.name : "null")
+                + " parent=" + (invQuickContainer != null && invQuickContainer.parent != null ? invQuickContainer.parent.name : "null")
+                + " reserved=" + (invReserved2 != null) + " active=" + (invReserved2 != null && invReserved2.gameObject.activeSelf));
+
+            var invSlotContainer = FindDeep(invRoot, "SlotContainer");
+            var invLayout = invSlotContainer != null ? invSlotContainer.GetComponent<GridLayoutGroup>() : null;
+            Check("ui.inv.grid3col", invLayout != null
+                && invLayout.constraint == GridLayoutGroup.Constraint.FixedColumnCount
+                && invLayout.constraintCount == 3 && invLayout.cellSize.x >= 100f,
+                invLayout == null ? "no grid layout" : "cols=" + invLayout.constraintCount + " cell=" + invLayout.cellSize);
+
+            var tabRail = invPanel != null ? invPanel.TabRail : null;
+            Check("ui.inv.tabs", tabRail != null && tabRail.BackpackButton != null && tabRail.SkillTreeButton != null
+                && tabRail.BackpackLabel == "背包" && tabRail.SkillTreeLabel == "技能树",
+                "rail=" + (tabRail != null) + " backpack=" + (tabRail != null ? tabRail.BackpackLabel : "null")
+                + " skill=" + (tabRail != null ? tabRail.SkillTreeLabel : "null"));
+
+            var invBackpackPage = invPanel != null ? invPanel.BackpackPage : null;
+            var invSkillPage = invPanel != null ? invPanel.SkillTreePage : null;
+            Check("ui.inv.tabDefault", invPanel != null && invPanel.ActiveTab == InventoryTab.Backpack
+                && invBackpackPage != null && invBackpackPage.activeSelf
+                && invSkillPage != null && !invSkillPage.gameObject.activeSelf,
+                "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
+                + " bag=" + (invBackpackPage != null && invBackpackPage.activeSelf)
+                + " skill=" + (invSkillPage != null && invSkillPage.gameObject.activeSelf));
+
+            _coord.OpenInventory();
+            yield return new WaitForSecondsRealtime(0.1f);
+            var invRect = invPanel != null ? invPanel.transform as RectTransform : null;
+            var invBg = invPanel != null ? invPanel.GetComponent<Image>() : null;
+            Check("ui.inv.fullscreen", invPanel != null && invPanel.IsOpen && invRect != null && invBg != null
+                && Vector2.Distance(invRect.anchorMin, Vector2.zero) < 0.01f
+                && Vector2.Distance(invRect.anchorMax, Vector2.one) < 0.01f
+                && invBg.color.a > 0.4f,
+                "open=" + (invPanel != null && invPanel.IsOpen)
+                + " anchor=" + (invRect != null ? invRect.anchorMin + "/" + invRect.anchorMax : "null")
+                + " alpha=" + (invBg != null ? invBg.color.a : -1f));
+
+            if (tabRail != null && tabRail.SkillTreeButton != null) tabRail.SkillTreeButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            var invTitle = invPanel != null ? F<TextMeshProUGUI>(invPanel, "titleText") : null;
+            Check("ui.inv.tabSwitchSkill", invPanel != null && invPanel.ActiveTab == InventoryTab.SkillTree
+                && invSkillPage != null && invSkillPage.gameObject.activeSelf
+                && invBackpackPage != null && !invBackpackPage.activeSelf
+                && invTitle != null && invTitle.text.Contains("技能树"),
+                "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
+                + " title=" + (invTitle != null ? invTitle.text : "null"));
+
+            bool treeStructure = invSkillPage != null && invSkillPage.NodeCount == 6 && invSkillPage.AddPointButton != null
+                && invSkillPage.PointsLabel.Contains("剩余技能点") && invSkillPage.NoticeLabel.Contains("占位")
+                && !string.IsNullOrEmpty(invSkillPage.CurrentNodeName) && !string.IsNullOrEmpty(invSkillPage.CurrentNodeDescription);
+            Check("ui.inv.skillTreePlaceholder", treeStructure,
+                invSkillPage == null ? "no SkillTreePlaceholderUI"
+                : "nodes=" + invSkillPage.NodeCount + " points=" + invSkillPage.PointsLabel
+                + " notice=" + invSkillPage.NoticeLabel + " node=" + invSkillPage.CurrentNodeName);
+
+            if (invSkillPage != null && invSkillPage.AddPointButton != null) invSkillPage.AddPointButton.onClick.Invoke();
+            yield return null;
+            Check("ui.inv.addPointNoOp", invSkillPage != null && invSkillPage.NoticeLabel.Contains("占位")
+                && invSkillPage.PointsLabel.Contains("0"),
+                invSkillPage == null ? "null" : "points=" + invSkillPage.PointsLabel + " notice=" + invSkillPage.NoticeLabel);
+
+            if (tabRail != null && tabRail.BackpackButton != null) tabRail.BackpackButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            Check("ui.inv.tabBack", invPanel != null && invPanel.ActiveTab == InventoryTab.Backpack
+                && invBackpackPage != null && invBackpackPage.activeSelf
+                && invSkillPage != null && !invSkillPage.gameObject.activeSelf
+                && invTitle != null && invTitle.text == "背包",
+                "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
+                + " title=" + (invTitle != null ? invTitle.text : "null"));
+
+            var invClose = FindDeep(invRoot, "XSmallIconButton");
+            var lootRoot = _lootPanel != null ? _lootPanel.transform : null;
+            var lootClose = FindDeep(lootRoot, "XSmallIconButton");
+            var invCloseButton = invClose != null ? invClose.GetComponent<Button>() : null;
+            if (invCloseButton != null) invCloseButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            Check("ui.inv.closeButton", invClose != null && lootClose != null && invPanel != null && !invPanel.IsOpen,
+                "invButton=" + (invClose != null) + " lootButton=" + (lootClose != null)
+                + " stillOpen=" + (invPanel != null && invPanel.IsOpen));
+
+            var lootU1 = lootRoot != null ? lootRoot.Find("LeftColumn") as RectTransform : null;
+            var lootU2 = lootRoot != null ? lootRoot.Find("QuickColumn") as RectTransform : null;
+            var lootU3 = lootRoot != null ? lootRoot.Find("BackpackColumn") as RectTransform : null;
+            var lootTakeAll = _lootPanel != null ? F<Button>(_lootPanel, "takeAllButton") : null;
+            var lootMessage = _lootPanel != null ? F<TextMeshProUGUI>(_lootPanel, "messageText") : null;
+            var lootLeftContent = _lootPanel != null ? F<RectTransform>(_lootPanel, "leftContent") : null;
+            Check("ui.loot.threeColumns", lootU1 != null && lootU2 != null && lootU3 != null
+                && Vector2.Distance(lootU1.sizeDelta, new Vector2(680f, 870f)) < 1f
+                && Vector2.Distance(lootU2.sizeDelta, new Vector2(162f, 870f)) < 1f
+                && Vector2.Distance(lootU3.sizeDelta, new Vector2(691f, 870f)) < 1f
+                && lootTakeAll != null && lootMessage != null && lootLeftContent != null
+                && _lootPanel.InventoryGrid != null && FindDeep(lootRoot, "QuickSlotReserved2") != null,
+                "u1=" + (lootU1 != null ? lootU1.sizeDelta.ToString() : "null")
+                + " u3=" + (lootU3 != null ? lootU3.sizeDelta.ToString() : "null")
+                + " takeAll=" + (lootTakeAll != null) + " left=" + (lootLeftContent != null)
+                + " grid=" + (_lootPanel != null && _lootPanel.InventoryGrid != null));
+
+            var hudSanityFill = hud != null ? F<Image>(hud, "sanityFill") : null;
+            var hudSanityText = hud != null ? F<TextMeshProUGUI>(hud, "sanityText") : null;
+            var hudCorruptionFill = hud != null ? F<Image>(hud, "corruptionFill") : null;
+            var hudCorruptionText = hud != null ? F<TextMeshProUGUI>(hud, "corruptionText") : null;
+            Check("ui.hud.placeholderBars", hudSanityFill != null && hudSanityFill.type == Image.Type.Filled
+                && hudSanityFill.fillMethod == Image.FillMethod.Horizontal
+                && hudCorruptionFill != null && hudCorruptionFill.type == Image.Type.Filled
+                && hudSanityText != null && hudSanityText.text.Contains("理智") && hudSanityText.text.Contains("占位")
+                && hudCorruptionText != null && hudCorruptionText.text.Contains("腐化") && hudCorruptionText.text.Contains("占位"),
+                "sanity=" + (hudSanityText != null ? hudSanityText.text : "null")
+                + " corruption=" + (hudCorruptionText != null ? hudCorruptionText.text : "null"));
+
+            var hudQKey = hud != null ? F<TextMeshProUGUI>(hud, "abilityQKeyText") : null;
+            var hudEKey = hud != null ? F<TextMeshProUGUI>(hud, "abilityEKeyText") : null;
+            var hudQIcon = hud != null ? F<Image>(hud, "abilityQIcon") : null;
+            var hudEIcon = hud != null ? F<Image>(hud, "abilityEIcon") : null;
+            Check("ui.hud.abilitySlots", hudQKey != null && hudQKey.text == "[Q]" && hudEKey != null && hudEKey.text == "[E]"
+                && hudQIcon != null && hudEIcon != null,
+                "q=" + (hudQKey != null ? hudQKey.text : "null") + " e=" + (hudEKey != null ? hudEKey.text : "null")
+                + " icons=" + (hudQIcon != null) + "/" + (hudEIcon != null));
+
+            var hudBgTransform = hud != null ? hud.transform.Find("HudBackground") : null;
+            var hudBgImage = hudBgTransform != null ? hudBgTransform.GetComponent<Image>() : null;
+            var sprite512 = LoadAsset<Sprite>("Assets/DarkPixelRPGUI/Artwok/UI/Frame_square_512.png");
+            var spritePopup = LoadAsset<Sprite>("Assets/DarkPixelRPGUI/Artwok/UI/Popup_window.png");
+            var spriteQuest = LoadAsset<Sprite>("Assets/DarkPixelRPGUI/Artwok/UI/Quest_bot_frame.png");
+            bool border512 = sprite512 != null && Vector4.Distance(sprite512.border, new Vector4(12f, 12f, 12f, 12f)) < 0.01f;
+            bool borderPopup = spritePopup != null && Vector4.Distance(spritePopup.border, new Vector4(8f, 6f, 8f, 6f)) < 0.01f;
+            bool borderQuest = spriteQuest != null && Vector4.Distance(spriteQuest.border, new Vector4(10f, 10f, 10f, 10f)) < 0.01f;
+            Check("ui.nineslice", border512 && borderPopup && borderQuest
+                && hudBgImage != null && hudBgImage.sprite != null && hudBgImage.type == Image.Type.Sliced
+                && hudBgImage.sprite.border.sqrMagnitude > 0.01f,
+                "frame512=" + (sprite512 != null ? sprite512.border.ToString() : "null")
+                + " popup=" + (spritePopup != null ? spritePopup.border.ToString() : "null")
+                + " quest=" + (spriteQuest != null ? spriteQuest.border.ToString() : "null")
+                + " hudSliced=" + (hudBgImage != null && hudBgImage.type == Image.Type.Sliced));
+
+            _coord.CloseAll();
+            yield return null;
+        }
+
+        private static void SetPlayerAt(Vector3 pos)
+        {
+            var p = FindScene<JoannaPlayer>();
+            if (p == null) return;
+            var rb = p.GetComponent<Rigidbody2D>();
+            if (rb != null) rb.velocity = Vector2.zero;
+            p.transform.position = pos;
+        }
+
+        private static int CountWorldLoot()
+        {
+            return UnityEngine.Object.FindObjectsOfType<WorldLootItem>(true).Length;
+        }
+
+        /// <summary>统计某点附近「仍在地面上（active）」的掉落物总件数，避免对象池 inactive 对象干扰。</summary>
+        private static int CountWorldLootNear(Vector3 center, float radius)
+        {
+            int total = 0;
+            foreach (WorldLootItem w in UnityEngine.Object.FindObjectsOfType<WorldLootItem>(true))
+            {
+                if (w == null || !w.gameObject.activeInHierarchy) continue;
+                if (Vector3.Distance(w.transform.position, center) > radius) continue;
+                total += Mathf.Max(0, w.Count);
+            }
+            return total;
+        }
+
+        private static T FindScene<T>() where T : Component
+        {
+            foreach (var c in UnityEngine.Object.FindObjectsOfType<T>(true))
+            {
+                if (c != null && c.gameObject.scene.IsValid()) return c;
+            }
+            return null;
+        }
+
+        private static GameObject FindGO(string name)
+        {
+            foreach (var t in UnityEngine.Object.FindObjectsOfType<Transform>(true))
+            {
+                if (t != null && t.name == name && t.gameObject.scene.IsValid()) return t.gameObject;
+            }
+            return null;
+        }
+
+        private static T LoadAsset<T>(string path) where T : UnityEngine.Object
+        {
+            return AssetDatabase.LoadAssetAtPath<T>(path);
+        }
+
+        private static T F<T>(object target, string field)
+        {
+            if (target == null) return default(T);
+            var f = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f == null) return default(T);
+            object v;
+            try { v = f.GetValue(target); }
+            catch { return default(T); }
+            if (v == null) return default(T);
+            if (v is T direct) return direct;
+            try
+            {
+                if (typeof(T).IsEnum) return (T)System.Enum.ToObject(typeof(T), v);
+                return (T)System.Convert.ChangeType(v, typeof(T));
+            }
+            catch { return default(T); }
+        }
+
+        private static int ArraySize(object target, string field)
+        {
+            if (target == null) return -1;
+            SerializedObject so = new SerializedObject((UnityEngine.Object)target);
+            SerializedProperty p = so.FindProperty(field);
+            return p != null && p.isArray ? p.arraySize : -1;
+        }
+
+        /// <summary>在整棵子树（含未激活节点）里按名字找 RectTransform，供三栏布局与预留槽位断言用。</summary>
+        private static RectTransform FindDeep(Transform root, string name)
+        {
+            if (root == null) return null;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.name == name) return t as RectTransform;
+            }
+            return null;
+        }
+    }
+}
+#endif

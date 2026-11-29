@@ -15,7 +15,7 @@ namespace Rouge.Save
     ///
     /// 文件格式（外层信封 + 内层 payload）：
     /// {
-    ///   "schemaVersion": 1,
+    ///   "schemaVersion": 2,
     ///   "savedAtUtc": "2026-11-25T...",
     ///   "checksum": "payload 规范化 JSON 的 SHA256",
     ///   "payload": { ...业务数据... }

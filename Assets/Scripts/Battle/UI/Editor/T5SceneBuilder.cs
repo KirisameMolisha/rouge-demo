@@ -1,0 +1,1002 @@
+using Rouge.Battle.EnemySystem;
+using Rouge.Battle.Loot;
+using Rouge.Battle.UI;
+using Rouge.CameraSystem;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Rouge.EditorTools
+{
+    /// <summary>T5 阶段二：搭建战斗 UI 画布预制体并写入 battle.unity 场景。</summary>
+    public static class T5SceneBuilder
+    {
+        public const string CameraRootName = "主摄像机（跟随与震屏）";
+        public const string PlayerRootName = "玩家_乔安娜";
+        public const string SpawnerRootName = "敌人生成器";
+        public const string BoundsName = "相机活动边界";
+        public const string ChestRootName = "宝箱容器组";
+        public const string CanvasName = "战斗UI画布（背包与搜刮）";
+        public const string EventSystemName = "UI事件系统";
+        public const string NormalChestRightName = "普通宝箱_右（声源测试）";
+        public const string NormalChestLeftName = "普通宝箱_左";
+        public const string HiddenChestTopName = "隐藏宝箱_上";
+        public const string SpawnPoint1Name = "刷怪点_1（左侧）";
+        public const string SpawnPoint2Name = "刷怪点_2（右侧）";
+        public const string SpawnPoint3Name = "刷怪点_3（上方）";
+        public const string InteractionHolderName = "交互提示与读条";
+        public const string InventoryPanelName = "背包面板";
+        public const string LootPanelName = "双栏搜刮面板";
+        public const string TooltipName = "物品详情浮窗";
+        public const string PlayerHudName = "玩家状态栏（血条与补给）";
+
+        private static readonly Color PanelColor = new Color(0.07f, 0.075f, 0.10f, 0.97f);
+        private static readonly Color InnerColor = new Color(0.12f, 0.125f, 0.16f, 1f);
+        private static readonly Color TextColor = new Color(0.93f, 0.91f, 0.84f, 1f);
+        private static readonly Color MutedColor = new Color(0.68f, 0.68f, 0.73f, 1f);
+
+        public static GameObject BuildAll()
+        {
+            T5Util.Status("scene:start");
+            GameObject canvasPrefab = BuildCanvasPrefab();
+            BuildSceneObjects(canvasPrefab);
+            T5Util.Status("scene:done");
+            return canvasPrefab;
+        }
+
+        private static GameObject BuildCanvasPrefab()
+        {
+            GameObject root = new GameObject(CanvasName, typeof(RectTransform));
+            Canvas canvas = root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            CanvasScaler scaler = root.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            root.AddComponent<GraphicRaycaster>();
+
+            BattleLootUICoordinator coordinator = root.AddComponent<BattleLootUICoordinator>();
+            BattlePlayerUIBridge bridge = root.AddComponent<BattlePlayerUIBridge>();
+
+            InteractionProgressUI progress = BuildInteractionProgress(root.transform);
+            PlayerHudUI playerHud = BuildPlayerHud(root.transform);
+            InventoryPanelUI inventoryPanel = BuildInventoryPanel(root.transform);
+            LootPanelUI lootPanel = BuildLootPanel(root.transform);
+            ItemTooltipUI tooltip = BuildTooltip(root.transform);
+
+            AssignTooltipToGrids(inventoryPanel, lootPanel, tooltip);
+
+            SerializedObject so = new SerializedObject(coordinator);
+            T5Util.SetObject(so, "inventoryPanel", inventoryPanel);
+            T5Util.SetObject(so, "lootPanel", lootPanel);
+            T5Util.SetObject(so, "interactionProgress", progress);
+            T5Util.SetObject(so, "worldLootPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(T5AssetBuilder.PrefabRoot + "/Loot/WorldLootItem.prefab"));
+            T5Util.SetBool(so, "autoResolvePanels", true);
+            T5Util.SetBool(so, "autoFindInventoryService", true);
+            T5Util.SetBool(so, "autoTrackInteractions", true);
+            T5Util.SetFloat(so, "interactionRadius", 2.4f);
+            T5Util.SetBool(so, "autoOpenLootPanel", true);
+            T5Util.Apply(so);
+
+            SerializedObject bridgeSo = new SerializedObject(bridge);
+            T5Util.SetObject(bridgeSo, "playerHud", playerHud);
+            T5Util.SetObject(bridgeSo, "coordinator", coordinator);
+            T5Util.Apply(bridgeSo);
+
+            GameObject prefab = T5Util.SavePrefab(root, T5AssetBuilder.PrefabRoot + "/UI/BattleLootCanvas.prefab");
+            return prefab;
+        }
+
+        private static InteractionProgressUI BuildInteractionProgress(Transform parent)
+        {
+            RectTransform holder = T5Util.NewRect(InteractionHolderName, parent, new Vector2(1920f, 1080f), Vector2.zero);
+            Stretch(holder);
+            InteractionProgressUI ui = holder.gameObject.AddComponent<InteractionProgressUI>();
+
+            RectTransform root = T5Util.NewRect("Root", holder, new Vector2(440f, 96f), Vector2.zero);
+            Image bg = T5Util.NewImage("PromptBackground", root, Color.white, new Vector2(440f, 60f), new Vector2(0f, 16f));
+            Stretch(bg.rectTransform);
+            T5NineSlice.ApplySliced(bg, "Popup_window.png");
+            TextMeshProUGUI prompt = T5Util.NewText("PromptText", root, "[F] 搜刮", 22f, TextColor, new Vector2(420f, 40f), new Vector2(0f, 18f));
+
+            RectTransform progressRoot = T5Util.NewRect("ProgressRoot", root, new Vector2(320f, 16f), new Vector2(0f, -24f));
+            Image barBg = T5Util.NewImage("BarBackground", progressRoot, new Color(0f, 0f, 0f, 0.65f), new Vector2(320f, 16f), Vector2.zero);
+            Stretch(barBg.rectTransform);
+            Image fill = T5Util.NewImage("ProgressFill", progressRoot, new Color(0.95f, 0.78f, 0.3f, 1f), new Vector2(320f, 14f), Vector2.zero);
+            Stretch(fill.rectTransform);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = 0;
+            fill.fillAmount = 0f;
+            TextMeshProUGUI progressText = T5Util.NewText("ProgressText", progressRoot, string.Empty, 13f, Color.white, new Vector2(320f, 20f), new Vector2(0f, 0f));
+
+            SerializedObject so = new SerializedObject(ui);
+            T5Util.SetObject(so, "root", root.gameObject);
+            T5Util.SetObject(so, "promptText", prompt);
+            T5Util.SetObject(so, "progressText", progressText);
+            T5Util.SetObject(so, "progressRoot", progressRoot.gameObject);
+            T5Util.SetObject(so, "progressFill", fill);
+            T5Util.SetVector2(so, "screenOffset", new Vector2(0f, 40f));
+            T5Util.Apply(so);
+
+            // 交互提示默认隐藏：未靠近交互物时不应显示在屏幕左下角或中间。
+            root.gameObject.SetActive(false);
+            return ui;
+        }
+
+        /// <summary>
+        /// 左上角常驻玩家状态栏：生命条 / 生命文本 + 理智·腐化占位条 + [R] 随身补给槽 + [Q]/[E] 技能槽占位 + toast。
+        /// 尺寸与锚点（420×116 @ (24,-24)，左上锚点）由探针锁定，不要改。
+        /// </summary>
+        private static PlayerHudUI BuildPlayerHud(Transform parent)
+        {
+            GameObject go = new GameObject(PlayerHudName, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.sizeDelta = new Vector2(420f, 116f);
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(24f, -24f);
+
+            // 底板：Frame_square_256 九宫格拉伸，替代纯色块。
+            Image hudBg = T5Util.NewImage("HudBackground", go.transform, Color.white, new Vector2(420f, 116f), Vector2.zero);
+            T5NineSlice.ApplySliced(hudBg, "Frame_square_256.png");
+            hudBg.color = new Color(1f, 1f, 1f, 0.94f);
+
+            // ——— 生命 ———
+            TextMeshProUGUI hpText = T5Util.NewText("HpText", go.transform, "生命：100 / 100", 20f, TextColor,
+                new Vector2(230f, 24f), new Vector2(-90f, 44f), TextAlignmentOptions.Left);
+
+            Image hpBarBg = T5Util.NewImage("HpBarBackground", go.transform, Color.white, new Vector2(230f, 16f), new Vector2(-90f, 24f));
+            T5NineSlice.ApplySliced(hpBarBg, "Hp_frame_short.png");
+
+            Image hpFill = T5Util.NewImage("HpFill", go.transform, Color.white, new Vector2(214f, 9f), new Vector2(-90f, 24f));
+            T5NineSlice.ApplySimple(hpFill, "Hp_red.png");
+            hpFill.type = Image.Type.Filled;
+            hpFill.fillMethod = Image.FillMethod.Horizontal;
+            hpFill.fillOrigin = 0;
+            hpFill.fillAmount = 1f;
+
+            // ——— 理智 / 腐化占位条（无数值来源，固定比例 + “占位”文案）———
+            Image sanityBg = T5Util.NewImage("SanityBarBackground", go.transform, Color.white, new Vector2(112f, 12f), new Vector2(-144f, 4f));
+            T5NineSlice.ApplySliced(sanityBg, "HP_MP_little_frame.png");
+            Image sanityFill = T5Util.NewImage("SanityFill", go.transform, Color.white, new Vector2(104f, 7f), new Vector2(-144f, 4f));
+            T5NineSlice.ApplySimple(sanityFill, "Hp_blue.png");
+            TextMeshProUGUI sanityText = T5Util.NewText("SanityText", go.transform, "理智 100%（占位）", 10f, TextColor,
+                new Vector2(116f, 14f), new Vector2(-144f, 4f));
+
+            Image corruptionBg = T5Util.NewImage("CorruptionBarBackground", go.transform, Color.white, new Vector2(112f, 12f), new Vector2(-28f, 4f));
+            T5NineSlice.ApplySliced(corruptionBg, "HP_MP_little_frame.png");
+            Image corruptionFill = T5Util.NewImage("CorruptionFill", go.transform, Color.white, new Vector2(104f, 7f), new Vector2(-28f, 4f));
+            T5NineSlice.ApplySimple(corruptionFill, "Hp_orange.png");
+            TextMeshProUGUI corruptionText = T5Util.NewText("CorruptionText", go.transform, "腐化 0%（占位）", 10f, TextColor,
+                new Vector2(116f, 14f), new Vector2(-28f, 4f));
+
+            // ——— [R] 随身补给槽 ———
+            TextMeshProUGUI quickKey = T5Util.NewText("QuickSlotKeyText", go.transform, "[R]", 18f, TextColor,
+                new Vector2(32f, 20f), new Vector2(186f, 48f));
+            Image quickFrame = T5Util.NewImage("QuickSlotFrame", go.transform, Color.white, new Vector2(50f, 50f), new Vector2(150f, 24f));
+            T5NineSlice.ApplySliced(quickFrame, "Icon_Frame.png");
+            Image quickIcon = T5Util.NewImage("QuickSlotIcon", go.transform, Color.white, new Vector2(40f, 40f), new Vector2(150f, 24f));
+            quickIcon.transform.SetAsLastSibling();
+            quickIcon.enabled = false;
+            TextMeshProUGUI quickCount = T5Util.NewText("QuickSlotCountText", go.transform, "补给槽：空", 14f, MutedColor,
+                new Vector2(84f, 20f), new Vector2(150f, -4f));
+
+            // ——— [Q] / [E] 技能槽占位 ———
+            Image qFrame = T5Util.NewImage("AbilityQFrame", go.transform, Color.white, new Vector2(32f, 32f), new Vector2(62f, -42f));
+            T5NineSlice.ApplySliced(qFrame, "Icon_Frame.png");
+            Image qIcon = T5Util.NewImage("AbilityQIcon", go.transform, Color.white, new Vector2(24f, 24f), new Vector2(62f, -42f));
+            T5NineSlice.ApplySimple(qIcon, "11_Q_d.png");
+            TextMeshProUGUI qKey = T5Util.NewText("AbilityQKeyText", go.transform, "[Q]", 12f, TextColor,
+                new Vector2(30f, 14f), new Vector2(62f, -20f));
+
+            Image eFrame = T5Util.NewImage("AbilityEFrame", go.transform, Color.white, new Vector2(32f, 32f), new Vector2(104f, -42f));
+            T5NineSlice.ApplySliced(eFrame, "Icon_Frame.png");
+            Image eIcon = T5Util.NewImage("AbilityEIcon", go.transform, Color.white, new Vector2(24f, 24f), new Vector2(104f, -42f));
+            T5NineSlice.ApplySliced(eIcon, "1_plus.png");
+            TextMeshProUGUI eKey = T5Util.NewText("AbilityEKeyText", go.transform, "[E]", 12f, TextColor,
+                new Vector2(30f, 14f), new Vector2(104f, -20f));
+
+            // ——— 动态提示 toast ———
+            TextMeshProUGUI toast = T5Util.NewText("ToastText", go.transform, string.Empty, 16f, new Color(1f, 0.9f, 0.55f, 1f),
+                new Vector2(230f, 22f), new Vector2(-90f, -14f), TextAlignmentOptions.Left);
+
+            PlayerHudUI hud = go.AddComponent<PlayerHudUI>();
+            SerializedObject so = new SerializedObject(hud);
+            T5Util.SetObject(so, "hpFill", hpFill);
+            T5Util.SetObject(so, "hpText", hpText);
+            T5Util.SetObject(so, "quickSlotIcon", quickIcon);
+            T5Util.SetObject(so, "quickSlotCountText", quickCount);
+            T5Util.SetObject(so, "quickSlotKeyText", quickKey);
+            T5Util.SetObject(so, "toastText", toast);
+            T5Util.SetObject(so, "sanityFill", sanityFill);
+            T5Util.SetObject(so, "sanityText", sanityText);
+            T5Util.SetObject(so, "corruptionFill", corruptionFill);
+            T5Util.SetObject(so, "corruptionText", corruptionText);
+            T5Util.SetObject(so, "abilityQIcon", qIcon);
+            T5Util.SetObject(so, "abilityQKeyText", qKey);
+            T5Util.SetObject(so, "abilityEIcon", eIcon);
+            T5Util.SetObject(so, "abilityEKeyText", eKey);
+            T5Util.SetFloat(so, "toastDuration", 2.5f);
+            T5Util.SetFloat(so, "toastFadeDuration", 0.35f);
+            T5Util.Apply(so);
+
+            T5Util.Log("built player hud: " + PlayerHudName + " sanity=" + (sanityFill != null) +
+                       " corruption=" + (corruptionFill != null) + " q/e=" + (qIcon != null) + "/" + (eIcon != null));
+            return hud;
+        }
+
+        // ————————————————————————————————————————————————————————————————
+        // 全屏三栏布局：u1 680×870 @ (180,105)｜u2 162×870 @ (879,105)｜u3 691×870 @ (1060,105)
+        // 画布 1920×1080、以屏幕中心为原点，故换算成局部坐标如下。
+        // ————————————————————————————————————————————————————————————————
+        private static readonly Vector2 U1Position = new Vector2(-440f, 0f);
+        private static readonly Vector2 U2Position = new Vector2(0f, 0f);
+        private static readonly Vector2 U3Position = new Vector2(445.5f, 0f);
+        private static readonly Vector2 U4Position = new Vector2(875.5f, 392.5f);
+        private static readonly Vector2 U5Position = new Vector2(875.5f, 307.5f);
+        private static readonly Vector2 U1Size = new Vector2(680f, 870f);
+        private static readonly Vector2 U2Size = new Vector2(162f, 870f);
+        private static readonly Vector2 U3Size = new Vector2(691f, 870f);
+        private static readonly Vector2 UTabSize = new Vector2(169f, 85f);
+
+        private static InventoryPanelUI BuildInventoryPanel(Transform parent)
+        {
+            GameObject go = BuildFullscreenPanelRoot(InventoryPanelName, parent);
+
+            // 三栏骨架（与搜刮页同构）。
+            RectTransform u1 = BuildColumn(go.transform, "LeftColumn", "Frame_square_512.png", U1Size, U1Position, "角色 · 整备");
+            RectTransform u2 = BuildColumn(go.transform, "QuickColumn", "Frame_square_256_vert.png", U2Size, U2Position, "随身补给");
+            RectTransform u3 = BuildColumn(go.transform, "BackpackColumn", "Frame_square_768.png", U3Size, U3Position, "主背包");
+
+            TextMeshProUGUI title = T5Util.NewText("Title", go.transform, "背包", 30f, TextColor,
+                new Vector2(600f, 40f), new Vector2(0f, 500f));
+            Button close = BuildCloseButton(go.transform, "XSmallIconButton", new Vector2(884f, 500f));
+
+            // ——— 左栏 u1：头像 + 基础属性 + 理智/腐化占位条 ———
+            Image portrait = T5Util.NewImage("Portrait", u1, Color.white, new Vector2(114f, 114f), new Vector2(-240f, 300f));
+            T5NineSlice.ApplySimple(portrait, "Avatar_ref.png", true);
+            Image portraitFrame = T5Util.NewImage("PortraitFrame", u1, Color.white, new Vector2(124f, 124f), new Vector2(-240f, 300f));
+            T5NineSlice.ApplySliced(portraitFrame, "HP_Portrait_frame.png");
+
+            T5Util.NewText("CharacterName", u1, "乔安娜", 26f, TextColor,
+                new Vector2(300f, 34f), new Vector2(-50f, 322f), TextAlignmentOptions.Left);
+            T5Util.NewText("CharacterSubtitle", u1, "基础属性（攻击 / 移速待接入）", 14f, MutedColor,
+                new Vector2(320f, 22f), new Vector2(-40f, 292f), TextAlignmentOptions.Left);
+
+            BuildDivider(u1, "TopDivider", new Vector2(600f, 3f), new Vector2(0f, 240f));
+
+            TextMeshProUGUI statText = T5Util.NewText("StatText", u1,
+                "生命：— / —\n攻击：待接入\n移速：待接入\n当前总重：0 / 0（0%）", 19f, TextColor,
+                new Vector2(600f, 140f), new Vector2(0f, 168f), TextAlignmentOptions.TopLeft);
+
+            BuildDivider(u1, "MidDivider", new Vector2(600f, 3f), new Vector2(0f, 84f));
+
+            TextMeshProUGUI sanityStatText = T5Util.NewText("SanityStatText", u1, "理智 100%（占位）", 16f, TextColor,
+                new Vector2(600f, 22f), new Vector2(0f, 52f), TextAlignmentOptions.Left);
+            Image sanityStatBg = T5Util.NewImage("SanityStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, 28f));
+            T5NineSlice.ApplySliced(sanityStatBg, "HP_MP_little_frame.png");
+            Image sanityStatFill = T5Util.NewImage("SanityStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, 28f));
+            T5NineSlice.ApplySimple(sanityStatFill, "Hp_blue.png");
+
+            TextMeshProUGUI corruptionStatText = T5Util.NewText("CorruptionStatText", u1, "腐化 0%（占位）", 16f, TextColor,
+                new Vector2(600f, 22f), new Vector2(0f, -10f), TextAlignmentOptions.Left);
+            Image corruptionStatBg = T5Util.NewImage("CorruptionStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, -34f));
+            T5NineSlice.ApplySliced(corruptionStatBg, "HP_MP_little_frame.png");
+            Image corruptionStatFill = T5Util.NewImage("CorruptionStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, -34f));
+            T5NineSlice.ApplySimple(corruptionStatFill, "Hp_orange.png");
+
+            T5Util.NewText("PlaceholderNote", u1, "理智 / 腐化目前只是进度条占位，数值与规则待后续阶段接入。",
+                13f, MutedColor, new Vector2(600f, 44f), new Vector2(0f, -92f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+
+            BuildDivider(u1, "BottomDivider", new Vector2(600f, 3f), new Vector2(0f, -150f));
+
+            T5Util.NewText("WeightRuleNote", u1, "负重 > 70% 时移动速度下降；达到 100% 无法继续拾取。",
+                14f, TextColor, new Vector2(600f, 44f), new Vector2(0f, -190f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+            T5Util.NewText("EquipmentNote", u1, "装备系统：本阶段不做（待后续阶段）。", 13f, MutedColor,
+                new Vector2(600f, 26f), new Vector2(0f, -250f), TextAlignmentOptions.TopLeft);
+            T5Util.NewText("EscNote", u1, "Esc / 右上角 × 关闭；Tab 或 B 再次打开。", 13f, MutedColor,
+                new Vector2(600f, 26f), new Vector2(0f, -300f), TextAlignmentOptions.TopLeft);
+
+            // ——— 中栏 u2：随身补给槽（预留 2 列，Demo 1 格居中）———
+            RectTransform quickContainer = BuildQuickSlotColumn(u2);
+
+            // ——— 右栏 u3：主背包网格 + 底部负重 ———
+            GameObject backpackPage;
+            InventoryGridView grid;
+            TextMeshProUGUI weight;
+            TextMeshProUGUI overweight;
+            TextMeshProUGUI hint;
+            BuildBackpackPage(u3, out backpackPage, out grid, out weight, out overweight, out hint, out _);
+
+            RectTransform quickContainerForGrid = quickContainer;
+            SerializedObject gridSo = new SerializedObject(grid);
+            T5Util.SetObject(gridSo, "quickSlotContainer", quickContainerForGrid);
+            T5Util.SetObject(gridSo, "weightText", weight);
+            T5Util.SetObject(gridSo, "overweightWarningText", overweight);
+            T5Util.SetObject(gridSo, "hintText", hint);
+            T5Util.Apply(gridSo);
+
+            // ——— 右轨 u4 / u5 页签：背包（默认激活）/ 技能树占位 ———
+            GameObject railGo = new GameObject("TabRail", typeof(RectTransform));
+            railGo.transform.SetParent(go.transform, false);
+            RectTransform railRt = (RectTransform)railGo.transform;
+            railRt.sizeDelta = new Vector2(UTabSize.x, UTabSize.y * 2f + 20f);
+            railRt.anchoredPosition = new Vector2(U4Position.x, (U4Position.y + U5Position.y) * 0.5f);
+
+            Image u4Highlight;
+            TextMeshProUGUI u4Label;
+            Button u4 = BuildTabButton(railGo.transform, "Tab_Backpack", "背包", new Vector2(0f, U4Position.y - (U4Position.y + U5Position.y) * 0.5f),
+                out u4Highlight, out u4Label);
+            Image u5Highlight;
+            TextMeshProUGUI u5Label;
+            Button u5 = BuildTabButton(railGo.transform, "Tab_SkillTree", "技能树", new Vector2(0f, U5Position.y - (U4Position.y + U5Position.y) * 0.5f),
+                out u5Highlight, out u5Label);
+
+            InventoryTabRailUI rail = railGo.AddComponent<InventoryTabRailUI>();
+            SerializedObject railSo = new SerializedObject(rail);
+            T5Util.SetObject(railSo, "backpackTab", u4);
+            T5Util.SetObject(railSo, "backpackHighlight", u4Highlight);
+            T5Util.SetObject(railSo, "backpackLabel", u4Label);
+            T5Util.SetObject(railSo, "skillTreeTab", u5);
+            T5Util.SetObject(railSo, "skillTreeHighlight", u5Highlight);
+            T5Util.SetObject(railSo, "skillTreeLabel", u5Label);
+            T5Util.Apply(railSo);
+
+            // ——— 技能树占位页（与主背包网格同区，u5 显示）———
+            SkillTreePlaceholderUI skillTree = BuildSkillTreePage(u3);
+
+            InventoryPanelUI panel = go.AddComponent<InventoryPanelUI>();
+            SerializedObject so = new SerializedObject(panel);
+            T5Util.SetObject(so, "grid", grid);
+            T5Util.SetObject(so, "closeButton", close);
+            T5Util.SetObject(so, "titleText", title);
+            T5Util.SetObject(so, "tabRail", rail);
+            T5Util.SetObject(so, "portraitImage", portrait);
+            T5Util.SetObject(so, "statText", statText);
+            T5Util.SetObject(so, "sanityStatFill", sanityStatFill);
+            T5Util.SetObject(so, "sanityStatText", sanityStatText);
+            T5Util.SetObject(so, "corruptionStatFill", corruptionStatFill);
+            T5Util.SetObject(so, "corruptionStatText", corruptionStatText);
+            T5Util.SetObject(so, "backpackPage", backpackPage);
+            T5Util.SetObject(so, "skillTreePage", skillTree);
+            T5Util.SetBool(so, "pauseBattleInputWhenOpen", true);
+            T5Util.Apply(so);
+
+            go.SetActive(false);
+            return panel;
+        }
+
+        private static LootPanelUI BuildLootPanel(Transform parent)
+        {
+            GameObject go = BuildFullscreenPanelRoot(LootPanelName, parent);
+
+            // 三栏骨架：与背包页完全同构（u1 战利品列表 / u2 随身补给 / u3 主背包 + 负重）。
+            RectTransform u1 = BuildColumn(go.transform, "LeftColumn", "Frame_square_512.png", U1Size, U1Position, "容器战利品");
+            RectTransform u2 = BuildColumn(go.transform, "QuickColumn", "Frame_square_256_vert.png", U2Size, U2Position, "随身补给");
+            RectTransform u3 = BuildColumn(go.transform, "BackpackColumn", "Frame_square_768.png", U3Size, U3Position, "主背包");
+
+            TextMeshProUGUI title = T5Util.NewText("Title", go.transform, "搜刮", 30f, TextColor,
+                new Vector2(600f, 40f), new Vector2(0f, 500f));
+            Button close = BuildCloseButton(go.transform, "XSmallIconButton", new Vector2(884f, 500f));
+
+            // ——— 左栏 u1：战利品堆列表 + 全部取走 + 禁拾提示 ———
+            T5Util.NewText("SourceHint", u1, "逐堆点击 取 按钮，或一键 全部取走；格位 / 负重不足时请先在右栏丢弃旧物。",
+                13f, MutedColor, new Vector2(600f, 40f), new Vector2(0f, 300f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+
+            RectTransform leftContent = T5Util.NewRect("LeftContent", u1, new Vector2(600f, 560f), new Vector2(0f, 20f));
+            VerticalLayoutGroup layout = leftContent.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 8f;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            TextMeshProUGUI emptyLeft = T5Util.NewText("EmptyLeftText", u1, "容器已空。", 18f, MutedColor,
+                new Vector2(520f, 40f), new Vector2(0f, 20f));
+
+            Button takeAll = BuildSpriteButton(u1, "TakeAllButton", "全部取走", "1_orange_button.png",
+                new Vector2(220f, 46f), new Vector2(0f, -320f), 18f);
+
+            TextMeshProUGUI message = T5Util.NewText("MessageText", u1, string.Empty, 15f, new Color(1f, 0.86f, 0.4f),
+                new Vector2(600f, 76f), new Vector2(0f, -392f), TextAlignmentOptions.TopLeft);
+            message.enableWordWrapping = true;
+
+            // ——— 中栏 u2：随身补给槽（与背包页同构）———
+            RectTransform quickContainer = BuildQuickSlotColumn(u2);
+
+            // ——— 右栏 u3：主背包网格 + 底部负重 ———
+            GameObject backpackPage;
+            InventoryGridView grid;
+            TextMeshProUGUI weight;
+            TextMeshProUGUI overweight;
+            TextMeshProUGUI hint;
+            BuildBackpackPage(u3, out backpackPage, out grid, out weight, out overweight, out hint, out GameObject moveNote);
+
+            SerializedObject gridSo = new SerializedObject(grid);
+            T5Util.SetObject(gridSo, "quickSlotContainer", quickContainer);
+            T5Util.SetObject(gridSo, "weightText", weight);
+            T5Util.SetObject(gridSo, "overweightWarningText", overweight);
+            T5Util.SetObject(gridSo, "hintText", hint);
+            T5Util.Apply(gridSo);
+
+            LootPanelUI panel = go.AddComponent<LootPanelUI>();
+            SerializedObject so = new SerializedObject(panel);
+            T5Util.SetObject(so, "leftContent", leftContent);
+            T5Util.SetObject(so, "entryPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(T5AssetBuilder.PrefabRoot + "/UI/LootEntry.prefab").GetComponent<LootEntryUI>());
+            T5Util.SetObject(so, "titleText", title);
+            T5Util.SetObject(so, "emptyLeftText", emptyLeft);
+            T5Util.SetObject(so, "takeAllButton", takeAll);
+            T5Util.SetObject(so, "inventoryGrid", grid);
+            T5Util.SetObject(so, "closeButton", close);
+            T5Util.SetObject(so, "messageText", message);
+            T5Util.SetColor(so, "messageColor", new Color(1f, 0.86f, 0.4f));
+            T5Util.SetColor(so, "warningColor", new Color(1f, 0.32f, 0.28f));
+            T5Util.SetBool(so, "pauseBattleInputWhenOpen", true);
+            T5Util.SetBool(so, "closeWhenDepleted", true);
+            T5Util.Apply(so);
+
+            T5Util.Log("built loot panel: " + LootPanelName + " moveNote=" + (moveNote != null));
+            go.SetActive(false);
+            return panel;
+        }
+
+        /// <summary>面板根：全屏半透明遮罩（拦截点击，避免穿透到战斗）+ CanvasGroup（UIPanel 必需）。</summary>
+        private static GameObject BuildFullscreenPanelRoot(string name, Transform parent)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+            go.transform.SetParent(parent, false);
+            Stretch((RectTransform)go.transform);
+
+            Image bg = go.GetComponent<Image>();
+            bg.color = new Color(0f, 0f, 0f, 0.62f);
+            bg.raycastTarget = true;
+
+            CanvasGroup group = go.GetComponent<CanvasGroup>();
+            group.interactable = true;
+            group.blocksRaycasts = true;
+            return go;
+        }
+
+        /// <summary>一栏：深色底 + 九宫格框体 + 顶部标题条，返回框体 RectTransform（子节点以它为中心锚点）。</summary>
+        private static RectTransform BuildColumn(Transform parent, string name, string frameSprite, Vector2 size, Vector2 position, string header)
+        {
+            T5Util.NewImage(name + "Fill", parent, new Color(0.06f, 0.065f, 0.09f, 0.98f), size, position);
+
+            Image frame = T5Util.NewImage(name, parent, Color.white, size, position);
+            T5NineSlice.ApplySliced(frame, frameSprite);
+            RectTransform rect = frame.rectTransform;
+
+            float headerWidth = Mathf.Min(size.x - 60f, 340f);
+            Image bar = T5Util.NewImage(name + "Header", rect, Color.white, new Vector2(headerWidth, 34f),
+                new Vector2(0f, size.y * 0.5f - 32f));
+            T5NineSlice.ApplySliced(bar, "Title_frame_0m.png");
+            float headerFont = headerWidth < 160f ? 15f : 20f;
+            T5Util.NewText(name + "HeaderText", bar.rectTransform, header, headerFont, TextColor,
+                new Vector2(headerWidth - 12f, 30f), Vector2.zero);
+
+            return rect;
+        }
+
+        private static void BuildDivider(Transform parent, string name, Vector2 size, Vector2 position)
+        {
+            T5Util.NewImage(name, parent, new Color(0.55f, 0.52f, 0.42f, 0.55f), size, position);
+        }
+
+        /// <summary>右上角关闭按钮（图标用 1_exit_s，底板用 1_orange_button_xs 九宫格）。</summary>
+        private static Button BuildCloseButton(Transform parent, string name, Vector2 position)
+        {
+            Image bg = T5Util.NewImage(name, parent, Color.white, new Vector2(44f, 44f), position, true);
+            T5NineSlice.ApplySliced(bg, "1_orange_button_xs.png");
+
+            Button button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+
+            Image icon = T5Util.NewImage("Icon", bg.rectTransform, Color.white, new Vector2(20f, 20f), Vector2.zero);
+            T5NineSlice.ApplySimple(icon, "1_exit_s.png", true);
+            return button;
+        }
+
+        /// <summary>右轨页签按钮：169×85，正常态 Shop_tab，选中态叠一层 Shop_tab_picked。</summary>
+        private static Button BuildTabButton(Transform parent, string name, string label, Vector2 position,
+            out Image highlight, out TextMeshProUGUI labelText)
+        {
+            Image bg = T5Util.NewImage(name, parent, Color.white, UTabSize, position, true);
+            T5NineSlice.ApplySliced(bg, "Shop_tab.png");
+
+            Button button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+
+            highlight = T5Util.NewImage("Highlight", bg.rectTransform, Color.white, UTabSize, Vector2.zero);
+            T5NineSlice.ApplySliced(highlight, "Shop_tab_picked.png");
+            highlight.enabled = false;
+
+            labelText = T5Util.NewText("Label", bg.rectTransform, label, 22f, TextColor, new Vector2(150f, 70f), Vector2.zero);
+            return button;
+        }
+
+        /// <summary>带贴图底板的按钮（按钮贴图 + 居中文字）。</summary>
+        private static Button BuildSpriteButton(Transform parent, string name, string label, string spriteFile,
+            Vector2 size, Vector2 position, float fontSize)
+        {
+            Image bg = T5Util.NewImage(name, parent, Color.white, size, position, true);
+            T5NineSlice.ApplySliced(bg, spriteFile);
+
+            Button button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            T5Util.NewText("Label", bg.rectTransform, label, fontSize, TextColor, new Vector2(size.x - 16f, size.y - 6f), Vector2.zero);
+            return button;
+        }
+
+        /// <summary>中栏 u2：随身补给槽。槽位容器居中（Demo 只有 1 格），第 2 列格子预留但隐藏。</summary>
+        private static RectTransform BuildQuickSlotColumn(RectTransform column)
+        {
+            RectTransform columnArea = T5Util.NewRect("QuickSlotColumn", column, new Vector2(132f, 70f), new Vector2(0f, 320f));
+
+            RectTransform container = T5Util.NewRect("QuickSlotContainer", columnArea, new Vector2(62f, 62f), Vector2.zero);
+
+            // 预留的第 2 列：当前配置 quickSlotCount = 1，所以隐藏；将来配置 2 格时把容器改为 -34/34 排列即可。
+            RectTransform reserved = T5Util.NewRect("QuickSlotReserved2", columnArea, new Vector2(62f, 62f), Vector2.zero);
+            Image reservedFrame = reserved.gameObject.AddComponent<Image>();
+            reservedFrame.color = new Color(0.32f, 0.32f, 0.40f, 0.65f);
+            reservedFrame.raycastTarget = false;
+            reserved.gameObject.SetActive(false);
+
+            T5Util.NewText("QuickSlotKeyHint", column, "[R] 使用", 16f, TextColor, new Vector2(150f, 24f), new Vector2(0f, 262f));
+            T5Util.NewText("QuickSlotNote", column, "当前 1 格可用；第 2 格已预留，配置扩展时启用。", 13f, MutedColor,
+                new Vector2(132f, 60f), new Vector2(0f, 214f), TextAlignmentOptions.Top).enableWordWrapping = true;
+            BuildDivider(column, "QuickDivider", new Vector2(120f, 2f), new Vector2(0f, 160f));
+            T5Util.NewText("QuickSlotRule", column, "仅可放占 1 格的消耗品。\n负重满 100% 无法拾取，\n请先在右栏丢弃旧物。", 12f, MutedColor,
+                new Vector2(124f, 110f), new Vector2(0f, -230f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+
+            return container;
+        }
+
+        /// <summary>右栏 u3：主背包页（网格 + 底部总重量 / 负重预警 / 提示）。</summary>
+        private static void BuildBackpackPage(RectTransform column, out GameObject pageRoot, out InventoryGridView grid,
+            out TextMeshProUGUI weightText, out TextMeshProUGUI overweightWarning, out TextMeshProUGUI hintText,
+            out GameObject moveNote)
+        {
+            RectTransform page = T5Util.NewRect("BackpackPage", column, new Vector2(640f, 790f), new Vector2(0f, 10f));
+            pageRoot = page.gameObject;
+
+            GameObject gridGo;
+            grid = BuildInventoryGrid(page, "InventoryGrid", new Vector2(0f, 150f), new Vector2(340f, 222f),
+                new Vector2(104f, 104f), new Vector2(14f, 14f), out gridGo);
+
+            BuildDivider(page, "WeightDivider", new Vector2(560f, 3f), new Vector2(0f, 20f));
+
+            weightText = T5Util.NewText("WeightText", page, "占格：0/6 · 总重量：0/10（0%）", 19f, TextColor,
+                new Vector2(600f, 28f), new Vector2(0f, -20f), TextAlignmentOptions.Left);
+            overweightWarning = T5Util.NewText("OverweightWarning", page, string.Empty, 15f, new Color(1f, 0.32f, 0.28f),
+                new Vector2(600f, 60f), new Vector2(0f, -70f), TextAlignmentOptions.TopLeft);
+            overweightWarning.enableWordWrapping = true;
+            hintText = T5Util.NewText("HintText", page, string.Empty, 14f, new Color(1f, 0.86f, 0.4f),
+                new Vector2(600f, 26f), new Vector2(0f, -140f));
+
+            RectTransform note = T5Util.NewRect("MoveNote", page, new Vector2(600f, 24f), new Vector2(0f, -190f));
+            T5Util.NewText("MoveNoteText", note, "拖拽换个位置 · 右键丢弃 · 金色 = 安全格（撤离保留）", 14f, MutedColor,
+                new Vector2(600f, 24f), Vector2.zero);
+            moveNote = note.gameObject;
+
+            BuildDivider(page, "BottomDivider", new Vector2(560f, 3f), new Vector2(0f, -240f));
+            T5Util.NewText("SafeRuleNote", page, "负重 > 70% 移速下降并预警；100% 时禁止拾取，需丢弃旧物腾出格位与负重。",
+                13f, MutedColor, new Vector2(600f, 60f), new Vector2(0f, -290f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+        }
+
+        /// <summary>主背包网格：3 列 GridLayoutGroup + 槽位预制体。</summary>
+        private static InventoryGridView BuildInventoryGrid(Transform parent, string name, Vector2 position,
+            Vector2 containerSize, Vector2 cellSize, Vector2 spacing, out GameObject gridGo)
+        {
+            gridGo = new GameObject(name, typeof(RectTransform));
+            gridGo.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)gridGo.transform;
+            rt.sizeDelta = containerSize;
+            rt.anchoredPosition = position;
+            InventoryGridView grid = gridGo.AddComponent<InventoryGridView>();
+
+            RectTransform slotContainer = T5Util.NewRect("SlotContainer", gridGo.transform, containerSize, Vector2.zero);
+            GridLayoutGroup layout = slotContainer.gameObject.AddComponent<GridLayoutGroup>();
+            layout.cellSize = cellSize;
+            layout.spacing = spacing;
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = 3;
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            layout.startAxis = GridLayoutGroup.Axis.Horizontal;
+
+            GameObject slotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(T5AssetBuilder.PrefabRoot + "/UI/InventorySlot.prefab");
+            InventorySlotUI slot = slotPrefab != null ? slotPrefab.GetComponent<InventorySlotUI>() : null;
+
+            SerializedObject so = new SerializedObject(grid);
+            T5Util.SetObject(so, "slotContainer", slotContainer);
+            T5Util.SetObject(so, "slotPrefab", slot);
+            T5Util.SetObject(so, "quickSlotPrefab", slot);
+            T5Util.Apply(so);
+            return grid;
+        }
+
+        /// <summary>局内技能树占位页：3 条职业分支 × 2 个节点骨架 + 描述检视区 + 技能点/加点占位。</summary>
+        private static SkillTreePlaceholderUI BuildSkillTreePage(RectTransform column)
+        {
+            RectTransform page = T5Util.NewRect("SkillTreePage", column, new Vector2(640f, 790f), new Vector2(0f, 10f));
+            SkillTreePlaceholderUI tree = page.gameObject.AddComponent<SkillTreePlaceholderUI>();
+
+            TextMeshProUGUI title = T5Util.NewText("Title", page, "技能树（占位）", 22f, TextColor,
+                new Vector2(560f, 30f), new Vector2(-30f, 320f), TextAlignmentOptions.Left);
+            TextMeshProUGUI points = T5Util.NewText("PointsText", page, "剩余技能点：0（占位）", 17f, new Color(1f, 0.86f, 0.4f),
+                new Vector2(280f, 24f), new Vector2(-180f, 285f), TextAlignmentOptions.Left);
+            TextMeshProUGUI pointsHint = T5Util.NewText("PointsHintText", page, "本阶段不结算技能点，加点按钮仅占位。", 13f, MutedColor,
+                new Vector2(320f, 24f), new Vector2(160f, 285f), TextAlignmentOptions.Left);
+
+            string[] branchNames = { "铁卫", "游侠", "秘术" };
+            float[] columns = { -200f, 0f, 200f };
+            for (int i = 0; i < branchNames.Length; i++)
+            {
+                T5Util.NewText("Branch" + i, page, branchNames[i], 17f, TextColor, new Vector2(150f, 24f), new Vector2(columns[i], 232f));
+                // 分支连线：上节点 → 下节点。
+                T5Util.NewImage("BranchLink" + i, page, new Color(0.55f, 0.5f, 0.35f, 0.5f), new Vector2(3f, 28f), new Vector2(columns[i], 110f));
+            }
+
+            string[] nodeNames = { "铁卫 · 重击强化", "游侠 · 疾行", "秘术 · 腐化抗性", "铁卫 · 格挡精通", "游侠 · 弱点洞察", "秘术 · 理智回响" };
+            Button[] nodeButtons = new Button[nodeNames.Length];
+            TextMeshProUGUI[] nodeLabels = new TextMeshProUGUI[nodeNames.Length];
+            for (int i = 0; i < nodeNames.Length; i++)
+            {
+                float x = columns[i % 3];
+                float y = i < 3 ? 150f : 70f;
+                Button node = BuildSpriteButton(page, "Node" + i, nodeNames[i], "1_orange_button_s.png",
+                    new Vector2(160f, 54f), new Vector2(x, y), 13f);
+                nodeButtons[i] = node;
+                nodeLabels[i] = node.transform.Find("Label") != null
+                    ? node.transform.Find("Label").GetComponent<TextMeshProUGUI>()
+                    : null;
+            }
+
+            BuildDivider(page, "InspectorDivider", new Vector2(560f, 3f), new Vector2(0f, 20f));
+
+            TextMeshProUGUI descTitle = T5Util.NewText("DescriptionTitleText", page, "铁卫 · 重击强化", 18f, new Color(1f, 0.9f, 0.6f),
+                new Vector2(560f, 26f), new Vector2(-30f, -10f), TextAlignmentOptions.Left);
+            TextMeshProUGUI descText = T5Util.NewText("DescriptionText", page, string.Empty, 14f, TextColor,
+                new Vector2(560f, 110f), new Vector2(0f, -78f), TextAlignmentOptions.TopLeft);
+            descText.enableWordWrapping = true;
+            TextMeshProUGUI notice = T5Util.NewText("NoticeText", page, SkillTreePlaceholderUI.PlaceholderNotice, 13f, MutedColor,
+                new Vector2(560f, 22f), new Vector2(0f, -150f), TextAlignmentOptions.Left);
+
+            Button addPoint = BuildSpriteButton(page, "AddPointButton", "加点", "1_orange_button.png",
+                new Vector2(150f, 44f), new Vector2(-200f, -205f), 17f);
+            TextMeshProUGUI addPointLabel = addPoint.transform.Find("Label") != null
+                ? addPoint.transform.Find("Label").GetComponent<TextMeshProUGUI>()
+                : null;
+
+            SerializedObject so = new SerializedObject(tree);
+            T5Util.SetObject(so, "titleText", title);
+            T5Util.SetObject(so, "pointsText", points);
+            T5Util.SetObject(so, "pointsHintText", pointsHint);
+            SetObjectArray(so, "nodeButtons", nodeButtons);
+            SetObjectArray(so, "nodeLabels", nodeLabels);
+            T5Util.SetObject(so, "descriptionTitleText", descTitle);
+            T5Util.SetObject(so, "descriptionText", descText);
+            T5Util.SetObject(so, "noticeText", notice);
+            T5Util.SetObject(so, "addPointButton", addPoint);
+            T5Util.SetObject(so, "addPointLabel", addPointLabel);
+            T5Util.Apply(so);
+
+            page.gameObject.SetActive(false);
+            return tree;
+        }
+
+        private static void SetObjectArray(SerializedObject so, string field, UnityEngine.Object[] values)
+        {
+            SerializedProperty property = so.FindProperty(field);
+            if (property == null)
+            {
+                T5Util.Log("MISSING FIELD array " + field);
+                return;
+            }
+
+            property.arraySize = values != null ? values.Length : 0;
+            for (int i = 0; i < property.arraySize; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+        }
+
+        /// <summary>物品浮窗：Quest_bot_frame 九宫格，6 行（名称 / 分类·数量 / 占格·重量·价值 / 效果 / 分隔 / 描述）。</summary>
+        private static ItemTooltipUI BuildTooltip(Transform parent)
+        {
+            GameObject go = new GameObject(TooltipName, typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.sizeDelta = new Vector2(400f, 300f);
+
+            Image bg = go.GetComponent<Image>();
+            T5NineSlice.ApplySliced(bg, "Quest_bot_frame.png");
+            bg.color = Color.white;
+            bg.raycastTarget = false;
+
+            CanvasGroup group = go.GetComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            TextMeshProUGUI name = T5Util.NewText("NameText", go.transform, "物品名称", 22f, new Color(1f, 0.9f, 0.6f),
+                new Vector2(340f, 30f), new Vector2(0f, 108f), TextAlignmentOptions.Left);
+            TextMeshProUGUI category = T5Util.NewText("CategoryText", go.transform, "战利品", 14f, MutedColor,
+                new Vector2(200f, 22f), new Vector2(-70f, 80f), TextAlignmentOptions.Left);
+            TextMeshProUGUI count = T5Util.NewText("CountText", go.transform, string.Empty, 15f, Color.white,
+                new Vector2(120f, 22f), new Vector2(110f, 80f), TextAlignmentOptions.Right);
+            BuildDivider(go.transform, "TooltipDividerTop", new Vector2(340f, 2f), new Vector2(0f, 62f));
+
+            TextMeshProUGUI stat = T5Util.NewText("StatText", go.transform, "占 1 格 · 单件重量 1 · 价值 100", 14f, TextColor,
+                new Vector2(340f, 44f), new Vector2(0f, 38f), TextAlignmentOptions.TopLeft);
+            stat.enableWordWrapping = true;
+            TextMeshProUGUI effect = T5Util.NewText("EffectText", go.transform, string.Empty, 14f, new Color(0.6f, 0.9f, 0.7f),
+                new Vector2(340f, 22f), new Vector2(0f, 4f), TextAlignmentOptions.Left);
+            BuildDivider(go.transform, "TooltipDividerBottom", new Vector2(340f, 2f), new Vector2(0f, -12f));
+
+            TextMeshProUGUI desc = T5Util.NewText("DescriptionText", go.transform, string.Empty, 13f, new Color(0.75f, 0.75f, 0.8f),
+                new Vector2(340f, 90f), new Vector2(0f, -60f), TextAlignmentOptions.TopLeft);
+            desc.enableWordWrapping = true;
+
+            ItemTooltipUI tooltip = go.AddComponent<ItemTooltipUI>();
+            SerializedObject so = new SerializedObject(tooltip);
+            T5Util.SetObject(so, "panelRect", rt);
+            T5Util.SetObject(so, "nameText", name);
+            T5Util.SetObject(so, "categoryText", category);
+            T5Util.SetObject(so, "countText", count);
+            T5Util.SetObject(so, "statText", stat);
+            T5Util.SetObject(so, "effectText", effect);
+            T5Util.SetObject(so, "descriptionText", desc);
+            T5Util.Apply(so);
+
+            go.SetActive(false);
+            return tooltip;
+        }
+
+        private static void AssignTooltipToGrids(InventoryPanelUI inventoryPanel, LootPanelUI lootPanel, ItemTooltipUI tooltip)
+        {
+            if (inventoryPanel != null && inventoryPanel.Grid != null)
+            {
+                SerializedObject so = new SerializedObject(inventoryPanel.Grid);
+                T5Util.SetObject(so, "tooltip", tooltip);
+                T5Util.Apply(so);
+            }
+
+            if (lootPanel != null && lootPanel.InventoryGrid != null)
+            {
+                SerializedObject so = new SerializedObject(lootPanel.InventoryGrid);
+                T5Util.SetObject(so, "tooltip", tooltip);
+                T5Util.Apply(so);
+            }
+
+            if (lootPanel != null)
+            {
+                SerializedObject so = new SerializedObject(lootPanel);
+                T5Util.SetObject(so, "tooltip", tooltip);
+                T5Util.Apply(so);
+            }
+        }
+
+        private static void BuildSceneObjects(GameObject canvasPrefab)
+        {
+            Scene scene = EditorSceneManager.GetActiveScene();
+            if (!scene.IsValid() || scene.path != "Assets/Scenes/battle.unity")
+            {
+                scene = EditorSceneManager.OpenScene("Assets/Scenes/battle.unity", OpenSceneMode.Single);
+            }
+
+            // 先原地重命名原有根节点，保持 JoannaPlayer / CameraRig / EnemySpawner 的序列化引用不变。
+            RenameSceneRoot(scene, CameraRootName, "Main Camera", "MainCamera");
+            RenameSceneRoot(scene, PlayerRootName, "Joanna", "Player");
+            RenameSceneRoot(scene, SpawnerRootName, "EnemySpawner");
+            RenameSpawnerPoints(scene);
+            RenameEventSystem(scene);
+
+            // 重建对象：旧英文名与新中文名都要清理，避免场景残留重复物体。
+            RemoveIfExists("CameraBounds");
+            RemoveIfExists(BoundsName);
+            RemoveIfExists("T5_LootChests");
+            RemoveIfExists(ChestRootName);
+            RemoveIfExists("BattleLootCanvas");
+            RemoveIfExists("T5_LootUICanvas");
+            RemoveIfExists(CanvasName);
+
+            GameObject bounds = new GameObject(BoundsName);
+            bounds.transform.position = Vector3.zero;
+            PolygonCollider2D polygon = bounds.AddComponent<PolygonCollider2D>();
+            polygon.isTrigger = true;
+            polygon.SetPath(0, new Vector2[]
+            {
+                new Vector2(-25f, -18f),
+                new Vector2(25f, -18f),
+                new Vector2(25f, 18f),
+                new Vector2(-25f, 18f),
+            });
+
+            CameraRig rig = Object.FindObjectOfType<CameraRig>();
+            if (rig != null)
+            {
+                SerializedObject rigSo = new SerializedObject(rig);
+                T5Util.SetObject(rigSo, "boundingShape", polygon);
+                T5Util.SetString(rigSo, "boundingShapeObjectName", BoundsName);
+                T5Util.Apply(rigSo);
+                T5Util.Log("bound camera rig to " + BoundsName + " polygon");
+            }
+            else
+            {
+                T5Util.Log("WARN CameraRig not found in scene");
+            }
+
+            GameObject chestRoot = new GameObject(ChestRootName);
+            GameObject normalPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(T5AssetBuilder.PrefabRoot + "/Loot/NormalChest.prefab");
+            GameObject hiddenPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(T5AssetBuilder.PrefabRoot + "/Loot/HiddenChest.prefab");
+            SpawnPrefab(normalPrefab, NormalChestRightName, new Vector3(2.5f, 0f, 0f), chestRoot.transform);
+            SpawnPrefab(normalPrefab, NormalChestLeftName, new Vector3(-3.5f, 0f, 0f), chestRoot.transform);
+            SpawnPrefab(hiddenPrefab, HiddenChestTopName, new Vector3(0f, 3.0f, 0f), chestRoot.transform);
+
+            GameObject canvasInstance = SpawnPrefab(canvasPrefab, CanvasName, Vector3.zero, null);
+            if (canvasInstance != null) canvasInstance.transform.localScale = Vector3.one;
+
+            EventSystem eventSystem = Object.FindObjectOfType<EventSystem>();
+            if (eventSystem == null)
+            {
+                GameObject eventGo = new GameObject(EventSystemName);
+                eventSystem = eventGo.AddComponent<EventSystem>();
+                InputSystemUIInputModule module = eventGo.AddComponent<InputSystemUIInputModule>();
+                module.AssignDefaultActions();
+                T5Util.Log("created " + EventSystemName + " with InputSystemUIInputModule");
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            T5Util.Log("saved scene: " + scene.path);
+            DiagnoseChest(ChestRootName + "/" + NormalChestRightName);
+            DiagnoseChest(ChestRootName + "/" + NormalChestLeftName);
+            DiagnoseChest(ChestRootName + "/" + HiddenChestTopName);
+        }
+
+        private static GameObject FindSceneRoot(Scene scene, params string[] names)
+        {
+            if (!scene.IsValid()) return null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root == null) continue;
+                for (int i = 0; i < names.Length; i++)
+                {
+                    if (names[i] == root.name) return root;
+                }
+            }
+            return null;
+        }
+
+        private static void RenameSceneRoot(Scene scene, string target, params string[] legacyNames)
+        {
+            GameObject go = FindSceneRoot(scene, target);
+            if (go == null && legacyNames != null && legacyNames.Length > 0) go = FindSceneRoot(scene, legacyNames);
+            if (go == null)
+            {
+                T5Util.Log("WARN scene root not found: " + target);
+                return;
+            }
+
+            if (go.name != target)
+            {
+                T5Util.Log("rename scene root " + go.name + " -> " + target);
+                go.name = target;
+            }
+        }
+
+        private static void RenameSpawnerPoints(Scene scene)
+        {
+            GameObject spawnerGo = FindSceneRoot(scene, SpawnerRootName, "EnemySpawner");
+            if (spawnerGo == null)
+            {
+                T5Util.Log("WARN spawner root not found, skip spawn point relocation");
+                return;
+            }
+
+            Transform parent = spawnerGo.transform;
+            RenameChild(parent, SpawnPoint1Name, "SpawnPoint_1", new Vector3(-11.0f, 2.0f, 0f));
+            RenameChild(parent, SpawnPoint2Name, "SpawnPoint_2", new Vector3(9.5f, 0.5f, 0f));
+            RenameChild(parent, SpawnPoint3Name, "SpawnPoint_3", new Vector3(0f, 10.5f, 0f));
+
+            EnemySpawner spawner = spawnerGo.GetComponent<EnemySpawner>();
+            T5Util.Log("spawner points relocated; spawner=" + (spawner != null)
+                + " count=" + (spawner != null && F<Transform[]>(spawner, "spawnPoints") != null ? F<Transform[]>(spawner, "spawnPoints").Length : -1));
+        }
+
+        private static void RenameChild(Transform parent, string target, string legacy, Vector3 position)
+        {
+            Transform child = parent.Find(target);
+            if (child == null) child = parent.Find(legacy);
+            if (child == null)
+            {
+                T5Util.Log("WARN spawn point missing: " + target);
+                return;
+            }
+
+            if (child.name != target)
+            {
+                T5Util.Log("rename spawn point " + child.name + " -> " + target);
+                child.name = target;
+            }
+
+            child.position = position;
+            T5Util.Log("relocated spawn point " + target + " -> " + position);
+        }
+
+        private static void RenameEventSystem(Scene scene)
+        {
+            GameObject eventGo = FindSceneRoot(scene, EventSystemName, "EventSystem");
+            if (eventGo == null) return;
+            if (eventGo.name != EventSystemName)
+            {
+                T5Util.Log("rename scene root " + eventGo.name + " -> " + EventSystemName);
+                eventGo.name = EventSystemName;
+            }
+        }
+
+        private static void DiagnoseChest(string path)
+        {
+            GameObject go = GameObject.Find(path);
+            LootContainer lc = go != null ? go.GetComponent<LootContainer>() : null;
+            T5Util.Log("chest check " + path + " go=" + (go != null) + " lc=" + (lc != null)
+                + " cfg=" + (lc != null && lc.Config != null ? lc.Config.name : "null")
+                + " type=" + (lc != null ? lc.Type.ToString() : "-")
+                + " auto=" + (lc != null ? F<bool>(lc, "autoCollectOnOpen").ToString() : "-")
+                + " prefab=" + (go != null && PrefabUtility.GetCorrespondingObjectFromSource(go) != null));
+        }
+
+        private static T F<T>(object target, string field)
+        {
+            if (target == null) return default(T);
+            var f = target.GetType().GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            return f == null ? default(T) : (T)f.GetValue(target);
+        }
+
+        private static GameObject SpawnPrefab(GameObject prefab, string name, Vector3 position, Transform parent)
+        {
+            if (prefab == null)
+            {
+                T5Util.Log("WARN missing prefab for " + name);
+                return null;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.name = name;
+            instance.transform.position = position;
+            if (parent != null) instance.transform.SetParent(parent, true);
+            LootContainer lc = instance.GetComponent<LootContainer>();
+            T5Util.Log("spawned chest " + name + " cfg=" + (lc != null && lc.Config != null ? lc.Config.name : "null") + " type=" + (lc != null ? lc.Type.ToString() : "-"));
+            return instance;
+        }
+
+        private static void RemoveIfExists(string name)
+        {
+            GameObject existing = GameObject.Find(name);
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing);
+                T5Util.Log("removed old scene object: " + name);
+            }
+        }
+
+        private static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+        }
+    }
+}

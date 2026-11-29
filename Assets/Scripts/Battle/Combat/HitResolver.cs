@@ -21,12 +21,14 @@ namespace Rouge.Battle.Combat
 
         [Header("调试")]
         [SerializeField] private bool drawGizmos = true;
-        [SerializeField] private Color gizmoColor = new Color(1f, 0.35f, 0.2f, 0.35f);
+        [SerializeField] private Color previewGizmoColor = new Color(0.25f, 0.9f, 1f, 0.9f);
+        [SerializeField] private Color activeHitGizmoColor = new Color(1f, 0.2f, 0.1f, 1f);
 
         private Collider2D[] _overlapBuffer;
         private ContactFilter2D _filter;
         private readonly HashSet<int> _hitThisSwing = new HashSet<int>();
         private bool _swingActive;
+        private float _hitHighlightUntil;
 
         private bool _hasLastCast;
         private HitShape _lastShape;
@@ -39,6 +41,46 @@ namespace Rouge.Battle.Combat
         public int LastHitCount { get; private set; }
         public bool IsSwingActive { get { return _swingActive; } }
         public LayerMask TargetLayers { get { return targetLayers; } }
+
+        /// <summary>是否绘制攻击判定调试示意线（序列化默认开启）。</summary>
+        public bool DrawGizmosEnabled { get { return drawGizmos; } }
+
+        /// <summary>是否已有可绘制的判定预览（SetPreview / Resolve 之后为 true）。</summary>
+        public bool HasPreview { get { return _hasLastCast; } }
+
+        /// <summary>最近一次预览 / 判定的形状。</summary>
+        public HitShape PreviewShape { get { return _lastShape; } }
+
+        /// <summary>最近一次预览 / 判定的中心点（世界坐标）。</summary>
+        public Vector2 PreviewCenter { get { return _lastCenter; } }
+
+        /// <summary>最近一次预览 / 判定的朝向（已归一化）。</summary>
+        public Vector2 PreviewDirection { get { return _lastAimDirection; } }
+
+        /// <summary>最近一次预览 / 判定的角度（0–360°）。</summary>
+        public float PreviewAngle { get { return _lastAngle; } }
+
+        /// <summary>
+        /// 调试示意线当前是否处于可见窗口：有预览，且处于挥砍期间或命中高亮窗口内。
+        /// 编辑态由 OnDrawGizmosSelected 负责绘制，这里同样视为可见。
+        /// </summary>
+        public bool IsGizmoVisible
+        {
+            get
+            {
+                if (!drawGizmos || !_hasLastCast)
+                {
+                    return false;
+                }
+
+                if (!Application.isPlaying)
+                {
+                    return true;
+                }
+
+                return _swingActive || Time.time < _hitHighlightUntil;
+            }
+        }
 
         private void Awake()
         {
@@ -70,6 +112,18 @@ namespace Rouge.Battle.Combat
         public void EndSwing()
         {
             _swingActive = false;
+        }
+
+        /// <summary>更新攻击判定示意线预览（在挥砍开始时调用，使整个攻击期间可见）。</summary>
+        public void SetPreview(HitShape shape, Vector2 aimDirection)
+        {
+            Vector2 direction = aimDirection.sqrMagnitude > 0.000001f ? aimDirection.normalized : Vector2.right;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            _hasLastCast = true;
+            _lastShape = shape;
+            _lastAimDirection = direction;
+            _lastCenter = shape.GetCenter(transform.position, direction);
+            _lastAngle = angle;
         }
 
         /// <summary>用世界方向结算一次判定。direction 为零时退回 +X。</summary>
@@ -163,6 +217,7 @@ namespace Rouge.Battle.Combat
             _lastAimDirection = aimDirection;
             _lastCenter = center;
             _lastAngle = aimAngle;
+            _hitHighlightUntil = Time.time + 0.18f;
             return LastHitCount;
         }
 
@@ -178,9 +233,26 @@ namespace Rouge.Battle.Combat
         private void ConfigureFilter()
         {
             _filter = new ContactFilter2D();
-            _filter.useTriggers = false;
+            // 必须包含 Trigger：宝箱/可破坏物改用 Trigger 碰撞体后仍要能被普通攻击命中打碎。
+            _filter.useTriggers = true;
             _filter.useLayerMask = true;
             _filter.layerMask = targetLayers;
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (!drawGizmos || !_hasLastCast || !Application.isPlaying)
+            {
+                return;
+            }
+
+            bool highlight = Time.time < _hitHighlightUntil;
+            if (!_swingActive && !highlight)
+            {
+                return;
+            }
+
+            DrawShapeGizmo(highlight ? activeHitGizmoColor : previewGizmoColor);
         }
 
         private void OnDrawGizmosSelected()
@@ -190,23 +262,50 @@ namespace Rouge.Battle.Combat
                 return;
             }
 
-            Gizmos.color = gizmoColor;
+            if (Application.isPlaying && (_swingActive || Time.time < _hitHighlightUntil))
+            {
+                return;
+            }
+
+            DrawShapeGizmo(previewGizmoColor);
+        }
+
+        private void DrawShapeGizmo(Color color)
+        {
+            Gizmos.color = color;
             if (_lastShape.Shape == HitShape.ShapeType.Sector)
             {
-                Gizmos.DrawWireSphere(_lastCenter, _lastShape.Radius);
                 float half = _lastShape.Angle * 0.5f;
-                Quaternion left = Quaternion.Euler(0f, 0f, _lastAngle - half);
-                Quaternion right = Quaternion.Euler(0f, 0f, _lastAngle + half);
-                Gizmos.DrawLine(_lastCenter, _lastCenter + (Vector2)(left * Vector3.right) * _lastShape.Radius);
-                Gizmos.DrawLine(_lastCenter, _lastCenter + (Vector2)(right * Vector3.right) * _lastShape.Radius);
+                int steps = Mathf.Clamp(Mathf.RoundToInt(_lastShape.Angle / 6f), 4, 60);
+                Vector2 dir = _lastAimDirection.sqrMagnitude > 0.000001f ? _lastAimDirection.normalized : Vector2.right;
+                Vector2 prev = _lastCenter + Rotate(dir, -half) * _lastShape.Radius;
+                Gizmos.DrawLine(_lastCenter, prev);
+                for (int i = 1; i <= steps; i++)
+                {
+                    float angle = -half + _lastShape.Angle * (i / (float)steps);
+                    Vector2 next = _lastCenter + Rotate(dir, angle) * _lastShape.Radius;
+                    Gizmos.DrawLine(prev, next);
+                    prev = next;
+                }
+                Gizmos.DrawLine(_lastCenter, prev);
+                Gizmos.DrawWireSphere(_lastCenter, 0.06f);
             }
             else
             {
                 Matrix4x4 previous = Gizmos.matrix;
                 Gizmos.matrix = Matrix4x4.TRS(_lastCenter, Quaternion.Euler(0f, 0f, _lastAngle), Vector3.one);
-                Gizmos.DrawWireCube(Vector3.zero, new Vector3(_lastShape.BoxSize.x, _lastShape.BoxSize.y, 0f));
+                Gizmos.DrawWireCube(Vector3.zero, new Vector3(_lastShape.BoxSize.x, _lastShape.BoxSize.y, 0.02f));
                 Gizmos.matrix = previous;
+                Gizmos.DrawWireSphere(_lastCenter, 0.06f);
             }
+        }
+
+        private static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
         }
     }
 }

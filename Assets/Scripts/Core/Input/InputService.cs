@@ -40,6 +40,18 @@ namespace Rouge.Core.Input
         public bool InteractPressed { get { return Actions.Player.Interact.WasPressedThisFrame(); } }
         public bool InventoryPressed { get { return Actions.Player.Inventory.WasPressedThisFrame(); } }
 
+        /// <summary>暂停 / 返回（Esc）。</summary>
+        public bool PausePressed { get { return Actions.Player.Pause.WasPressedThisFrame(); } }
+
+        /// <summary>打开主背包（B）。</summary>
+        public bool OpenBagPressed { get { return Actions.Player.OpenBag.WasPressedThisFrame(); } }
+
+        /// <summary>打开角色面板（C）。</summary>
+        public bool CharacterPressed { get { return Actions.Player.Character.WasPressedThisFrame(); } }
+
+        /// <summary>快捷使用随身补给槽（R）。</summary>
+        public bool QuickUsePressed { get { return Actions.Player.QuickUse.WasPressedThisFrame(); } }
+
         public void Enable()
         {
             if (Actions != null)

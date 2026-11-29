@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 3955874234301640835}
   - component: {fileID: 3495364238924086118}
   - component: {fileID: 542222075761110114}
+  - component: {fileID: 619780235109352146}
   m_Layer: 9
   m_Name: SkeletonEnemy
   m_TagString: Enemy
@@ -41,7 +42,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.6, y: 0.6, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7277233575755884030}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &8317176950596251356
@@ -250,7 +252,8 @@ MonoBehaviour:
     m_Bits: 256
   maxHits: 32
   drawGizmos: 1
-  gizmoColor: {r: 1, g: 0.35, b: 0.2, a: 0.35}
+  previewGizmoColor: {r: 0.25, g: 0.9, b: 1, a: 0.9}
+  activeHitGizmoColor: {r: 1, g: 0.2, b: 0.1, a: 1}
 --- !u!114 &5193070040877251667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -305,6 +308,10 @@ MonoBehaviour:
     patrolRadius: 3
     idleDuration: 1.4
     patrolDuration: 2
+    investigateDuration: 5
+    investigateArriveRadius: 0.45
+    investigateLookDuration: 1.2
+    investigateSpeedMultiplier: 1.15
   motor: {fileID: 0}
   view: {fileID: 0}
   health: {fileID: 0}
@@ -326,6 +333,10 @@ MonoBehaviour:
   fadeOut: 1
   renderers: []
   view: {fileID: 0}
+  corpseLootable: {fileID: 0}
+  keepCorpseForLoot: 1
+  corpseAlpha: 0.55
+  corpseLifetime: 60
 --- !u!95 &542222075761110114
 Animator:
   serializedVersion: 5
@@ -347,3 +358,110 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &619780235109352146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6278200806900259421}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80e4d8d33d1cb054f8d4391b6fbbce1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 0}
+  useConfigValues: 0
+  channelDuration: 1.2
+  rippleRadius: 4
+  rippleInterval: 0.55
+  minRolls: 1
+  maxRolls: 2
+  maxStackPerItem: 3
+  lootTable:
+  - item: {fileID: 11400000, guid: 05bce853124d1a74b9b272d37b1bb6e7, type: 2}
+    weight: 10
+    minCount: 8
+    maxCount: 15
+  - item: {fileID: 11400000, guid: 9cc26e3ed7331344c97d7039fab396c7, type: 2}
+    weight: 5
+    minCount: 1
+    maxCount: 2
+  autoCollectOnLoot: 0
+  dropToWorldOnLoot: 0
+  worldLootPrefab: {fileID: 0}
+  scatterRadius: 0.35
+  ripplePrefab: {fileID: 0}
+  animator: {fileID: 0}
+  lootedAnimatorBool: Looted
+  searchAnimatorBool: isLooting
+  lootMarker: {fileID: 0}
+  emptyMarker: {fileID: 0}
+  interactionCollider: {fileID: 8737643378987519537}
+--- !u!1 &7407628835158821018
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7277233575755884030}
+  - component: {fileID: 8737643378987519537}
+  m_Layer: 0
+  m_Name: CorpseInteractTrigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7277233575755884030
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7407628835158821018}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4520719358987390051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!58 &8737643378987519537
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7407628835158821018}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 0}
+  serializedVersion: 2
+  m_Radius: 0.55

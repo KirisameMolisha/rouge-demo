@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc4df3dc4b1ddfd4eab5868898dab427, type: 3}
+  m_Name: Item_HolyCharm
+  m_EditorClassIdentifier: 
+  id: build_holy_charm
+  displayName: "\u5723\u6D01\u62A4\u7B26"
+  icon: {fileID: 21300000, guid: 4ebd6606f414f044da1090cf8eacbb4f, type: 3}
+  category: 2
+  slotSize: 1
+  maxStack: 1
+  weight: 1.5
+  baseValue: 300
+  description: "\u6784\u7B51\u9053\u5177\uFF0C\u62FE\u53D6\u540E\u4E3A Build \u63D0\u4F9B\u7D20\u6750\u3002"
+  effectType: 0
+  effectValue: 0

@@ -191,6 +191,12 @@ namespace Rouge.Battle.Player
             if (hitResolver != null)
             {
                 hitResolver.BeginSwing();
+                Vector2 previewDir = aimController != null ? aimController.AimDirection : Vector2.right;
+                if (previewDir.sqrMagnitude <= 0.0001f)
+                {
+                    previewDir = Vector2.right;
+                }
+                hitResolver.SetPreview(combo[_comboIndex].Shape, previewDir);
             }
 
             if (ComboStepChanged != null)

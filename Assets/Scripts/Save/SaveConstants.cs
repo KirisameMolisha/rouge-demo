@@ -13,8 +13,8 @@ namespace Rouge.Save
         /// <summary>存档槽数量（Demo 固定三槽）。</summary>
         public const int SlotCount = 3;
 
-        /// <summary>当前存档槽 payload 结构版本。</summary>
-        public const int CurrentSlotSchemaVersion = 1;
+        /// <summary>当前存档槽 payload 结构版本。v2：局内背包/容器状态 + 据点物资/仓库/佣兵/工作台。</summary>
+        public const int CurrentSlotSchemaVersion = 2;
 
         /// <summary>当前全局设置 payload 结构版本。</summary>
         public const int CurrentSettingsSchemaVersion = 1;
@@ -57,5 +57,14 @@ namespace Rouge.Save
 
         /// <summary>解析/校验失败后用于展示的错误文案长度上限。</summary>
         public const int MaxErrorMessageLength = 160;
+
+        /// <summary>单格物品堆叠数量上限（v2 背包模型）。</summary>
+        public const int MaxItemStackCount = 99;
+
+        /// <summary>新建雇佣兵未经命名时使用的占位名（v2 佣兵名册）。</summary>
+        public const string DefaultMercenaryName = "无名佣兵";
+
+        /// <summary>各类稳定 ID（词条/物品/佣兵/强化项）的长度上限，用于清洗异常数据。</summary>
+        public const int MaxIdLength = 64;
     }
 }

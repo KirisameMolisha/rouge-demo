@@ -34,6 +34,12 @@ namespace Rouge.Battle.Player
         private bool _controlEnabled = true;
         private bool _isRunning;
 
+        /// <summary>
+        /// 背包负重带来的移动速度倍率（1 = 不减速，0.85 = 降速 15%）。
+        /// 由 PlayerInventory 通过 <see cref="SetWeightSpeedMultiplier"/> 注入，不参与预制体序列化。
+        /// </summary>
+        private float _weightSpeedMultiplier = 1f;
+
         public bool IsDodging { get { return _isDodging; } }
         public bool IsHurtLocked { get { return Time.time < _hurtUntil; } }
         public bool CanDodge { get { return _controlEnabled && !_isDodging && Time.time >= _dodgeReadyTime; } }
@@ -41,7 +47,11 @@ namespace Rouge.Battle.Player
         public bool IsRunning { get { return _isRunning && _controlEnabled && !IsHurtLocked; } }
         public Vector2 MoveInput { get { return _moveInput; } }
         public float MoveSpeed { get { return moveSpeed; } }
-        public float CurrentMoveSpeed { get { return moveSpeed * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f); } }
+        public float WeightSpeedMultiplier { get { return _weightSpeedMultiplier; } }
+        public float CurrentMoveSpeed
+        {
+            get { return moveSpeed * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f) * _weightSpeedMultiplier; }
+        }
 
         private void Awake()
         {
@@ -91,6 +101,21 @@ namespace Rouge.Battle.Player
         public void SetRunning(bool running)
         {
             _isRunning = running;
+        }
+
+        /// <summary>
+        /// 注入负重带来的移动速度倍率（0.85 = 降速 15%），由 PlayerInventory 在背包变化时调用。
+        /// 夹到 0.1~2 并对 NaN / 无穷兜底，避免配置或存档写坏时出现原地不动或异常加速。
+        /// 只影响普通移动（含奔跑），不影响闪避位移。
+        /// </summary>
+        public void SetWeightSpeedMultiplier(float multiplier)
+        {
+            if (float.IsNaN(multiplier) || float.IsInfinity(multiplier))
+            {
+                multiplier = 1f;
+            }
+
+            _weightSpeedMultiplier = Mathf.Clamp(multiplier, 0.1f, 2f);
         }
 
         public void SetControlEnabled(bool enabled)

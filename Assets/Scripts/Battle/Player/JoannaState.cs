@@ -14,6 +14,11 @@ namespace Rouge.Battle.Player
         SkillQ,
         SkillE,
         Hurt,
-        Dead
+        Dead,
+        /// <summary>
+        /// 搜刮 / 交互读条：站定读条，期间不可移动 / 攻击 / 闪避 / 放技能，
+        /// 任意这些输入、受击或死亡都会立即打断且不消耗资源（GDD 3.1）。
+        /// </summary>
+        Interact
     }
 }

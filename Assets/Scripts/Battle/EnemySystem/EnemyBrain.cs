@@ -8,6 +8,7 @@ namespace Rouge.Battle.EnemySystem
     {
         Idle,
         Patrol,
+        Investigate,
         Chase,
         Attack,
         Hurt,
@@ -41,9 +42,17 @@ namespace Rouge.Battle.EnemySystem
         private float _attackStart;
         private bool _attackHit;
 
+        // 听觉侦查：纪录最近一次声响来源，供 Investigate 状态使用。
+        private Vector2 _soundPoint;
+        private float _investigateLookUntil;
+        private bool _hasSoundAlert;
+
         public EnemyState CurrentState { get { return _fsm != null ? _fsm.ActiveStateName : EnemyState.Idle; } }
         public EnemyStats Stats { get { return stats; } }
         public EnemySpawner Spawner { get { return _spawner; } }
+
+        /// <summary>当前是否记有未处理的声响线索（调试/测试用）。</summary>
+        public bool HasSoundAlert { get { return _hasSoundAlert; } }
 
         private void Awake()
         {
@@ -122,6 +131,9 @@ namespace Rouge.Battle.EnemySystem
             _stateUntil = 0f;
             _nextAttackTime = 0f;
             _attackHit = false;
+            _hasSoundAlert = false;
+            _investigateLookUntil = 0f;
+            _soundPoint = _home;
             _player = null;
             FindPlayer();
 
@@ -149,6 +161,47 @@ namespace Rouge.Battle.EnemySystem
             }
         }
 
+        /// <summary>
+        /// 听觉警戒接口：由 <c>SoundRipple</c> 在扩散时调用。
+        /// 规则：已死亡 / 超出半径 → 忽略；已进入战斗（Chase/Attack/Hurt）→ 保持当前目标；
+        /// 其余（Idle/Patrol/Investigate）→ 记录声源并切到 Investigate，向声源移动侦查，
+        /// 到达后原地张望 <c>investigateLookDuration</c> 秒，再回到 Patrol。
+        /// </summary>
+        /// <param name="origin">声源世界坐标。</param>
+        /// <param name="radius">声响半径（米），仅用于距离校验。</param>
+        public void NotifySoundAlert(Vector2 origin, float radius)
+        {
+            if (health != null && health.IsDead)
+            {
+                return;
+            }
+
+            if (radius <= 0.01f)
+            {
+                return;
+            }
+
+            if (Vector2.Distance(transform.position, origin) > radius + 0.05f)
+            {
+                return;
+            }
+
+            if (IsEngagedInCombat())
+            {
+                return;
+            }
+
+            _soundPoint = origin;
+            _hasSoundAlert = true;
+            _stateUntil = Time.time + Mathf.Max(0.5f, stats.investigateDuration);
+            _investigateLookUntil = 0f;
+
+            if (_fsm != null)
+            {
+                _fsm.RequestStateChange(EnemyState.Investigate, true);
+            }
+        }
+
         private void BuildStateMachine()
         {
             _fsm = new StateMachine<EnemyState>();
@@ -158,6 +211,10 @@ namespace Rouge.Battle.EnemySystem
             _fsm.AddState(EnemyState.Patrol, new State<EnemyState>(
                 onEnter: state => EnterPatrol(),
                 onLogic: state => TickPatrol()));
+            _fsm.AddState(EnemyState.Investigate, new State<EnemyState>(
+                onEnter: state => EnterInvestigate(),
+                onLogic: state => TickInvestigate(),
+                onExit: state => ExitInvestigate()));
             _fsm.AddState(EnemyState.Chase, new State<EnemyState>(
                 onEnter: state => EnterChase(),
                 onLogic: state => TickChase()));
@@ -232,6 +289,83 @@ namespace Rouge.Battle.EnemySystem
             }
         }
 
+        private void EnterInvestigate()
+        {
+            if (_stateUntil <= Time.time)
+            {
+                // 例：追击途中丢失目标 / 受击结束后回落到侦查，此时旧的侦查时限已过期，重新计时。
+                _stateUntil = Time.time + Mathf.Max(0.5f, stats.investigateDuration);
+            }
+
+            _investigateLookUntil = 0f;
+            if (view != null) view.SetMoving(true);
+        }
+
+        private void TickInvestigate()
+        {
+            if (TryStartChaseIfPlayerNear())
+            {
+                return;
+            }
+
+            Vector2 position = transform.position;
+            Vector2 toSound = _soundPoint - position;
+            float distance = toSound.magnitude;
+            float arriveRadius = Mathf.Max(0.05f, stats.investigateArriveRadius);
+
+            if (distance > arriveRadius)
+            {
+                if (Time.time >= _stateUntil)
+                {
+                    _hasSoundAlert = false;
+                    _fsm.RequestStateChange(EnemyState.Idle, true);
+                    return;
+                }
+
+                if (motor != null)
+                {
+                    motor.MoveTowards(_soundPoint, stats.moveSpeed * Mathf.Max(0.1f, stats.investigateSpeedMultiplier));
+                }
+
+                if (view != null)
+                {
+                    view.SetMoving(true);
+                    view.FaceDirection(toSound);
+                }
+
+                return;
+            }
+
+            // 已到声源：停下张望，给玩家“躲开视线”的窗口。
+            if (motor != null) motor.Stop();
+            if (view != null) view.SetMoving(false);
+
+            if (_investigateLookUntil <= 0f)
+            {
+                _investigateLookUntil = Time.time + Mathf.Max(0.1f, stats.investigateLookDuration);
+            }
+
+            if (Time.time >= _investigateLookUntil)
+            {
+                _hasSoundAlert = false;
+                _fsm.RequestStateChange(EnemyState.Patrol, true);
+            }
+        }
+
+        private void ExitInvestigate()
+        {
+            _investigateLookUntil = 0f;
+        }
+
+        private bool IsEngagedInCombat()
+        {
+            EnemyState state = CurrentState;
+            return state == EnemyState.Chase
+                || state == EnemyState.Attack
+                || state == EnemyState.Hurt
+                || state == EnemyState.Dead;
+        }
+
         private void TickChase()
         {
             UpdatePlayerReference();
@@ -247,7 +381,7 @@ namespace Rouge.Battle.EnemySystem
 
             if (distance > stats.detectRange * 1.6f)
             {
-                _fsm.RequestStateChange(EnemyState.Idle, true);
+                _fsm.RequestStateChange(_hasSoundAlert ? EnemyState.Investigate : EnemyState.Idle, true);
                 return;
             }
 
@@ -355,11 +489,17 @@ namespace Rouge.Battle.EnemySystem
                 return;
             }
 
-            _fsm.RequestStateChange(
-                _player != null && Vector2.Distance(transform.position, _player.position) <= stats.detectRange
-                    ? EnemyState.Chase
-                    : EnemyState.Idle,
-                true);
+            EnemyState next = EnemyState.Idle;
+            if (_player != null && Vector2.Distance(transform.position, _player.position) <= stats.detectRange)
+            {
+                next = EnemyState.Chase;
+            }
+            else if (_hasSoundAlert)
+            {
+                next = EnemyState.Investigate;
+            }
+
+            _fsm.RequestStateChange(next, true);
         }
 
         private void EnterDead()

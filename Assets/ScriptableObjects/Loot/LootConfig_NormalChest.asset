@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5216c30653680f4469533198515190b8, type: 3}
+  m_Name: LootConfig_NormalChest
+  m_EditorClassIdentifier: 
+  containerType: 0
+  useTypeDefaultDuration: 0
+  channelDuration: 1.5
+  useTypeDefaultRipple: 0
+  rippleRadius: 8.5
+  rippleWhileChanneling: 1
+  rippleInterval: 0.55
+  burstRippleRadiusMultiplier: 1.15
+  breakable: 1
+  breakHp: 30
+  breakLootLossChance: 0.4
+  minRolls: 2
+  maxRolls: 4
+  maxStackPerItem: 99
+  dropTable:
+  - item: {fileID: 11400000, guid: 05bce853124d1a74b9b272d37b1bb6e7, type: 2}
+    weight: 10
+    minCount: 3
+    maxCount: 6
+  - item: {fileID: 11400000, guid: 9cc26e3ed7331344c97d7039fab396c7, type: 2}
+    weight: 6
+    minCount: 1
+    maxCount: 2
+  - item: {fileID: 11400000, guid: 6f60d891a2764604d9da0a1c99183a03, type: 2}
+    weight: 4
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 4c89268279778ca4cb6741138628cc0a, type: 2}
+    weight: 2
+    minCount: 1
+    maxCount: 1
+  sanityRevealThreshold: 60
+  requireSanityForInteraction: 0
+  interactVerb: 
+  interactKeyLabel: F
+  interactRange: 1.8

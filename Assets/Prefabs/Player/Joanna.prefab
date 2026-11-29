@@ -185,6 +185,8 @@ GameObject:
   - component: {fileID: 8848330007302959139}
   - component: {fileID: 5424522283748078085}
   - component: {fileID: 2208586502862453176}
+  - component: {fileID: 503481908087638752}
+  - component: {fileID: 68767343894446386}
   m_Layer: 8
   m_Name: Joanna
   m_TagString: Player
@@ -432,7 +434,8 @@ MonoBehaviour:
     m_Bits: 512
   maxHits: 32
   drawGizmos: 1
-  gizmoColor: {r: 1, g: 0.35, b: 0.2, a: 0.35}
+  previewGizmoColor: {r: 0.25, g: 0.9, b: 1, a: 0.9}
+  activeHitGizmoColor: {r: 1, g: 0.2, b: 0.1, a: 1}
 --- !u!114 &2018031784346507746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -528,6 +531,8 @@ MonoBehaviour:
   health: {fileID: 0}
   hurtFeedback: {fileID: 0}
   animator: {fileID: 2208586502862453176}
+  playerInventory: {fileID: 0}
+  interactor: {fileID: 0}
   hurtDuration: 0.28
   skillCooldown: 1.2
   skillDuration: 0.28
@@ -552,3 +557,31 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &503481908087638752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8181044807098260605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144a6b5ca00b5f43aa58a5e435c09bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: d318a0fb6e50ff8459ec1272d7783ec8, type: 2}
+  health: {fileID: 728529346267136001}
+--- !u!114 &68767343894446386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8181044807098260605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d550f35733abff40aeb566075191435, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  interactRadius: 1.8
+  logInteraction: 0
