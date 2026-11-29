@@ -1,4 +1,5 @@
 using System.Collections;
+using Rouge.Battle.Run;
 using Rouge.Save;
 using Rouge.UI;
 using UnityEngine;
@@ -67,6 +68,27 @@ public class SaveSlotPanelUI : UIPanel
 
         presenter = new SaveSlotListPresenter(AppServices.Save);
         presenter.Bind(this);
+        presenter.ContinueRequested += HandleContinueRequested;
+    }
+
+    /// <summary>
+    /// Phase 2.2：读档继续时把槽位写入 RunSessionContext，供战斗场景读取存档与佣兵。
+    /// 本阶段仍不直接切场景，保持 Phase 1.2 的主菜单流程不变。
+    /// </summary>
+    private void HandleContinueRequested(int slotIndex, SaveSlotData data)
+    {
+        RunSessionContext.SetActiveSession(slotIndex, null);
+        Debug.Log("[SaveSlotPanelUI] 继续游戏：已记录存档槽位 " + slotIndex);
+    }
+
+    protected override void OnDestroy()
+    {
+        if (presenter != null)
+        {
+            presenter.ContinueRequested -= HandleContinueRequested;
+        }
+
+        base.OnDestroy();
     }
 
     protected override void OnWillShow()

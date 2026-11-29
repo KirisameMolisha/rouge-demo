@@ -113,13 +113,20 @@ namespace Rouge.EditorTools
             Check("refs", _bag != null && _inv != null && bridge != null && _lootPanel != null,
                 "bridge=" + (bridge != null) + " bag=" + (_bag != null) + " inv=" + (_inv != null) + " lootPanel=" + (_lootPanel != null));
 
-            // 0. 禁用刷怪器并清场，避免干扰后续定点测试
-            var spawner = FindScene<EnemySpawner>();
-            if (spawner != null) spawner.enabled = false;
+            // 0. 禁用所有刷怪器并清场，避免 Phase 2.2 新增的巡逻/污染/检验点刷怪器干扰定点测试
+            foreach (var s in UnityEngine.Object.FindObjectsOfType<EnemySpawner>(true))
+            {
+                if (s != null)
+                {
+                    s.SetRespawnEnabled(false);
+                    s.enabled = false;
+                }
+            }
             foreach (var brain in UnityEngine.Object.FindObjectsOfType<EnemyBrain>(true))
             {
                 if (brain != null) Destroy(brain.gameObject);
             }
+            yield return null;
             yield return null;
 
             // 1. 配置/资产数值
@@ -235,6 +242,8 @@ namespace Rouge.EditorTools
             Check("chest.prefabTrigger", prefabBoxN != null && prefabBoxN.isTrigger && prefabBoxH != null && prefabBoxH.isTrigger,
                 "normal=" + (prefabBoxN != null && prefabBoxN.isTrigger) + " hidden=" + (prefabBoxH != null && prefabBoxH.isTrigger));
 
+            var spawnerRoot = FindGO("敌人生成器");
+            var spawner = spawnerRoot != null ? spawnerRoot.GetComponent<EnemySpawner>() : null;
             var spawnPts = F<Transform[]>(spawner, "spawnPoints");
             var expectSpawnPos = new[] { new Vector3(-11.0f, 2.0f, 0f), new Vector3(9.5f, 0.5f, 0f), new Vector3(0f, 10.5f, 0f) };
             var expectSpawnNames = new[] { "刷怪点_1（左侧）", "刷怪点_2（右侧）", "刷怪点_3（上方）" };
@@ -740,10 +749,12 @@ namespace Rouge.EditorTools
                 }
             }
             corpseHealth.Kill(DeathCause.HpZero);
-            yield return new WaitForSecondsRealtime(0.85f);
+            // Skeleton 死亡动画剪辑长 1.333s，EnemyDeath 现按剪辑对齐（1.35s），故等待需覆盖
+            // 死亡延迟 + 0.25s 淡出，避免在死亡处理前就检查尸体。
+            yield return new WaitForSecondsRealtime(1.55f);
             _out.AppendLine("# DIAG corpseAfterDelay active=" + (corpse != null && corpse.IsActive)
                 + " loot=" + (corpse != null ? corpse.TotalItemCount : -1) + " goActive=" + corpseEnemy.activeInHierarchy);
-            yield return new WaitForSecondsRealtime(0.45f);
+            yield return new WaitForSecondsRealtime(0.35f);
             var srs = corpseEnemy.GetComponentsInChildren<SpriteRenderer>(true);
             float alpha = srs.Length > 0 ? srs[0].color.a : -1f;
             Check("corpse.keepFaded", corpse != null && corpse.IsActive && !corpse.IsDepleted && alpha > 0.35f && alpha < 0.8f,

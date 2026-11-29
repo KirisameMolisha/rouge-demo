@@ -417,12 +417,21 @@ namespace Rouge.Save
             JObject document;
             try
             {
-                document = JObject.Parse(text);
+                // 必须沿用 DateParseHandling.None：否则 payload 中的 ISO 时间串会被转成
+                // DateTime，回写 checksum 时丢失第 7 位小数，导致第二次存档必然校验失败。
+                document = JsonConvert.DeserializeObject<JObject>(text, JsonSettings);
             }
             catch (Exception ex)
             {
                 error = SaveError.CorruptData;
                 message = "JSON 解析失败（" + path + "）：" + ex.Message;
+                return false;
+            }
+
+            if (document == null)
+            {
+                error = SaveError.CorruptData;
+                message = "JSON 文档为空（" + path + "）";
                 return false;
             }
 

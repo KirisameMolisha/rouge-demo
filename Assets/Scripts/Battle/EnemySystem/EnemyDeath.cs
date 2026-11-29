@@ -10,15 +10,45 @@ namespace Rouge.Battle.EnemySystem
     /// 若配置了尸体搜刮（<see cref="CorpseLootable"/>）且本次死亡有战利品，则保留半透明尸体等待玩家搜刮，
     /// 搜空或超时（corpseLifetime）后才淡出回池，兼容 EnemySpawner 的对象池复用。
     /// 不负责扣血/状态切换。
+    ///
+    /// Phase 2.2 Task B：死亡延迟支持三种取值方式（固定值 / 按死亡动画剪辑长度 / 两者取大），
+    /// 默认仍是固定 0.7s，保证既有预制体行为不变；新敌人在预制体里切换模式即可对齐剪辑长度
+    /// （Skeleton 剪辑约 1.35s，Necro / Bringer 按各自剪辑长度）。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EnemyDeath : MonoBehaviour
     {
+        /// <summary>死亡延迟的取值方式。</summary>
+        public enum DeathDelayMode
+        {
+            /// <summary>只使用固定 deathDelay（旧行为，默认）。</summary>
+            Fixed = 0,
+
+            /// <summary>只使用死亡动画剪辑长度；没有剪辑时回退到固定 deathDelay。</summary>
+            AnimationClip = 1,
+
+            /// <summary>固定值与剪辑长度取较大者（保证动画一定播完）。</summary>
+            MaxOfBoth = 2
+        }
+
+        [Header("死亡表现")]
+        [Tooltip("死亡延迟（秒）：从死亡到开始淡出 / 进入尸体状态的时间。Fixed 模式下直接使用该值。")]
         [SerializeField] private float deathDelay = 0.7f;
+
+        [Tooltip("死亡延迟取值方式：Fixed=固定值（向后兼容）；AnimationClip=按死亡剪辑长度；MaxOfBoth=两者取大。")]
+        [SerializeField] private DeathDelayMode deathDelayMode = DeathDelayMode.Fixed;
+
         [SerializeField] private float fadeDuration = 0.25f;
         [SerializeField] private bool fadeOut = true;
         [SerializeField] private SpriteRenderer[] renderers;
         [SerializeField] private EnemyView view;
+
+        [Header("死亡延迟的动画来源（可选，留空自动查找）")]
+        [Tooltip("敌人动画层；配置后直接读取 deathClip 长度。留空时自动 GetComponent。")]
+        [SerializeField] private EnemyAnimation enemyAnimation;
+
+        [Tooltip("动画器；没有 EnemyAnimation 时从控制器的剪辑里按名字找 death / die / dead 剪辑。留空时自动 GetComponent。")]
+        [SerializeField] private Animator animator;
 
         [Header("尸体搜刮（可选，留空自动查找）")]
         [SerializeField] private CorpseLootable corpseLootable;
@@ -34,9 +64,21 @@ namespace Rouge.Battle.EnemySystem
         private bool _corpseMode;
         private float _corpseDespawnAt;
 
+        /// <summary>预制体上配置的固定死亡延迟（秒）。</summary>
+        public float DeathDelay { get { return deathDelay; } }
+
+        /// <summary>当前实际生效的死亡延迟（秒）：按 <see cref="DeathDelayMode"/> 解析剪辑后得到。</summary>
+        public float EffectiveDeathDelay { get { return ResolveDeathDelay(); } }
+
+        /// <summary>死亡延迟取值方式。</summary>
+        public DeathDelayMode DelayMode { get { return deathDelayMode; } }
+
         private void Awake()
         {
             if (view == null) view = GetComponent<EnemyView>();
+            if (enemyAnimation == null) enemyAnimation = GetComponent<EnemyAnimation>();
+            if (animator == null) animator = GetComponent<Animator>();
+
             if (renderers == null || renderers.Length == 0)
             {
                 renderers = GetComponentsInChildren<SpriteRenderer>(true);
@@ -109,6 +151,18 @@ namespace Rouge.Battle.EnemySystem
             _spawner = spawner;
         }
 
+        /// <summary>运行时覆盖固定死亡延迟（秒）；不影响 AnimationClip / MaxOfBoth 模式下取剪辑长度的行为。</summary>
+        public void SetDeathDelay(float seconds)
+        {
+            deathDelay = Mathf.Max(0f, seconds);
+        }
+
+        /// <summary>运行时切换死亡延迟取值方式（例如检验点 / 撤离刷怪统一按剪辑长度）。</summary>
+        public void SetDeathDelayMode(DeathDelayMode mode)
+        {
+            deathDelayMode = mode;
+        }
+
         public void ResetForSpawn()
         {
             StopAllRoutines();
@@ -133,9 +187,10 @@ namespace Rouge.Battle.EnemySystem
 
         private IEnumerator DeathRoutine()
         {
-            if (deathDelay > 0f)
+            float delay = ResolveDeathDelay();
+            if (delay > 0f)
             {
-                yield return new WaitForSeconds(deathDelay);
+                yield return new WaitForSeconds(delay);
             }
 
             if (TryEnterCorpseMode())
@@ -149,6 +204,77 @@ namespace Rouge.Battle.EnemySystem
 
             _routine = null;
             ReleaseToSpawner();
+        }
+
+        /// <summary>按 <see cref="DeathDelayMode"/> 解析死亡延迟，任何异常配置都回退到固定值。</summary>
+        private float ResolveDeathDelay()
+        {
+            float fixedDelay = Mathf.Max(0f, deathDelay);
+
+            switch (deathDelayMode)
+            {
+                case DeathDelayMode.AnimationClip:
+                {
+                    float clipLength = ResolveDeathClipLength();
+                    return clipLength > 0f ? clipLength : fixedDelay;
+                }
+
+                case DeathDelayMode.MaxOfBoth:
+                    return Mathf.Max(fixedDelay, ResolveDeathClipLength());
+
+                default:
+                    return fixedDelay;
+            }
+        }
+
+        /// <summary>
+        /// 解析死亡动画剪辑长度：优先 EnemyAnimation.deathClip；
+        /// 否则从 Animator 控制器的剪辑里找名字含 death / die / dead 的最长者；都没有返回 0。
+        /// </summary>
+        private float ResolveDeathClipLength()
+        {
+            if (enemyAnimation != null)
+            {
+                float length = enemyAnimation.DeathClipLength;
+                if (length > 0f)
+                {
+                    return length;
+                }
+            }
+
+            if (animator == null || animator.runtimeAnimatorController == null)
+            {
+                return 0f;
+            }
+
+            AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
+            float best = 0f;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                AnimationClip clip = clips[i];
+                if (clip == null || !IsDeathClipName(clip.name))
+                {
+                    continue;
+                }
+
+                if (clip.length > best)
+                {
+                    best = clip.length;
+                }
+            }
+
+            return best;
+        }
+
+        private static bool IsDeathClipName(string clipName)
+        {
+            if (string.IsNullOrEmpty(clipName))
+            {
+                return false;
+            }
+
+            string lower = clipName.ToLowerInvariant();
+            return lower.Contains("death") || lower.Contains("die") || lower.Contains("dead");
         }
 
         /// <summary>无战利品或未启用时返回 false，走原有“淡出回池”流程。</summary>

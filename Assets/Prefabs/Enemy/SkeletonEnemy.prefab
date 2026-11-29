@@ -312,10 +312,19 @@ MonoBehaviour:
     investigateArriveRadius: 0.45
     investigateLookDuration: 1.2
     investigateSpeedMultiplier: 1.15
+    leashDistance: 14
+    pathRefreshInterval: 0.25
+    waypointArriveRadius: 0.25
+    chaseLoseSightDelay: 2.5
+    returnHomeSpeedMultiplier: 1
+    returnHomeTimeout: 20
+    killCorruptionDelta: 0
   motor: {fileID: 0}
   view: {fileID: 0}
   health: {fileID: 0}
   hitResolver: {fileID: 0}
+  pathfinderSource: {fileID: 0}
+  pathRepathDistance: 3
 --- !u!114 &3495364238924086118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -328,11 +337,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7cb2f678721b494da608ab924cb81e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  deathDelay: 0.7
+  deathDelay: 1.35
+  deathDelayMode: 0
   fadeDuration: 0.25
   fadeOut: 1
   renderers: []
   view: {fileID: 0}
+  enemyAnimation: {fileID: 0}
+  animator: {fileID: 0}
   corpseLootable: {fileID: 0}
   keepCorpseForLoot: 1
   corpseAlpha: 0.55
@@ -408,7 +420,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7277233575755884030}
   - component: {fileID: 8737643378987519537}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: CorpseInteractTrigger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
