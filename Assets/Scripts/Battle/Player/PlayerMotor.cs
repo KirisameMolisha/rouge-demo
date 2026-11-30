@@ -45,6 +45,16 @@ namespace Rouge.Battle.Player
         /// </summary>
         private float _weightSpeedMultiplier = 1f;
 
+        /// <summary>
+        /// Build（占格道具）提供的移动速度倍率（1 = 无变化）。
+        /// 由 PlayerStatAggregator 通过 <see cref="SetBuildSpeedMultiplier"/> 注入；与负重倍率**相乘**、互不挤占，
+        /// 保证 Build 的加速不会覆盖 70% 负重线的 0.85 降速。
+        /// </summary>
+        [SerializeField] private float _buildSpeedMultiplier = 1f;
+
+        private const float MinBuildSpeedMultiplier = 0.5f;
+        private const float MaxBuildSpeedMultiplier = 2f;
+
         public bool IsDodging { get { return _isDodging; } }
         public bool IsSkillDashing { get { return _isSkillDashing; } }
         public bool IsHurtLocked { get { return Time.time < _hurtUntil; } }
@@ -54,9 +64,20 @@ namespace Rouge.Battle.Player
         public Vector2 MoveInput { get { return _moveInput; } }
         public float MoveSpeed { get { return moveSpeed; } }
         public float WeightSpeedMultiplier { get { return _weightSpeedMultiplier; } }
+        public float BuildSpeedMultiplier
+        {
+            get { return Mathf.Clamp(_buildSpeedMultiplier, MinBuildSpeedMultiplier, MaxBuildSpeedMultiplier); }
+        }
+
         public float CurrentMoveSpeed
         {
-            get { return moveSpeed * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f) * _weightSpeedMultiplier; }
+            get
+            {
+                return moveSpeed
+                    * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f)
+                    * _weightSpeedMultiplier
+                    * Mathf.Clamp(_buildSpeedMultiplier, MinBuildSpeedMultiplier, MaxBuildSpeedMultiplier);
+            }
         }
 
         private void Awake()
@@ -122,6 +143,21 @@ namespace Rouge.Battle.Player
             }
 
             _weightSpeedMultiplier = Mathf.Clamp(multiplier, 0.1f, 2f);
+        }
+
+        /// <summary>
+        /// 注入 Build（占格道具）提供的移动速度倍率（1 = 无变化），由 PlayerStatAggregator 反射调用。
+        /// 与负重倍率相乘、互不覆盖；夹到 0.5~2 并对 NaN / 无穷兜底，避免坏数据导致原地不动或异常加速。
+        /// 只影响普通移动（含奔跑），不影响闪避位移与技能冲刺。
+        /// </summary>
+        public void SetBuildSpeedMultiplier(float multiplier)
+        {
+            if (float.IsNaN(multiplier) || float.IsInfinity(multiplier))
+            {
+                multiplier = 1f;
+            }
+
+            _buildSpeedMultiplier = Mathf.Clamp(multiplier, MinBuildSpeedMultiplier, MaxBuildSpeedMultiplier);
         }
 
         public void SetControlEnabled(bool enabled)

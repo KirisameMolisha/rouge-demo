@@ -22,9 +22,15 @@ namespace Rouge.Battle.UI
         [Tooltip("左上角常驻 HUD（生命条 / [R] 补给槽 / 提示），留空自动查找。")]
         [SerializeField] private PlayerHudUI playerHud;
 
+        [Tooltip("赐福三选一协调器；留空自动查找，并在弹窗打开期间轮询 1 / 2 / 3 / 0。")]
+        [SerializeField] private BattleBlessingCoordinator blessingCoordinator;
+
         [Header("行为")]
         [Tooltip("模态面板打开时临时禁用 JoannaPlayer，关闭后恢复。")]
         [SerializeField] private bool suspendPlayerWhenModalOpen = true;
+
+        [Tooltip("赐福三选一打开时轮询 1 / 2 / 3 / 0 快捷键（不依赖 JoannaPlayer 是否启用）。")]
+        [SerializeField] private bool pollBlessingHotkeys = true;
 
         [Tooltip("启动时自动把背包数据源与玩家上下文注入协调器。")]
         [SerializeField] private bool bindOnStart = true;
@@ -34,11 +40,15 @@ namespace Rouge.Battle.UI
 
         private bool subscribed;
         private bool playerSuspended;
+        private bool modalSuspended;
+        private bool interactionSuspended;
 
         public JoannaPlayer Player { get { return player; } }
         public BattleLootUICoordinator Coordinator { get { return coordinator; } }
         public PlayerHudUI PlayerHud { get { return playerHud; } }
+        public BattleBlessingCoordinator BlessingCoordinator { get { return blessingCoordinator; } }
         public bool IsPlayerSuspended { get { return playerSuspended; } }
+        public bool IsInteractionSuspended { get { return interactionSuspended; } }
 
         private void Awake()
         {
@@ -81,6 +91,17 @@ namespace Rouge.Battle.UI
         /// </summary>
         private void Update()
         {
+            // 赐福三选一打开时，JoannaPlayer 可能已被禁用，热键轮询必须留在桥接上。
+            if (blessingCoordinator != null && blessingCoordinator.IsModalOpen)
+            {
+                if (pollBlessingHotkeys)
+                {
+                    HandleBlessingHotkey();
+                }
+
+                return;
+            }
+
             if (!playerSuspended || coordinator == null)
             {
                 return;
@@ -121,6 +142,74 @@ namespace Rouge.Battle.UI
             return pressed;
         }
 
+        /// <summary>
+        /// 读取赐福热键：1 / 2 / 3 选卡，0 全部拒绝。双后端写法与背包 B 键一致；
+        /// 无按键时返回 -1。轮询发生在桥接自身的 Update，因此不依赖 JoannaPlayer.enabled。
+        /// </summary>
+        private static int ReadBlessingHotkey()
+        {
+#if ENABLE_INPUT_SYSTEM
+            UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
+                {
+                    return 1;
+                }
+
+                if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
+                {
+                    return 2;
+                }
+
+                if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+                {
+                    return 3;
+                }
+
+                if (keyboard.digit0Key.wasPressedThisFrame || keyboard.numpad0Key.wasPressedThisFrame)
+                {
+                    return 0;
+                }
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+            {
+                return 1;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+            {
+                return 2;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
+            {
+                return 3;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0))
+            {
+                return 0;
+            }
+#endif
+            return -1;
+        }
+
+        private void HandleBlessingHotkey()
+        {
+            int hotkey = ReadBlessingHotkey();
+            if (hotkey == 0)
+            {
+                blessingCoordinator.RejectAll();
+            }
+            else if (hotkey > 0)
+            {
+                blessingCoordinator.SelectOption(hotkey - 1);
+            }
+        }
+
         /// <summary>手动绑定（测试或场景加载较晚时调用）。</summary>
         public void BindAll()
         {
@@ -157,17 +246,39 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>测试/外部控制：暂停或恢复玩家控制器。</summary>
+        /// <summary>测试 / 外部控制：暂停或恢复玩家控制器（模态面板通道）。</summary>
         public void SetPlayerSuspended(bool suspended)
         {
             ResolveReferences();
-            if (player == null)
-            {
-                return;
-            }
+            modalSuspended = suspended;
+            ApplySuspension();
+        }
 
-            playerSuspended = suspended;
-            player.enabled = !suspended;
+        /// <summary>
+        /// 赐福三选一专用暂停通道：与模态面板通道分开记账，
+        /// 关闭赐福时不会把仍打开的背包 / 搜刮面板也一并恢复。
+        /// </summary>
+        public void SetInteractionSuspended(bool suspended)
+        {
+            ResolveReferences();
+            interactionSuspended = suspended;
+            ApplySuspension();
+        }
+
+        /// <summary>绑定赐福协调器（协调器在 Awake / Configure 时反向注入）。</summary>
+        public void BindBlessingCoordinator(BattleBlessingCoordinator blessing)
+        {
+            blessingCoordinator = blessing;
+        }
+
+        private void ApplySuspension()
+        {
+            bool shouldSuspend = modalSuspended || interactionSuspended;
+            playerSuspended = shouldSuspend;
+            if (player != null)
+            {
+                player.enabled = !shouldSuspend;
+            }
         }
 
         public void OnBattleUIModalOpened(Object panel)
@@ -266,6 +377,16 @@ namespace Rouge.Battle.UI
             {
                 playerHud = FindObjectOfType<PlayerHudUI>(true);
             }
+
+            if (blessingCoordinator == null)
+            {
+                blessingCoordinator = GetComponent<BattleBlessingCoordinator>();
+            }
+
+            if (blessingCoordinator == null)
+            {
+                blessingCoordinator = FindObjectOfType<BattleBlessingCoordinator>(true);
+            }
         }
 
         private void SubscribePlayer()
@@ -297,11 +418,13 @@ namespace Rouge.Battle.UI
 
         private void RestorePlayer()
         {
-            if (!playerSuspended)
+            if (!playerSuspended && !modalSuspended && !interactionSuspended)
             {
                 return;
             }
 
+            modalSuspended = false;
+            interactionSuspended = false;
             playerSuspended = false;
             if (player != null)
             {

@@ -23,3 +23,7 @@ MonoBehaviour:
   description: "\u95EA\u4EAE\u7684\u91D1\u5E01\uFF0C\u64A4\u79BB\u540E\u53EF\u7528\u4E8E\u7ED3\u7B97\u3002"
   effectType: 0
   effectValue: 0
+  buildFamily: 
+  buildLevel: 1
+  buildMaxLevel: 3
+  buildModifiers: []

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Rouge.Core.Data
@@ -55,6 +56,22 @@ namespace Rouge.Core.Data
         [Tooltip("效果数值：effectType = HealHp 时为回复血量，其它类型按枚举语义解释。")]
         public int effectValue;
 
+        [Header("Build（占格道具）")]
+        [Tooltip("Build 家族 id（如 build_holy_charm）。同一家族的 L1 / L2 / L3 共享该值，融合按「家族 + 等级」查表；非 Build 留空。")]
+        [SerializeField] private string buildFamily = string.Empty;
+
+        [Tooltip("当前等级（1 起）。融合升一级 = 换成同家族高一级的 ItemDefinitionSO。")]
+        [SerializeField, Min(1)] private int buildLevel = 1;
+
+        [Tooltip("家族等级上限；蓝图 3.5 建议 3 级（L1 / L2 / L3），满级后不再参与融合。")]
+        [SerializeField, Min(1)] private int buildMaxLevel = 3;
+
+        [Tooltip("拾取后生效的属性加成（可多条；同 kind 会先求和再套聚合口径 final = base * (1 + Σpercent) + Σflat）。" +
+                 "同家族各级独立配置，效果数值只写在这里，代码里不写死。")]
+        [SerializeField] private BuildStatModifier[] buildModifiers = new BuildStatModifier[0];
+
+        private static readonly BuildStatModifier[] EmptyBuildModifiers = new BuildStatModifier[0];
+
         /// <summary>稳定 ID（原样返回，空值由存档导入 / 导出方负责报错）。</summary>
         public string Id { get { return id; } }
 
@@ -85,6 +102,35 @@ namespace Rouge.Core.Data
             get { return category == ItemCategory.Consumable && SlotSize == 1; }
         }
 
+        /// <summary>是否道具类 Build（占 1 格、不堆叠，进主背包后实时提供属性加成）。</summary>
+        public bool IsBuild { get { return category == ItemCategory.BuildProp; } }
+
+        /// <summary>Build 家族 id（未配置返回空串）。同家族各级共享，融合按「家族 + 等级」查表。</summary>
+        public string BuildFamily { get { return buildFamily != null ? buildFamily : string.Empty; } }
+
+        /// <summary>当前等级（1 起；运行期收敛到 1~BuildMaxLevel）。</summary>
+        public int BuildLevel { get { return Mathf.Clamp(buildLevel, 1, BuildMaxLevel); } }
+
+        /// <summary>家族等级上限（不小于 1）。</summary>
+        public int BuildMaxLevel { get { return Mathf.Max(1, buildMaxLevel); } }
+
+        /// <summary>Build 的属性加成（只读；未配置时返回空数组而不是 null，聚合方无需判空）。</summary>
+        public IReadOnlyList<BuildStatModifier> BuildModifiers
+        {
+            get
+            {
+                return buildModifiers != null && buildModifiers.Length > 0
+                    ? buildModifiers
+                    : EmptyBuildModifiers;
+            }
+        }
+
+        /// <summary>是否还能向上融合（是 Build 且未达家族等级上限）。</summary>
+        public bool CanFuseUp { get { return IsBuild && BuildLevel < BuildMaxLevel; } }
+
+        /// <summary>是否已配置家族 id（融合查表的前置条件：旧资产可能只有 category、没有 family）。</summary>
+        public bool HasBuildFamily { get { return !string.IsNullOrEmpty(BuildFamily); } }
+
         private void OnValidate()
         {
             slotSize = Mathf.Clamp(slotSize, 1, 3);
@@ -96,6 +142,18 @@ namespace Rouge.Core.Data
             if (id == null) id = string.Empty;
             if (displayName == null) displayName = string.Empty;
             if (description == null) description = string.Empty;
+
+            // Build 段：等级收敛到 1~上限；上限不小于 1。
+            if (buildFamily == null) buildFamily = string.Empty;
+            buildMaxLevel = Mathf.Max(1, buildMaxLevel);
+            buildLevel = Mathf.Clamp(buildLevel, 1, buildMaxLevel);
+
+            if (category == ItemCategory.BuildProp)
+            {
+                // 蓝图 3.5：Build 一律占 1 格、不可堆叠，融合后仍占 1 格。
+                slotSize = 1;
+                maxStack = 1;
+            }
         }
     }
 }

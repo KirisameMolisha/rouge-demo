@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eeae1e22660bdc14cb73f1c7e4e0fca5, type: 3}
+  m_Name: Blessing_bless_stoneheart
+  m_EditorClassIdentifier: 
+  id: bless_stoneheart
+  displayName: "\u77F3\u5FC3"
+  icon: {fileID: 0}
+  description: "\u751F\u547D\u4E0A\u9650 +20\u3002"
+  rarity: 0
+  isEvilPantheon: 0
+  corruptionGain: 0
+  modifiers:
+  - kind: 0
+    flat: 20
+    percent: 0

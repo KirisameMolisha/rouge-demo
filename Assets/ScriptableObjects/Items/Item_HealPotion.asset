@@ -24,3 +24,7 @@ MonoBehaviour:
     R \u53EF\u5728\u968F\u8EAB\u8865\u7ED9\u69FD\u5FEB\u6377\u4F7F\u7528\u3002"
   effectType: 1
   effectValue: 30
+  buildFamily: 
+  buildLevel: 1
+  buildMaxLevel: 3
+  buildModifiers: []

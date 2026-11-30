@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84f6823f1dfe75444a58d17b6e7e24c4, type: 3}
+  m_Name: BlessingPool
+  m_EditorClassIdentifier: 
+  entries:
+  - {fileID: 11400000, guid: ef62244ecb19a764bb868fcae27931c9, type: 2}
+  - {fileID: 11400000, guid: 8b7ddd1c10133994892588e41b23dd6c, type: 2}
+  - {fileID: 11400000, guid: 1a4d605e8ad82934eb2f1b4ce2c09c98, type: 2}
+  - {fileID: 11400000, guid: 858103a35e231dd478ab2ac7e02524eb, type: 2}
+  - {fileID: 11400000, guid: c62a1d765ac80004ea6dd602f5135c2e, type: 2}
+  - {fileID: 11400000, guid: 33657557007a7ee419fa17b9fe402083, type: 2}
+  - {fileID: 11400000, guid: f91d7557c59a99249910dfbcb16fffc9, type: 2}
+  - {fileID: 11400000, guid: 110d596c9094f9140a4645e802e73fb1, type: 2}
+  offerCount: 3
+  maxOffersPerRun: 3
+  sanityBands:
+  - displayName: "\u9AD8\u7406\u667A"
+    minSanity: 70
+    rarityWeights:
+    - rarity: 0
+      weight: 60
+    - rarity: 1
+      weight: 30
+    - rarity: 2
+      weight: 10
+  - displayName: "\u4E2D\u7406\u667A"
+    minSanity: 35
+    rarityWeights:
+    - rarity: 0
+      weight: 45
+    - rarity: 1
+      weight: 35
+    - rarity: 2
+      weight: 20
+  - displayName: "\u4F4E\u7406\u667A"
+    minSanity: 0
+    rarityWeights:
+    - rarity: 0
+      weight: 30
+    - rarity: 1
+      weight: 35
+    - rarity: 2
+      weight: 35

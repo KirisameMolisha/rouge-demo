@@ -153,7 +153,40 @@ namespace Rouge.Battle.Loot
         [Tooltip("交互 / 被攻击用的碰撞体；隐藏或破坏后会被禁用（实体阻挡碰撞请另挂）。")]
         private Collider2D interactionCollider;
 
+        [Header("测试定制（仅 battle_test 使用，正式场景保持默认关）")]
+        [SerializeField]
+        [Tooltip("启用后不再按 config 随机掉落，而是直接把 fixedLoot 中的非空堆作为内容物。")]
+        private bool useFixedLoot;
+
+        [SerializeField]
+        [Tooltip("固定内容物；useFixedLoot 为 true 时生效，空堆会被忽略。")]
+        private LootStack[] fixedLoot = new LootStack[0];
+
+        [SerializeField]
+        [Tooltip("启用后读条时长改用 channelDurationOverride，不再读 config.ChannelDuration。")]
+        private bool overrideChannelDuration;
+
+        [SerializeField, Min(0f)]
+        [Tooltip("读条时长覆盖值（秒）。")]
+        private float channelDurationOverride = 0.3f;
+
         private readonly List<LootStack> _contents = new List<LootStack>();
+
+        /// <summary>场景内已启用的容器（理智显隐驱动等按需遍历；不参与交互寻址）。</summary>
+        private static readonly List<LootContainer> RegisteredContainers = new List<LootContainer>(32);
+
+        /// <summary>全场景容器只读视图（只含已启用对象）。</summary>
+        public static IReadOnlyList<LootContainer> All
+        {
+            get { return RegisteredContainers; }
+        }
+
+        /// <summary>关闭域重载选项时的静态清场，避免上一局残留引用。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticsOnDomainReload()
+        {
+            RegisteredContainers.Clear();
+        }
 
         private InteractionChannel _channel;
         private int _breakHp;
@@ -335,8 +368,37 @@ namespace Rouge.Battle.Loot
                     return 0f;
                 }
 
+                if (overrideChannelDuration)
+                {
+                    return Mathf.Max(0f, channelDurationOverride);
+                }
+
                 return config != null ? config.ChannelDuration : ContainerTypeDefaults.GetChannelDuration(Type);
             }
+        }
+
+        /// <summary>是否使用固定内容物（测试场景专用）。</summary>
+        public bool UseFixedLoot
+        {
+            get { return useFixedLoot; }
+        }
+
+        /// <summary>固定内容物（测试场景专用，返回序列化数组本体，勿在外部修改）。</summary>
+        public LootStack[] FixedLoot
+        {
+            get { return fixedLoot; }
+        }
+
+        /// <summary>是否覆盖读条时长（测试场景专用）。</summary>
+        public bool OverrideChannelDuration
+        {
+            get { return overrideChannelDuration; }
+        }
+
+        /// <summary>读条时长覆盖值（秒，测试场景专用）。</summary>
+        public float ChannelDurationOverride
+        {
+            get { return channelDurationOverride; }
         }
 
         /// <summary>读条进度 0~1。</summary>
@@ -408,12 +470,18 @@ namespace Rouge.Battle.Loot
         private void OnEnable()
         {
             LootInteractables.Register(this);
+            if (!RegisteredContainers.Contains(this))
+            {
+                RegisteredContainers.Add(this);
+            }
+
             ApplyVisualState();
         }
 
         private void OnDisable()
         {
             LootInteractables.Unregister(this);
+            RegisteredContainers.Remove(this);
 
             if (_channel != null)
             {
@@ -771,6 +839,32 @@ namespace Rouge.Battle.Loot
             ApplyVisualState();
         }
 
+        /// <summary>
+        /// 配置固定内容物（仅测试场景调用；不改变正式场景 / 配置资产的默认值）。
+        /// 传入 <paramref name="items"/> 会被复制一份，调用方后续修改不影响容器。
+        /// </summary>
+        public void ConfigureFixedLoot(bool enable, LootStack[] items)
+        {
+            useFixedLoot = enable;
+            fixedLoot = items != null ? (LootStack[])items.Clone() : new LootStack[0];
+            _lootGenerated = false;
+            bool hadContents = _contents.Count > 0;
+            _contents.Clear();
+            if (hadContents)
+            {
+                LootChanged?.Invoke(this);
+            }
+        }
+
+        /// <summary>
+        /// 配置读条时长覆盖（仅测试场景调用；不改变 config.ChannelDuration）。
+        /// </summary>
+        public void ConfigureChannelDurationOverride(bool enable, float duration)
+        {
+            overrideChannelDuration = enable;
+            channelDurationOverride = Mathf.Max(0f, duration);
+        }
+
         private void EnsureChannel()
         {
             if (_channel != null)
@@ -807,7 +901,20 @@ namespace Rouge.Battle.Loot
             }
 
             _lootGenerated = true;
-            if (config != null)
+            if (useFixedLoot)
+            {
+                if (fixedLoot != null)
+                {
+                    for (int i = 0; i < fixedLoot.Length; i++)
+                    {
+                        if (!fixedLoot[i].IsEmpty)
+                        {
+                            _contents.Add(fixedLoot[i]);
+                        }
+                    }
+                }
+            }
+            else if (config != null)
             {
                 config.RollLoot(_contents);
             }

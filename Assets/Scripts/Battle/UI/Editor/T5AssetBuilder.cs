@@ -34,10 +34,19 @@ namespace Rouge.EditorTools
             T5NineSlice.ApplyAll();
 
             InventoryConfigSO inventoryConfig = BuildInventoryConfig();
-            ItemDefinitionSO gold = BuildItem("Items/Item_GoldCoin.asset", "loot_gold_coin", "金币", IconCoin, ItemCategory.Loot, 1, 20, 100, 0.2f, "闪亮的金币，撤离后可用于结算。", ConsumableEffectType.None, 0);
-            ItemDefinitionSO potion = BuildItem("Items/Item_HealPotion.asset", "consumable_heal_potion", "治疗药水", IconPotion, ItemCategory.Consumable, 1, 3, 50, 0.8f, "使用后回复 30 点生命值。按 R 可在随身补给槽快捷使用。", ConsumableEffectType.HealHp, 30);
-            ItemDefinitionSO relic = BuildItem("Items/Item_HeavyRelic.asset", "loot_heavy_relic", "沉重遗物", IconStone, ItemCategory.Loot, 2, 1, 250, 4.5f, "沉重的古代遗物，占据 2 个连续背包格位。", ConsumableEffectType.None, 0);
-            ItemDefinitionSO charm = BuildItem("Items/Item_HolyCharm.asset", "build_holy_charm", "圣洁护符", IconMagic, ItemCategory.BuildProp, 1, 1, 300, 1.5f, "构筑道具，拾取后为 Build 提供素材。", ConsumableEffectType.None, 0);
+
+            // 运行时道具资产（Assets/ScriptableObjects/Items/）只读取、不重建：
+            // 2026-11-30 19:48 的域重载自动重建曾把 Item_HolyCharm 的 buildFamily/buildModifiers 覆盖为空，
+            // 导致同族同级 Build 无法融合。自动链路缺失这些资产时直接中止，交给人工/显式重置处理。
+            ItemDefinitionSO gold = LoadExistingItem("Items/Item_GoldCoin.asset");
+            ItemDefinitionSO potion = LoadExistingItem("Items/Item_HealPotion.asset");
+            ItemDefinitionSO relic = LoadExistingItem("Items/Item_HeavyRelic.asset");
+            ItemDefinitionSO charm = LoadExistingItem("Items/Item_HolyCharm.asset");
+            if (gold == null || potion == null || relic == null || charm == null)
+            {
+                T5Util.Status("assets:abort (Items/ 资产缺失；自动重建禁止写运行时道具资产)");
+                return;
+            }
 
             LootContainerConfigSO normal = BuildLootConfig("Loot/LootConfig_NormalChest.asset", ContainerType.Normal, 1.5f, 8.5f, true, 30, 0.4f, false, 99,
                 new LootDropEntry(gold, 10, 3, 6),
@@ -96,6 +105,24 @@ namespace Rouge.EditorTools
             return asset;
         }
 
+        /// <summary>
+        /// 读取 Assets/ScriptableObjects/Items/ 下已存在的运行时道具资产。
+        /// 自动重建链路禁止创建 / 覆盖这些资产（见 <see cref="BuildAll"/> 注释），缺失时返回 null。
+        /// </summary>
+        private static ItemDefinitionSO LoadExistingItem(string relativePath)
+        {
+            string path = SoRoot + "/" + relativePath;
+            ItemDefinitionSO asset = AssetDatabase.LoadAssetAtPath<ItemDefinitionSO>(path);
+            if (asset == null)
+            {
+                T5Util.Status("missing item asset (auto-rebuild never writes Items/): " + path);
+                return null;
+            }
+
+            return asset;
+        }
+
+        /// <summary>仅供显式重置流程使用的道具构建；自动重建链路禁止调用（会覆盖运行时道具数据，见 BuildAll 注释）。</summary>
         private static ItemDefinitionSO BuildItem(string relativePath, string id, string displayName, string iconPath, ItemCategory category, int slotSize, int maxStack, int value, float weight, string description, ConsumableEffectType effectType, int effectValue)
         {
             string path = SoRoot + "/" + relativePath;

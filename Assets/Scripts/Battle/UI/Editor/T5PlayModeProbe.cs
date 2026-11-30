@@ -148,6 +148,7 @@ namespace Rouge.EditorTools
             var potion = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HealPotion.asset");
             var relic = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HeavyRelic.asset");
             var charm = LoadAsset<ItemDefinitionSO>("Assets/ScriptableObjects/Items/Item_HolyCharm.asset");
+            var catalog = LoadAsset<BuildCatalogSO>("Assets/ScriptableObjects/Builds/BuildCatalog.asset");
             Check("item.gold", gold != null && gold.category == ItemCategory.Loot && gold.slotSize == 1 && gold.maxStack > 1 && gold.baseValue == 100,
                 gold == null ? "null" : string.Format("{0} cat={1} size={2} stack={3} value={4}", gold.id, gold.category, gold.slotSize, gold.maxStack, gold.baseValue));
             Check("item.potion", potion != null && potion.category == ItemCategory.Consumable && potion.slotSize == 1 && potion.maxStack == 3
@@ -568,8 +569,9 @@ namespace Rouge.EditorTools
                 + " free=" + _inv.FreeSlots + " capped=" + _inv.IsWeightCapped);
 
             // 放入后将超过上限（9.0 + 1.5 > 10）→ 拒绝，且不自动替换
-            int overCharm = _bag.TryCollect(charm, 1);
-            yield return new WaitForSecondsRealtime(0.05f);
+            // Wave A 起 charm 属 Build 家族，同名同级拾取会原地融合升阶、不会触发重量拒绝；
+            // 这里改用不可融合的重物 relic 触发超重拒绝（CanFit / GetMaxAddable 仍用 charm 校验数值口径）。
+            int overCharm = _bag.TryCollect(relic, 1);
             Check("cap.rejectWouldExceed", overCharm == 0 && _inv.UsedSlots == 4
                 && Mathf.Approximately(_inv.CurrentTotalWeight, 9f) && !_inv.CanFitWeight(charm, 1)
                 && _inv.GetMaxAddableCountByWeight(charm) == 0,
@@ -579,7 +581,7 @@ namespace Rouge.EditorTools
             // 恰好补到 100%（9.0 + 1.0 = 10.0）允许；之后再拾取一律拒绝
             int gold5 = _bag.TryCollect(gold, 5);
             yield return new WaitForSecondsRealtime(0.05f);
-            int atCapCharm = _bag.TryCollect(charm, 1);
+            int atCapCharm = _bag.TryCollect(relic, 1);
             int atCapGold = _bag.TryCollect(gold, 1);
             int atCapPotion = _bag.TryCollect(potion, 1);
             yield return new WaitForSecondsRealtime(0.05f);
@@ -646,7 +648,17 @@ namespace Rouge.EditorTools
 
             // 9. 搜刮面板：格位满 / 负重 100% 分别给出清晰提示（均不自动替换）+ 隐藏容器
             _inv.ClearAll();
+            // BuildCatalog 生效时同名同级 charm 会两两融合升阶、占不满 6 格；本段要测「格位满」提示，
+            // 故临时清空目录禁止融合，填满 6 格后立刻恢复。
+            if (_bag != null)
+            {
+                _bag.SetBuildCatalog(null);
+            }
             for (int i = 0; i < 6; i++) _bag.TryCollect(charm, 1);   // 6 格全占，总重 9.0（未到 100%）
+            if (_bag != null && catalog != null)
+            {
+                _bag.SetBuildCatalog(catalog);
+            }
             yield return null;
             SetPlayerAt(cH.transform.position + new Vector3(0f, -1.5f, 0f));
             yield return null;

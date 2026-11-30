@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94fdae1217e98bb47a0d3040df574383, type: 3}
+  m_Name: Affix_affix_desecrate
+  m_EditorClassIdentifier: 
+  id: affix_desecrate
+  displayName: "\u5815\u5723"
+  description: "\u4F24\u5BB3 +60%\uFF0C\u653B\u51FB\u89D2\u5EA6 -20\xB0\uFF1B\u6BCF\u6B21\u65BD\u653E
+    +6 \u8150\u5316\u3002"
+  requiredSkillTag: holy
+  damageMultiplierBonus: 0.6
+  cooldownMultiplier: 1
+  hitRangeBonus: 0
+  hitAngleBonus: -20
+  corruptionCost: 6

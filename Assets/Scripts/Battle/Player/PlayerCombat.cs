@@ -33,6 +33,12 @@ namespace Rouge.Battle.Player
         [Header("三连击")]
         [SerializeField] private AttackStepData[] combo = CreateDefaultCombo();
 
+        /// <summary>Build（占格道具）提供的攻击伤害倍率（1 = 无变化），由 PlayerStatAggregator 反射注入。</summary>
+        private float _damageMultiplier = 1f;
+
+        private const float MinDamageMultiplier = 0.1f;
+        private const float MaxDamageMultiplier = 5f;
+
         /// <summary>连段推进事件：参数为新的 0 基段索引（0/1/2），供 Animator 联动。</summary>
         public event Action<int> ComboStepChanged;
 
@@ -45,6 +51,10 @@ namespace Rouge.Battle.Player
         public bool IsAttacking { get { return _attacking; } }
         public int ComboIndex { get { return _comboIndex; } }
         public int ComboLength { get { return combo == null ? 0 : combo.Length; } }
+        public float DamageMultiplier
+        {
+            get { return Mathf.Clamp(_damageMultiplier, MinDamageMultiplier, MaxDamageMultiplier); }
+        }
         public bool CanQueue
         {
             get
@@ -107,6 +117,20 @@ namespace Rouge.Battle.Player
             {
                 hitResolver.SetTargetLayers(LayerMask.GetMask("Enemy"));
             }
+        }
+
+        /// <summary>
+        /// 注入 Build（占格道具）提供的攻击伤害倍率（1 = 无变化），由 PlayerStatAggregator 反射调用。
+        /// 夹到 0.1~5 并对 NaN / 无穷兜底；结算时 final = max(1, round(段伤害 × 倍率))。
+        /// </summary>
+        public void SetDamageMultiplier(float multiplier)
+        {
+            if (float.IsNaN(multiplier) || float.IsInfinity(multiplier))
+            {
+                multiplier = 1f;
+            }
+
+            _damageMultiplier = Mathf.Clamp(multiplier, MinDamageMultiplier, MaxDamageMultiplier);
         }
 
         public bool TryBeginAttack()
@@ -224,8 +248,11 @@ namespace Rouge.Battle.Player
                 direction = Vector2.right;
             }
 
+            // Build 伤害倍率在结算瞬间应用：final = max(1, round(段伤害 × 倍率))，保证至少造成 1 点。
+            int finalDamage = Mathf.Max(1, Mathf.RoundToInt(step.Damage * DamageMultiplier));
+
             DamageInfo damage = new DamageInfo(
-                step.Damage,
+                finalDamage,
                 gameObject,
                 transform.position,
                 direction,

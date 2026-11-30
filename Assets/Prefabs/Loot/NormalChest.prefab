@@ -167,3 +167,7 @@ MonoBehaviour:
   channelAnimatorBool: isLooting
   ripplePrefab: {fileID: 429506577609613252, guid: 0bcf8bae1fadfa54291a95eea0aba622, type: 3}
   interactionCollider: {fileID: 2631469380410683057}
+  useFixedLoot: 0
+  fixedLoot: []
+  overrideChannelDuration: 0
+  channelDurationOverride: 0.3

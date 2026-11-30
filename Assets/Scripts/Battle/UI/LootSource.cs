@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
+using Rouge.Battle.Player;
 using Rouge.Core.Data;
 using UnityEngine;
 
@@ -56,10 +57,16 @@ namespace Rouge.Battle.UI
         bool TryTake(int index, ILootCollector collector, out ItemDefinitionSO item, out int count);
     }
 
-    /// <summary>把 <see cref="IInventoryService"/> 适配成容器需要的 <see cref="ILootCollector"/>。</summary>
+    /// <summary>
+    /// 把 <see cref="IInventoryService"/> 适配成容器需要的 <see cref="ILootCollector"/>。
+    /// 若该服务背后是场景里的 <see cref="PlayerInventory"/>，拾取会委派给玩家背包自身的
+    /// <see cref="PlayerInventory.TryCollect"/>：双栏 UI 与容器 / 尸体 / 地面掉落因此共用
+    /// 「先融合、再格位、再负重」的同一套规则（GDD 3.4），避免 UI 侧直接 TryAddItem 漏掉 Build 升阶。
+    /// </summary>
     public sealed class InventoryLootCollector : ILootCollector
     {
         private readonly IInventoryService inventory;
+        private PlayerInventory fusionAwareCollector;
 
         public InventoryLootCollector(IInventoryService inventoryService)
         {
@@ -77,9 +84,29 @@ namespace Rouge.Battle.UI
                 return 0;
             }
 
+            PlayerInventory fusionAware = ResolveFusionAwareCollector();
+            if (fusionAware != null)
+            {
+                return fusionAware.TryCollect(item, count);
+            }
+
             int remaining;
             inventory.TryAddItem(item, count, out remaining);
             return Mathf.Max(0, count - remaining);
+        }
+
+        /// <summary>
+        /// 解析背包服务背后的 <see cref="PlayerInventory"/>；解析失败不缓存（绑定可能早于 Awake，
+        /// 下一次拾取时再解析一次即可）。成功结果会被缓存，避免每次拾取重复查找。
+        /// </summary>
+        private PlayerInventory ResolveFusionAwareCollector()
+        {
+            if (fusionAwareCollector == null)
+            {
+                fusionAwareCollector = PlayerInventory.FindFor(inventory);
+            }
+
+            return fusionAwareCollector;
         }
     }
 

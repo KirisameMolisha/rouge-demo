@@ -104,6 +104,10 @@ MonoBehaviour:
   forwardOffset: 0.4
   scaleWithRadius: 1
   radiusScale: 1
+  spriteReachUnits: 0.79
+  spriteAngleOffset: 25
+  thicknessScale: 1
+  anchorInnerEdgeToPivot: 1
   alphaCurve:
     serializedVersion: 2
     m_Curve:
@@ -458,6 +462,7 @@ MonoBehaviour:
   dodgeSpeed: 12
   dodgeDuration: 0.18
   dodgeCooldown: 0.45
+  _buildSpeedMultiplier: 1
 --- !u!114 &8848330007302959139
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -472,6 +477,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitResolver: {fileID: 3706846295544661895}
   slashEffect: {fileID: 8516983088511477372}
+  thrustEffect: {fileID: 0}
   aimController: {fileID: 5244200454085062132}
   combo:
   - Shape:
@@ -571,6 +577,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   config: {fileID: 11400000, guid: d318a0fb6e50ff8459ec1272d7783ec8, type: 2}
   health: {fileID: 728529346267136001}
+  buildCatalog: {fileID: 0}
 --- !u!114 &68767343894446386
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -600,6 +607,8 @@ MonoBehaviour:
   hitResolver: {fileID: 3706846295544661895}
   slashEffect: {fileID: 8516983088511477372}
   aimController: {fileID: 5244200454085062132}
+  motor: {fileID: 0}
+  visualFacing: {fileID: 0}
   skillQ: {fileID: 11400000, guid: ed200c25a67f9094f88049d4c522a59f, type: 2}
   skillE: {fileID: 11400000, guid: a0bb2ca3f5e040348af80b94879487f6, type: 2}
   baseDamage: 12

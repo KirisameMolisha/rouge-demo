@@ -23,3 +23,10 @@ MonoBehaviour:
   description: "\u6784\u7B51\u9053\u5177\uFF0C\u62FE\u53D6\u540E\u4E3A Build \u63D0\u4F9B\u7D20\u6750\u3002"
   effectType: 0
   effectValue: 0
+  buildFamily: build_holy_charm
+  buildLevel: 1
+  buildMaxLevel: 3
+  buildModifiers:
+  - kind: 0
+    flat: 10
+    percent: 0

@@ -244,7 +244,12 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>把左栏第 index 堆尽量拾取进背包。</summary>
+        /// <summary>
+        /// 把左栏第 index 堆尽量拾取进背包。
+        /// 判定顺序与 <see cref="Rouge.Battle.Player.PlayerInventory.TryCollect"/> 语义对齐：
+        /// 负重上限是硬闸；未达上限时先让收集器尝试同族同级融合，剩余件再按格位/负重放置。
+        /// 因此这里不再预先判定 FreeSlots，避免主背包满格时可融合的 Build 被提前拒收。
+        /// </summary>
         public bool TakeStack(int index)
         {
             if (source == null)
@@ -265,18 +270,16 @@ namespace Rouge.Battle.UI
                 return false;
             }
 
+            // 负重上限是硬闸：总重 ≥ maxWeight 时禁止任何拾取（纯融合也不例外），
+            // 与 PlayerInventory.TryCollect「剩余件不得绕过负重判定」保持一致。
             if (inventory.IsWeightCapped)
             {
                 ShowMessage("负重已达上限（100%），无法继续拾取且不自动替换，请先丢弃旧物品腾出负重空间。", true);
                 return false;
             }
 
-            if (inventory.FreeSlots <= 0)
-            {
-                ShowMessage("背包格位已满，无法自动替换，请先丢弃旧物品腾出格位。", true);
-                return false;
-            }
-
+            // 不再在调用收集器之前预判 FreeSlots：收集器内部（PlayerInventory.TryCollect）
+            // 先尝试同族同级融合、剩余件再按格位/负重放置；满格时纯融合仍可成功并把原格升阶。
             if (collector == null)
             {
                 collector = new InventoryLootCollector(inventory);
@@ -287,7 +290,9 @@ namespace Rouge.Battle.UI
             bool taken = source.TryTake(index, collector, out item, out count);
             if (!taken)
             {
-                ShowMessage("背包格位或负重不足（该物品可能需要多格连续空位，或放入后将超过负重上限），请先丢弃旧物品腾出格位与负重。", true);
+                ShowMessage(inventory.FreeSlots <= 0
+                    ? "背包格位已满，且该物品无法与背包内同族同级的 Build 融合；请先丢弃旧物品腾出格位。"
+                    : "背包格位或负重不足（该物品可能需要多格连续空位，或放入后将超过负重上限），请先丢弃旧物品腾出格位与负重。", true);
                 return false;
             }
 
@@ -317,12 +322,6 @@ namespace Rouge.Battle.UI
                 if (inventory.IsWeightCapped)
                 {
                     ShowMessage("负重已达上限（100%），无法继续拾取且不自动替换，请先丢弃旧物品腾出负重空间。", true);
-                    return;
-                }
-
-                if (inventory.FreeSlots <= 0)
-                {
-                    ShowMessage("背包格位已满，无法自动替换，请先丢弃旧物品腾出格位。", true);
                     return;
                 }
 

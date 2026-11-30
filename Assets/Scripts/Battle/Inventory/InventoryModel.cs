@@ -469,6 +469,64 @@ namespace Rouge.Battle.Inventory
             return true;
         }
 
+        /// <summary>
+        /// 用 next 原子替换 slotIndex 所在格位当前物品（Build 融合升阶专用）。
+        /// 要求：index 指向已占用格；next 非空且占格宽度与当前物品一致（Build 一律 1 格）；
+        /// 数量沿用原条目（Build 恒为 1）。成功后才重算重量并通知变化，失败时背包状态完全不变。
+        /// </summary>
+        /// <param name="slotIndex">目标格下标（多格物品传 footprint 内任一格都可以）。</param>
+        /// <param name="next">替换后的物品定义。</param>
+        /// <param name="error">失败原因（成功时为空串），便于日志与探针断言。</param>
+        public bool TryReplaceSlotItem(int slotIndex, ItemDefinitionSO next, out string error)
+        {
+            if (!IsValidSlotIndex(slotIndex))
+            {
+                error = "槽位下标越界：" + slotIndex;
+                return false;
+            }
+
+            int anchor = _ownerOfSlot[slotIndex];
+            if (anchor < 0)
+            {
+                error = "槽位为空，无法替换：" + slotIndex;
+                return false;
+            }
+
+            InventorySlotEntry entry = _mainSlots[anchor];
+            if (entry == null || entry.IsEmpty)
+            {
+                error = "槽位为空，无法替换：" + slotIndex;
+                return false;
+            }
+
+            if (next == null)
+            {
+                error = "替换目标物品为空。";
+                return false;
+            }
+
+            int size = entry.OccupiedSlotCount;
+            if (next.SlotSize != size)
+            {
+                error = "占格宽度不一致：当前 " + size + " 格，目标 " + next.SlotSize + " 格。";
+                return false;
+            }
+
+            // 同宽替换是原地换物：锚点与 footprint 都不变，这里只做一次自检（忽略自身占用）。
+            if (!CanPlaceAt(anchor, size, anchor))
+            {
+                error = "锚点 " + anchor + " 无法容纳 " + size + " 格替换物。";
+                return false;
+            }
+
+            int count = Mathf.Clamp(entry.Count, 1, next.MaxStack);
+            RemoveEntryAt(anchor);
+            PlaceEntryAt(anchor, new InventorySlotEntry(next, count));
+            NotifyChanged();
+            error = string.Empty;
+            return true;
+        }
+
         // ───────────────────────────── 丢弃 / 使用 ─────────────────────────────
 
         public bool TryDropFromSlot(int index, out ItemDefinitionSO droppedItem, out int droppedCount)

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac466e93d1fc04441bebdfc76e3bbf16, type: 3}
+  m_Name: CorruptionAffixPool
+  m_EditorClassIdentifier: 
+  affixes:
+  - {fileID: 11400000, guid: 07e7f4b8d44be4d45a877deea64509b8, type: 2}
+  - {fileID: 11400000, guid: 24fcc4f03d4015e45b530cc4b009d713, type: 2}
+  - {fileID: 11400000, guid: 4755d84d6c274cd408d12faaba0df40e, type: 2}
+  - {fileID: 11400000, guid: 3995cd11d49d9cc4fa8f62b63be2f1c2, type: 2}
+  - {fileID: 11400000, guid: c13e1c21afc4340448fe86d1331cc83d, type: 2}
+  - {fileID: 11400000, guid: 93b1dbc47e3be6049a52177c7c710b0c, type: 2}
+  - {fileID: 11400000, guid: eaf28007236fb77479f5d0bd198da598, type: 2}
+  - {fileID: 11400000, guid: 6e2b1b542c129a24398c89e7996d5a25, type: 2}

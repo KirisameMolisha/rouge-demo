@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
@@ -22,6 +23,12 @@ namespace Rouge.Battle.Player
         [Tooltip("背包配置；留空时运行时创建默认配置（仅内存实例，不落盘）。")]
         [SerializeField] private InventoryConfigSO config;
         [SerializeField] private Health health;
+
+        [Header("Build 融合")]
+        [Tooltip("占格 Build 家族目录；留空时回退到 BuildCatalogSO.Active（探针 / 测试注入用）。目录缺失时只做普通放置，不融合。")]
+        [SerializeField] private BuildCatalogSO buildCatalog;
+
+        private static readonly List<PlayerInventory> s_activeInventories = new List<PlayerInventory>();
 
         private InventoryModel _inventory;
         private bool _runtimeConfigCreated;
@@ -71,6 +78,78 @@ namespace Rouge.Battle.Player
         /// <summary>随身槽消耗品被成功使用（数量已扣除，效果已结算）。</summary>
         public event Action<ItemDefinitionSO> ConsumableUsed;
 
+        /// <summary>Build 融合成功（参数：背包内融合前的道具，融合后的高一级道具）；每次融合只触发一次。</summary>
+        public event Action<ItemDefinitionSO, ItemDefinitionSO> BuildFused;
+
+        /// <summary>当前生效的 Build 家族目录（序列化引用优先，其次 BuildCatalogSO.Active）。</summary>
+        public BuildCatalogSO BuildCatalog { get { return ResolveBuildCatalog(); } }
+
+        /// <summary>测试 / 探针注入 Build 家族目录（等价于在检视器里给 buildCatalog 拖引用）。</summary>
+        public void SetBuildCatalog(BuildCatalogSO catalog)
+        {
+            buildCatalog = catalog;
+        }
+
+        /// <summary>
+        /// 按 <see cref="IInventoryService"/> 反查场景里的玩家背包。
+        /// 双栏搜刮面板只持有 InventoryModel（纯 C# 数据），拿不到融合逻辑；<see cref="InventoryLootCollector"/>
+        /// 用本方法把底层服务还原成 <see cref="PlayerInventory"/>，从而让 UI 拾取与容器 / 尸体 / 地面掉落走同一套规则。
+        /// </summary>
+        public static PlayerInventory FindFor(IInventoryService service)
+        {
+            if (service == null)
+            {
+                return null;
+            }
+
+            for (int i = s_activeInventories.Count - 1; i >= 0; i--)
+            {
+                PlayerInventory candidate = s_activeInventories[i];
+                if (candidate == null)
+                {
+                    s_activeInventories.RemoveAt(i);
+                    continue;
+                }
+
+                if (ReferenceEquals(candidate.Inventory, service))
+                {
+                    return candidate;
+                }
+            }
+
+            // 兜底：EditMode 直调或绑定早于 Awake 时，注册表可能尚未覆盖到。
+            PlayerInventory[] found = FindObjectsOfType<PlayerInventory>(true);
+            for (int i = 0; i < found.Length; i++)
+            {
+                if (found[i] != null && ReferenceEquals(found[i].Inventory, service))
+                {
+                    return found[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static void RegisterActive(PlayerInventory target)
+        {
+            if (target == null || s_activeInventories.Contains(target))
+            {
+                return;
+            }
+
+            s_activeInventories.Add(target);
+        }
+
+        private static void UnregisterActive(PlayerInventory target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            s_activeInventories.Remove(target);
+        }
+
         private void Awake()
         {
             if (health == null)
@@ -79,10 +158,13 @@ namespace Rouge.Battle.Player
             }
 
             EnsureInventory();
+            RegisterActive(this);
         }
 
         private void OnDestroy()
         {
+            UnregisterActive(this);
+
             if (_inventory != null)
             {
                 _inventory.OnInventoryChanged -= HandleInventoryChanged;
@@ -110,7 +192,9 @@ namespace Rouge.Battle.Player
 
         /// <summary>
         /// 供容器 / 尸体 / 地面掉落调用：尽量收下 count 个，返回实际收下的数量。
-        /// 包满或总重量达负重上限 100% 时不自动替换（GDD 3.1）：收不下的部分由调用方保留在原处。
+        /// 融合判定先于格位 / 负重判定（GDD 3.4）：背包满但存在同族同级可升阶目标时仍能融合成功；
+        /// 已满级或没有可融合目标时走普通放置，包满 / 达负重上限 100% 即拒收（收不下的部分由调用方保留在原处）。
+        /// 一次 count&gt;1 的拾取逐个结算：先尽量融合，剩余件数再走普通放置（holy_charm×2 + 已有 L1 → L2 + L1）。
         /// </summary>
         public int TryCollect(ItemDefinitionSO item, int count)
         {
@@ -121,15 +205,83 @@ namespace Rouge.Battle.Player
 
             EnsureInventory();
 
-            int remaining;
-            _inventory.TryAddItem(item, count, out remaining);
-            int collected = Mathf.Clamp(count - remaining, 0, count);
-            if (collected > 0)
+            // 「同族同级」自动融合升阶：融合消耗拾取物、原地升级背包内那一件，不再占用新格位。
+            // 一次拾取多件时逐个结算（GDD 3.4）：先尽量融合，剩余件数再走普通放置，
+            // 收不下的部分不消耗（容器 / 尸体据此把剩余物留在原处）。
+            int fused = 0;
+            if (item.IsBuild)
+            {
+                while (fused < count && TryFuseBuild(item, out _))
+                {
+                    fused++;
+                }
+            }
+
+            int remainingPicked = count - fused;
+            int added = 0;
+            if (remainingPicked > 0)
+            {
+                int remaining;
+                _inventory.TryAddItem(item, remainingPicked, out remaining);
+                added = Mathf.Clamp(remainingPicked - remaining, 0, remainingPicked);
+            }
+
+            if (added > 0)
             {
                 ItemCollected?.Invoke(item);
             }
 
-            return collected;
+            return fused + added;
+        }
+
+        /// <summary>
+        /// 在背包里找「同家族 + 同等级 + 仍可升阶」的 Build，把该格原地换成目录里的下一级 SO。
+        /// 成功返回 true 并输出融合后的定义、触发一次 <see cref="BuildFused"/>；
+        /// 找不到目标 / 目录缺失 / 已满级 / 替换被拒时返回 false，背包不变（调用方继续走普通放置）。
+        /// </summary>
+        public bool TryFuseBuild(ItemDefinitionSO picked, out ItemDefinitionSO fused)
+        {
+            fused = null;
+
+            if (picked == null || !picked.IsBuild)
+            {
+                return false;
+            }
+
+            EnsureInventory();
+
+            BuildCatalogSO catalog = ResolveBuildCatalog();
+            if (catalog == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _inventory.Capacity; i++)
+            {
+                InventorySlotEntry entry = _inventory.GetSlot(i);
+                if (entry == null || entry.IsEmpty)
+                {
+                    continue;
+                }
+
+                ItemDefinitionSO target;
+                if (!catalog.TryResolveFusion(picked, entry.Item, out target))
+                {
+                    continue;
+                }
+
+                string error;
+                if (!_inventory.TryReplaceSlotItem(i, target, out error))
+                {
+                    continue;
+                }
+
+                fused = target;
+                BuildFused?.Invoke(entry.Item, target);
+                return true;
+            }
+
+            return false;
         }
 
         // ───────────────────────────── 随身补给槽（R 键） ─────────────────────────────
@@ -194,6 +346,12 @@ namespace Rouge.Battle.Player
 
         // ───────────────────────────── 内部 ─────────────────────────────
 
+        /// <summary>Build 目录解析：场景引用优先，其次静态注入（场景未接线时探针 / 测试仍可用）。</summary>
+        private BuildCatalogSO ResolveBuildCatalog()
+        {
+            return buildCatalog != null ? buildCatalog : BuildCatalogSO.Active;
+        }
+
         private void EnsureInventory()
         {
             if (_inventory != null)
@@ -218,6 +376,7 @@ namespace Rouge.Battle.Player
             _inventory = new InventoryModel(config);
             _inventory.OnInventoryChanged += HandleInventoryChanged;
             _inventory.OnOverweightChanged += HandleOverweightChanged;
+            RegisterActive(this);
         }
 
         private void HandleInventoryChanged()
