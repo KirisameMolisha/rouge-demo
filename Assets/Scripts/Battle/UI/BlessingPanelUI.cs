@@ -83,6 +83,7 @@ namespace Rouge.Battle.UI
         private void Awake()
         {
             BuildIfMissing();
+            EnsureInteractionWiring();
             if (hideOnAwake && !_shown)
             {
                 SetShown(false);
@@ -233,10 +234,108 @@ namespace Rouge.Battle.UI
             }
         }
 
+        /// <summary>
+        /// 幂等补齐鼠标点击链路：预制体上的卡片 Button 可能没有任何持久化 onClick
+        /// （BuildIfMissing 只在引用缺失时重建，故不会补监听），这里统一重绑，
+        /// 保证「面板能显示 = 卡片能点」。同时兜底 targetGraphic / raycastTarget /
+        /// CanvasGroup 以及承载画布的 GraphicRaycaster（Overlay 画布缺它永远收不到点击）。
+        /// </summary>
+        public void EnsureInteractionWiring()
+        {
+            if (canvasGroup == null)
+            {
+                canvasGroup = GetComponent<CanvasGroup>();
+            }
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.interactable = true;
+                canvasGroup.blocksRaycasts = true;
+            }
+
+            if (rejectButton != null)
+            {
+                Image rejectImage = rejectButton.targetGraphic as Image;
+                if (rejectImage == null)
+                {
+                    rejectImage = rejectButton.GetComponent<Image>();
+                }
+
+                if (rejectImage != null)
+                {
+                    rejectImage.raycastTarget = true;
+                    if (rejectButton.targetGraphic == null)
+                    {
+                        rejectButton.targetGraphic = rejectImage;
+                    }
+                }
+
+                rejectButton.interactable = true;
+                rejectButton.onClick.RemoveAllListeners();
+                rejectButton.onClick.AddListener(() => SelectRejectAll());
+            }
+
+            if (cards != null)
+            {
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    CardView card = cards[i];
+                    if (card == null || card.button == null)
+                    {
+                        continue;
+                    }
+
+                    Image background = card.background != null
+                        ? card.background
+                        : card.button.targetGraphic as Image;
+                    if (background == null)
+                    {
+                        background = card.button.GetComponent<Image>();
+                    }
+
+                    card.background = background;
+                    if (background != null)
+                    {
+                        background.raycastTarget = true;
+                        if (card.button.targetGraphic == null)
+                        {
+                            card.button.targetGraphic = background;
+                        }
+                    }
+
+                    card.button.interactable = true;
+                    card.button.onClick.RemoveAllListeners();
+                    int capturedIndex = i;
+                    card.button.onClick.AddListener(() => SelectOption(capturedIndex));
+                }
+            }
+
+            EnsureCanvasRaycaster();
+        }
+
+        /// <summary>兜底给面板所在 Canvas 补 GraphicRaycaster；已存在时不做任何事。</summary>
+        private void EnsureCanvasRaycaster()
+        {
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null)
+            {
+                canvas = GetComponentInParent<Canvas>();
+            }
+
+            if (canvas == null || canvas.GetComponent<GraphicRaycaster>() != null)
+            {
+                return;
+            }
+
+            canvas.gameObject.AddComponent<GraphicRaycaster>();
+            Debug.LogWarning("[赐福] 面板画布缺少 GraphicRaycaster，已自动补挂：" + canvas.name, canvas);
+        }
+
         /// <summary>展示一次三选一（会先构建缺失的 UI）。</summary>
         public void Present(BlessingOffer offer)
         {
             BuildIfMissing();
+            EnsureInteractionWiring();
             _currentOffer = offer;
 
             int count = offer.Options != null ? offer.Options.Length : 0;

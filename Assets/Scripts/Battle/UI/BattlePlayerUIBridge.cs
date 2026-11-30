@@ -271,13 +271,42 @@ namespace Rouge.Battle.UI
             blessingCoordinator = blessing;
         }
 
+        /// <summary>
+        /// 独立移动锁通道：即使外部把 JoannaPlayer 重新启用，也能保证模态面板期间位移为 0。
+        /// 与 <see cref="SetInteractionSuspended"/> 叠加使用，幂等。
+        /// </summary>
+        public void SetMovementLocked(bool locked)
+        {
+            ResolveReferences();
+            PlayerMotor motor = player != null ? player.Motor : null;
+            if (motor == null)
+            {
+                motor = FindObjectOfType<PlayerMotor>();
+            }
+
+            if (motor != null)
+            {
+                motor.SetMovementLocked(locked);
+            }
+        }
+
         private void ApplySuspension()
         {
             bool shouldSuspend = modalSuspended || interactionSuspended;
             playerSuspended = shouldSuspend;
+
+            // 痛点头砍头：模态期间目标速度直接按 0 处理（保留朝向与 Idle 动画）。
+            // 移动锁由 PlayerMotor 执行；player.enabled 只留给背包/搜刮/终局这类真正会
+            // 接管整屏的模态（T5 PlayMode 探针依赖那些模态下 enabled=false）。
+            // 赐福面板（interactionSuspended）保持角色启用，只锁速度，避免输入与动画一起停。
             if (player != null)
             {
-                player.enabled = !shouldSuspend;
+                if (player.Motor != null)
+                {
+                    player.Motor.SetMovementLocked(shouldSuspend);
+                }
+
+                player.enabled = !modalSuspended;
             }
         }
 
@@ -428,6 +457,11 @@ namespace Rouge.Battle.UI
             playerSuspended = false;
             if (player != null)
             {
+                if (player.Motor != null)
+                {
+                    player.Motor.SetMovementLocked(false);
+                }
+
                 player.enabled = true;
             }
         }

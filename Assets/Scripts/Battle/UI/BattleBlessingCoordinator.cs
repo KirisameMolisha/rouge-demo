@@ -252,7 +252,10 @@ namespace Rouge.Battle.UI
             _modalOpen = open;
             if (playerUIBridge != null)
             {
+                // 双保险：桥接内部按 modalSuspended/interactionSuspended 聚合，
+                // 协调器这里再显式同步一次移动锁，确保打开锁死、关闭必定解锁。
                 playerUIBridge.SetInteractionSuspended(open);
+                playerUIBridge.SetMovementLocked(open);
             }
 
             BattleUIModalTracker.Set(this, open);

@@ -34,6 +34,12 @@ namespace Rouge.Battle.Player
         private bool _controlEnabled = true;
         private bool _isRunning;
 
+        /// <summary>
+        /// 模态 UI（赐福三选一 / 背包 / 终局）期间的移动锁：不改 moveSpeed 序列化值，
+        /// 只把目标速度按 0 处理；JoannaPlayer 仍启用时也能保持 Idle 朝向。
+        /// </summary>
+        private bool _movementLocked;
+
         /// <summary>技能冲刺（Q/E 前冲）状态：由 PlayerSkillController 在施法窗口内开启，物理帧强制速度。</summary>
         private Vector2 _skillDashDirection;
         private float _skillDashSpeed;
@@ -58,9 +64,10 @@ namespace Rouge.Battle.Player
         public bool IsDodging { get { return _isDodging; } }
         public bool IsSkillDashing { get { return _isSkillDashing; } }
         public bool IsHurtLocked { get { return Time.time < _hurtUntil; } }
-        public bool CanDodge { get { return _controlEnabled && !_isDodging && Time.time >= _dodgeReadyTime; } }
-        public bool IsMoving { get { return _moveInput.sqrMagnitude > 0.0001f; } }
-        public bool IsRunning { get { return _isRunning && _controlEnabled && !IsHurtLocked; } }
+        public bool IsMovementLocked { get { return _movementLocked; } }
+        public bool CanDodge { get { return !_movementLocked && _controlEnabled && !_isDodging && Time.time >= _dodgeReadyTime; } }
+        public bool IsMoving { get { return !_movementLocked && _moveInput.sqrMagnitude > 0.0001f; } }
+        public bool IsRunning { get { return !_movementLocked && _isRunning && _controlEnabled && !IsHurtLocked; } }
         public Vector2 MoveInput { get { return _moveInput; } }
         public float MoveSpeed { get { return moveSpeed; } }
         public float WeightSpeedMultiplier { get { return _weightSpeedMultiplier; } }
@@ -73,6 +80,11 @@ namespace Rouge.Battle.Player
         {
             get
             {
+                if (_movementLocked)
+                {
+                    return 0f;
+                }
+
                 return moveSpeed
                     * (IsRunning ? Mathf.Max(1f, runSpeedMultiplier) : 1f)
                     * _weightSpeedMultiplier
@@ -121,7 +133,8 @@ namespace Rouge.Battle.Player
 
         public void SetMoveInput(Vector2 input)
         {
-            _moveInput = Vector2.ClampMagnitude(input, 1f);
+            // 锁定时持续吞掉输入，避免 UI 模态期间残留方向让角色在暂停恢复后突然窜动。
+            _moveInput = _movementLocked ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
         }
 
         /// <summary>Run 输入只影响移动速度倍率；不改变 Animator，动画由 JoannaPlayer 的 HFSM 决定。</summary>
@@ -171,6 +184,31 @@ namespace Rouge.Battle.Player
             }
         }
 
+        /// <summary>
+        /// 模态 UI（赐福三选一 / 背包 / 终局）打开时锁定移动：目标速度按 0 处理，
+        /// 不改 <see cref="moveSpeed"/> 的序列化值，也不禁用 JoannaPlayer（保留朝向与 Idle 动画）。
+        /// 解锁后立即恢复原有速度与输入处理；重复调用幂等。
+        /// </summary>
+        public void SetMovementLocked(bool locked)
+        {
+            if (_movementLocked == locked)
+            {
+                return;
+            }
+
+            _movementLocked = locked;
+            if (!locked)
+            {
+                return;
+            }
+
+            _isRunning = false;
+            _moveInput = Vector2.zero;
+            CancelDodge();
+            StopSkillDash();
+            Stop();
+        }
+
         public bool TryStartDodge(Vector2 direction)
         {
             if (!CanDodge)
@@ -214,7 +252,7 @@ namespace Rouge.Battle.Player
         /// </summary>
         public void StartSkillDash(Vector2 direction, float speed)
         {
-            if (speed <= 0f || direction.sqrMagnitude <= 0.0001f)
+            if (_movementLocked || speed <= 0f || direction.sqrMagnitude <= 0.0001f)
             {
                 StopSkillDash();
                 return;
@@ -256,6 +294,7 @@ namespace Rouge.Battle.Player
             _dodgeReadyTime = 0f;
             _controlEnabled = true;
             _isRunning = false;
+            _movementLocked = false;
             _isSkillDashing = false;
             _skillDashDirection = Vector2.zero;
             _skillDashSpeed = 0f;
@@ -267,6 +306,13 @@ namespace Rouge.Battle.Player
         {
             if (body == null)
             {
+                return;
+            }
+
+            // 模态 UI 锁定期间任何位移来源（含闪避/技能冲刺）都必须归零。
+            if (_movementLocked)
+            {
+                body.velocity = Vector2.zero;
                 return;
             }
 

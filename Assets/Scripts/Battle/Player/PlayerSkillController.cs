@@ -702,14 +702,24 @@ namespace Rouge.Battle.Player
 
             Vector2 direction = definition.DashUsesAimDirection ? ResolveAimDirection() : ResolveFacingDirection();
 
-            // 速度与距离双约束：dashSpeed 作为上限，dashDistance 按窗口时长折算平均速度后取较小值。
-            // 这样设计师只填距离（速度留 0）时也能得到正确位移，同时避免高速冲刺穿过薄墙。
+            // 速度优先：dashSpeed > 0 时整个冲刺窗口都按该速度推进，位移 = 速度 × 窗口时长，
+            // 设计师在检视器里改 dashSpeed 会立即生效；dashDistance 只在速度留 0 时按窗口折算兜底。
             float window = Mathf.Max(0.01f, definition.DashEndTime - definition.DashStartTime);
-            float speed = Mathf.Max(0.05f, definition.DashSpeed);
-            if (definition.DashDistance > 0.01f)
+            float speed;
+            if (definition.DashSpeed > 0.05f)
             {
-                speed = Mathf.Min(speed, definition.DashDistance / window);
+                speed = definition.DashSpeed;
             }
+            else if (definition.DashDistance > 0.01f)
+            {
+                speed = definition.DashDistance / window;
+            }
+            else
+            {
+                speed = 0.05f;
+            }
+
+            speed = Mathf.Max(0.05f, speed);
 
             motor.StartSkillDash(direction, speed);
         }

@@ -8,8 +8,9 @@ namespace Rouge.Battle.Encounter
 {
     /// <summary>
     /// ▸ 模块：PollutionZone（污染带）
-    ///   是什么：踩在 2D 触发区域里，按固定间隔持续叠加腐化、扣理智（默认每 1.5s：腐化 +2、理智 -3）。
-    ///           离开区域立即停止累积，已累积的数值不回滚。
+    ///   是什么：2D 触发区域 + 区域标记。默认不再按秒叠加腐化 / 理智（两个 per-tick 均为 0 时
+    ///           整个计时与结算逻辑直接跳过），只保留进入 / 离开事件、可视化与 30/60/85 阈值侵蚀。
+    ///           旧版「每 1.5s 腐化 +2、理智 -3」仅为历史默认值，用户从未要求该规则。
     ///
     ///   与 <see cref="RunAxesController"/> 的关系：只调用 AddCorruption / AddSanity，
     ///   终局判定（腐化满 = 篡夺、理智 0 = 疯狂）全部交给 RunOutcomeArbitrator，本组件不写结算逻辑。
@@ -37,11 +38,11 @@ namespace Rouge.Battle.Encounter
         [Tooltip("结算间隔（秒）。")]
         [SerializeField] private float tickInterval = 1.5f;
 
-        [Tooltip("每个间隔叠加的腐化值（0 = 这条污染带不涨腐化）。")]
-        [SerializeField] private int corruptionPerTick = 2;
+        [Tooltip("每个间隔叠加的腐化值（0 = 这条污染带不涨腐化；默认 0 = 关闭按秒累积）。")]
+        [SerializeField] private int corruptionPerTick = 0;
 
-        [Tooltip("每个间隔的理智变化（一般填负数，如 -3）。")]
-        [SerializeField] private int sanityPerTick = -3;
+        [Tooltip("每个间隔的理智变化（0 = 不扣理智；默认 0 = 关闭按秒累积）。")]
+        [SerializeField] private int sanityPerTick = 0;
 
         [Tooltip("进入瞬间立刻结算一次（勾选 = 踩上去就有伤害感）。")]
         [SerializeField] private bool applyOnEnter = true;
@@ -86,6 +87,12 @@ namespace Rouge.Battle.Encounter
 
         /// <summary>单个间隔的理智增量。</summary>
         public int SanityPerTick { get { return sanityPerTick; } }
+
+        /// <summary>
+        /// 是否配置了「按间隔增减双轴」。两个值都为 0 时 Update / 进区结算完全跳过，
+        /// 避免空转计时、误弹提示或无意中写出「污染区每秒扣血」的旧规则。
+        /// </summary>
+        public bool HasPassiveAxisChange { get { return corruptionPerTick != 0 || sanityPerTick != 0; } }
 
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
@@ -145,6 +152,13 @@ namespace Rouge.Battle.Encounter
 
             if (!_playerInside)
             {
+                return;
+            }
+
+            // 未配置 per-tick 增减时直接跳过：不累加计时、不弹提示、不调 AddCorruption/AddSanity。
+            if (!HasPassiveAxisChange)
+            {
+                _tickTimer = 0f;
                 return;
             }
 
@@ -217,6 +231,11 @@ namespace Rouge.Battle.Encounter
 
         private void ApplyTick(RunAxesController axes)
         {
+            if (!HasPassiveAxisChange)
+            {
+                return;
+            }
+
             _tickCount++;
 
             if (corruptionPerTick != 0)
@@ -247,12 +266,19 @@ namespace Rouge.Battle.Encounter
 
                 if (logEnter)
                 {
-                    Debug.Log("[PollutionZone] 玩家进入污染带：" + name
-                              + "（每 " + tickInterval.ToString("0.0") + "s 腐化 "
-                              + corruptionPerTick + "，理智 " + sanityPerTick + "）。");
+                    if (HasPassiveAxisChange)
+                    {
+                        Debug.Log("[PollutionZone] 玩家进入污染带：" + name
+                                  + "（每 " + tickInterval.ToString("0.0") + "s 腐化 "
+                                  + corruptionPerTick + "，理智 " + sanityPerTick + "）。");
+                    }
+                    else
+                    {
+                        Debug.Log("[PollutionZone] 玩家进入污染带：" + name + "（不按秒增减双轴）。");
+                    }
                 }
 
-                if (applyOnEnter && !IsRunSettled())
+                if (applyOnEnter && HasPassiveAxisChange && !IsRunSettled())
                 {
                     RunAxesController axes = ResolveAxes();
                     if (axes != null)

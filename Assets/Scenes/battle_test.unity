@@ -10521,8 +10521,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   zoneTrigger: {fileID: 468722621}
   tickInterval: 1.5
-  corruptionPerTick: 2
-  sanityPerTick: -3
+  corruptionPerTick: 0
+  sanityPerTick: 0
   applyOnEnter: 1
   resetTimerOnExit: 1
   logEnter: 1

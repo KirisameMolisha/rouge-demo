@@ -406,8 +406,10 @@ namespace Rouge.EditorTools
             SerializedObject so = new SerializedObject(pollution);
             SetObject(so, "zoneTrigger", trigger);
             SetFloat(so, "tickInterval", 1.5f);
-            SetInt(so, "corruptionPerTick", 2);
-            SetInt(so, "sanityPerTick", -3);
+            // 用户从未要求「污染区每秒腐化 +2 / 理智 -3」；区域只做标记与阈值侵蚀，
+            // per-tick 维持 0，避免重建场景又把旧规则写回来。
+            SetInt(so, "corruptionPerTick", 0);
+            SetInt(so, "sanityPerTick", 0);
             SetBool(so, "logEnter", true);
             T5Util.Apply(so);
             Log("污染区完成：中心(12,0) 23×28 触发区");

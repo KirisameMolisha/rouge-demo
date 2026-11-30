@@ -964,6 +964,10 @@ namespace Rouge.EditorTools
                 T5Util.Log("created " + EventSystemName + " with InputSystemUIInputModule");
             }
 
+            // 幂等兜底：重建后仍保证「有且只有一个 EventSystem」+ 所有画布带 GraphicRaycaster，
+            // 否则赐福面板 / HUD 的鼠标点击会静默失效。
+            T5Util.Log("ui input chain: " + BattleUISceneUtility.Ensure(scene));
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             T5Util.Log("saved scene: " + scene.path);

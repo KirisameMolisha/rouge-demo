@@ -7,6 +7,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Rouge.Battle.Blessing;
@@ -179,7 +180,35 @@ namespace Rouge.EditorTools
                 "before=" + missingBefore + " after=" + missingAfter);
             Log("INFO 隐藏宝箱改指门槛配置 repointed=" + repointed + " gate=" + (sanityGate != null));
 
-            // 8) 保存场景。
+            // 8) UI 输入链路兜底：EventSystem 唯一 + 所有画布带 GraphicRaycaster（幂等）。
+            string uiInputSummary = BattleUISceneUtility.Ensure(scene);
+            int sceneEventSystemCount = 0;
+            EventSystem[] sceneEventSystems = UnityEngine.Object.FindObjectsOfType<EventSystem>(true);
+            for (int i = 0; i < sceneEventSystems.Length; i++)
+            {
+                if (sceneEventSystems[i] != null && sceneEventSystems[i].gameObject.scene == scene)
+                {
+                    sceneEventSystemCount++;
+                }
+            }
+
+            int canvasesMissingRaycaster = 0;
+            Canvas[] sceneCanvases = UnityEngine.Object.FindObjectsOfType<Canvas>(true);
+            for (int i = 0; i < sceneCanvases.Length; i++)
+            {
+                if (sceneCanvases[i] != null && sceneCanvases[i].gameObject.scene == scene
+                    && sceneCanvases[i].GetComponent<GraphicRaycaster>() == null)
+                {
+                    canvasesMissingRaycaster++;
+                }
+            }
+
+            Check("ui.eventSystemCount", sceneEventSystemCount == 1, "count=" + sceneEventSystemCount);
+            Check("ui.canvasRaycaster", canvasesMissingRaycaster == 0,
+                "missing=" + canvasesMissingRaycaster + " detail=" + uiInputSummary);
+            Log("ui input chain: " + uiInputSummary);
+
+            // 9) 保存场景。
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, ScenePath);
             Check("scene.saved", saved, "path=" + ScenePath);

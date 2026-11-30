@@ -28,7 +28,7 @@ MonoBehaviour:
   sweepDegrees: 70
   hasDash: 1
   dashDistance: 2.8
-  dashSpeed: 80
+  dashSpeed: 8.5
   dashStartNormalized: 0.655172
   dashEndNormalized: 0.793103
   dashUsesAimDirection: 1

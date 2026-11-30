@@ -209,6 +209,10 @@ namespace Rouge.EditorTools
                 return false;
             }
 
+            // 幂等兜底：测试场景同样要保证 EventSystem 唯一 + 所有画布带 GraphicRaycaster，
+            // 否则赐福 / 背包 / 搜刮的鼠标点击在测试场景里会失效。
+            Debug.Log("[BattleTest] ui input chain: " + BattleUISceneUtility.Ensure(testScene));
+
             EditorSceneManager.MarkSceneDirty(testScene);
             bool saved = EditorSceneManager.SaveScene(testScene);
             AssetDatabase.SaveAssets();

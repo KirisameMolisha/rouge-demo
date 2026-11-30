@@ -85,11 +85,11 @@ namespace Rouge.Core.Data
         [Tooltip("是否在施法过程中产生物理冲刺位移（Rigidbody2D 速度驱动，会被墙体阻挡）；关闭时技能原地释放。")]
         public bool hasDash = false;
 
-        [Tooltip("冲刺总距离（世界单位）；仅用于面板推导，实际位移 = 速度 × (结束时间 - 开始时间)。")]
+        [Tooltip("冲刺距离（世界单位）；仅用于面板推导与速度留 0 时的兜底，实际位移 = 冲刺速度 × (结束时间 - 开始时间)。")]
         [Min(0f)]
         public float dashDistance = 2f;
 
-        [Tooltip("冲刺速度（世界单位/秒）；<= 0 视为不冲刺。")]
+        [Tooltip("冲刺速度（世界单位/秒）；> 0 时按该速度推满整个冲刺窗口，改此值立即生效；<= 0 时才用距离折算兜底。")]
         [Min(0f)]
         public float dashSpeed = 12f;
 
@@ -197,10 +197,10 @@ namespace Rouge.Core.Data
             get { return Mathf.Max(0f, sweepDegrees); }
         }
 
-        /// <summary>是否启用冲刺（速度 > 0 且开关打开才算有效）。</summary>
+        /// <summary>是否启用冲刺（开关打开，且速度或距离至少一项 > 0）。</summary>
         public bool HasDash
         {
-            get { return hasDash && DashSpeed > 0f; }
+            get { return hasDash && (DashSpeed > 0.05f || DashDistance > 0.01f); }
         }
 
         /// <summary>冲刺距离（已做非法值兜底）。</summary>
