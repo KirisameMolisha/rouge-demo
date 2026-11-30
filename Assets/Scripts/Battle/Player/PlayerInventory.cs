@@ -191,10 +191,11 @@ namespace Rouge.Battle.Player
         // ───────────────────────────── 拾取（ILootCollector） ─────────────────────────────
 
         /// <summary>
-        /// 供容器 / 尸体 / 地面掉落调用：尽量收下 count 个，返回实际收下的数量。
+        /// 供容器 / 尸体 / 地面掉落 / 搜刮面板调用：尽量收下 count 个，返回实际收下的数量。
         /// 融合判定先于格位 / 负重判定（GDD 3.4）：背包满但存在同族同级可升阶目标时仍能融合成功；
         /// 已满级或没有可融合目标时走普通放置，包满 / 达负重上限 100% 即拒收（收不下的部分由调用方保留在原处）。
-        /// 一次 count&gt;1 的拾取逐个结算：先尽量融合，剩余件数再走普通放置（holy_charm×2 + 已有 L1 → L2 + L1）。
+        /// 一次 count&gt;1 的拾取按「整批结算」：先与背包内同族同级两两融合，剩余件数再两两配对升阶后递归结算，
+        /// 因此「宝箱里一整叠 N 件同名 Build」被一次性收下时也会正确升阶，而不是留下 N 件同级散件（task-66）。
         /// </summary>
         public int TryCollect(ItemDefinitionSO item, int count)
         {
@@ -205,33 +206,81 @@ namespace Rouge.Battle.Player
 
             EnsureInventory();
 
-            // 「同族同级」自动融合升阶：融合消耗拾取物、原地升级背包内那一件，不再占用新格位。
-            // 一次拾取多件时逐个结算（GDD 3.4）：先尽量融合，剩余件数再走普通放置，
-            // 收不下的部分不消耗（容器 / 尸体据此把剩余物留在原处）。
-            int fused = 0;
-            if (item.IsBuild)
+            return item.IsBuild ? CollectBuild(item, count, 0) : AddDirect(item, count);
+        }
+
+        /// <summary>升阶递归的安全上限（Build 只有 3 级，正常最多递归 2 层）。</summary>
+        private const int MaxFusionDepth = 8;
+
+        /// <summary>
+        /// Build 拾取结算（整批）：返回实际消耗掉的 count 个拾取物。
+        /// 1) 先与背包内「同家族 + 同等级」两两融合（原地升阶、不占新格位）；
+        /// 2) 剩下的件数两两配对，配对成功的升一级后递归结算（可与背包内已有的高一级继续融合）；
+        /// 3) 满级 / 目录缺失 / 只剩 1 件时按普通放置处理；放不下的部分不消耗，调用方据此保留原物。
+        /// 注意：只有「拾取入口」会走这里；背包内部两格互拖（<see cref="InventoryModel.TryMoveOrSwap"/>）
+        /// 不经过本方法，因此不会触发融合（需求：拖拽不融合）。
+        /// </summary>
+        private int CollectBuild(ItemDefinitionSO item, int count, int depth)
+        {
+            if (item == null || count <= 0)
             {
-                while (fused < count && TryFuseBuild(item, out _))
-                {
-                    fused++;
-                }
+                return 0;
+            }
+
+            int fused = 0;
+            while (fused < count && TryFuseBuild(item, out _))
+            {
+                fused++;
             }
 
             int remainingPicked = count - fused;
-            int added = 0;
-            if (remainingPicked > 0)
+            if (remainingPicked <= 0)
             {
-                int remaining;
-                _inventory.TryAddItem(item, remainingPicked, out remaining);
-                added = Mathf.Clamp(remainingPicked - remaining, 0, remainingPicked);
+                return fused;
             }
 
+            BuildCatalogSO catalog = ResolveBuildCatalog();
+            ItemDefinitionSO next = catalog != null && item.CanFuseUp ? catalog.FindNextLevel(item) : null;
+            if (next == null || remainingPicked < 2 || depth >= MaxFusionDepth)
+            {
+                return fused + AddDirect(item, remainingPicked);
+            }
+
+            // 两两配对升阶；奇数件时剩下的 1 件按原级入包。
+            // 先结算配对、再放奇数散件：格位只剩 1 格时优先让配对成功（2 件原级 → 1 件高一级），装得更满。
+            int pairs = remainingPicked / 2;
+            int leftover = remainingPicked - pairs * 2;
+            int consumedPairs = CollectBuild(next, pairs, depth + 1);
+
+            // 部分升阶成品放不下：还原成原级散件入包，避免物品凭空消失。
+            int refund = consumedPairs < pairs ? AddDirect(item, (pairs - consumedPairs) * 2) : 0;
+            int leftoverAdded = leftover > 0 ? AddDirect(item, leftover) : 0;
+
+            for (int i = 0; i < consumedPairs; i++)
+            {
+                BuildFused?.Invoke(item, next);
+            }
+
+            return fused + leftoverAdded + consumedPairs * 2 + refund;
+        }
+
+        /// <summary>普通放置（不做融合判定）；成功入包时触发一次 <see cref="ItemCollected"/>。</summary>
+        private int AddDirect(ItemDefinitionSO item, int count)
+        {
+            if (item == null || count <= 0)
+            {
+                return 0;
+            }
+
+            int remaining;
+            _inventory.TryAddItem(item, count, out remaining);
+            int added = Mathf.Clamp(count - remaining, 0, count);
             if (added > 0)
             {
                 ItemCollected?.Invoke(item);
             }
 
-            return fused + added;
+            return added;
         }
 
         /// <summary>

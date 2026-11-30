@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Player;
+using Rouge.Battle.UI;
 using Rouge.Core.Data;
 using UnityEditor;
 using UnityEngine;
@@ -265,6 +266,218 @@ namespace Rouge.Tests
                     new[] { typeof(float) },
                     null),
                 "PlayerStatAggregator 反射约定缺失：PlayerCombat.SetDamageMultiplier(float)");
+        }
+
+        // ─────────────────── task-66：整叠 / 宝箱收取也要融合 ───────────────────
+
+        [Test]
+        public void Collect_WholeStackOfTwoBuilds_FusesIntoOneHigherLevel()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            int fusedCount = 0;
+            ItemDefinitionSO fusedFrom = null;
+            ItemDefinitionSO fusedTo = null;
+            player.BuildFused += (from, to) =>
+            {
+                fusedCount++;
+                fusedFrom = from;
+                fusedTo = to;
+            };
+
+            // 宝箱 / 尸体 / 自动收取都是「一次 TryCollect(item, 整叠件数)」。
+            Assert.AreEqual(2, player.TryCollect(_holyL1, 2), "整叠 2 件应全部被接收");
+
+            Assert.AreEqual(1, fusedCount, "整叠 2 件同级 Build 应融合一次");
+            Assert.AreSame(_holyL1, fusedFrom);
+            Assert.AreSame(_holyL2, fusedTo);
+
+            Assert.AreEqual(1, player.UsedSlots, "融合后只应占 1 格");
+            Assert.AreSame(_holyL2, player.Inventory.GetSlot(0).Item);
+            Assert.AreEqual(0, CountItems(player, _holyL1), "背包内不应残留 L1");
+            Assert.AreEqual(1, CountItems(player, _holyL2));
+            Assert.AreEqual(_holyL2.Weight, player.CurrentTotalWeight, 0.0001f);
+        }
+
+        [Test]
+        public void Collect_WholeStackOfThree_LeavesOneBasePlusOneUpgraded()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            Assert.AreEqual(3, player.TryCollect(_holyL1, 3));
+
+            Assert.AreEqual(2, player.UsedSlots, "3 件同级应为 L2 + L1 两格");
+            Assert.AreEqual(1, CountItems(player, _holyL2));
+            Assert.AreEqual(1, CountItems(player, _holyL1));
+        }
+
+        [Test]
+        public void Collect_WholeStackOfFour_CascadesToMaxLevel()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            Assert.AreEqual(4, player.TryCollect(_holyL1, 4));
+
+            Assert.AreEqual(3, fusedCount, "4×L1 应触发 3 次融合（2 次 L1→L2 + 1 次 L2→L3）");
+            Assert.AreEqual(1, player.UsedSlots, "4 件同级应收敛成 1 格");
+            Assert.AreSame(_holyL3, player.Inventory.GetSlot(0).Item, "应升到满级 L3");
+        }
+
+        [Test]
+        public void Collect_StackPlusExistingBase_ReachesMaxLevel()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            Assert.AreEqual(1, player.TryCollect(_holyL1, 1));
+            Assert.AreEqual(1, player.UsedSlots);
+
+            // 背包已有 1 件 L1，再从宝箱收一整叠 3 件 → 合计 4 件 L1 → L3。
+            Assert.AreEqual(3, player.TryCollect(_holyL1, 3));
+
+            Assert.AreEqual(1, player.UsedSlots);
+            Assert.AreSame(_holyL3, player.Inventory.GetSlot(0).Item);
+            Assert.AreEqual(0, CountItems(player, _holyL1));
+        }
+
+        [Test]
+        public void Collect_StackWhenBagFullWithoutTarget_AcceptsNothing()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+            for (int i = 0; i < 6; i++)
+            {
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_full_" + i, 1f), 1));
+            }
+
+            Assert.AreEqual(0, player.FreeSlots, "前置条件：背包已满");
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            Assert.AreEqual(0, player.TryCollect(_holyL1, 2), "满包且无可融合目标应整批拒收");
+            Assert.AreEqual(0, fusedCount);
+            Assert.AreEqual(6, player.UsedSlots);
+            Assert.AreEqual(0, CountItems(player, _holyL1), "拒收不应留下任何散件");
+            Assert.AreEqual(0, CountItems(player, _holyL2));
+        }
+
+        [Test]
+        public void Collect_StackWithSingleFreeSlot_PrefersFusingPairOverLooseItem()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_one_free_" + i, 1f), 1));
+            }
+
+            Assert.AreEqual(1, player.FreeSlots, "前置条件：只剩 1 格");
+
+            // 只剩 1 格时：优先把 2 件配成 1 件 L2 塞进去，而不是先塞 1 件散装 L1。
+            Assert.AreEqual(2, player.TryCollect(_holyL1, 3), "应只接收能装下的 2 件");
+
+            Assert.AreEqual(0, player.FreeSlots);
+            Assert.AreEqual(1, CountItems(player, _holyL2), "应优先产出 1 件 L2");
+            Assert.AreEqual(0, CountItems(player, _holyL1), "不应留下散装 L1");
+        }
+
+        [Test]
+        public void Collect_StackAtMaxLevel_DoesNotFuse()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            Assert.AreEqual(2, player.TryCollect(_holyL3, 2));
+            Assert.AreEqual(0, fusedCount, "满级 Build 整叠收取也不应融合");
+            Assert.AreEqual(2, player.UsedSlots);
+        }
+
+        [Test]
+        public void Collect_StackOfOtherFamily_DoesNotCrossFuse()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            Assert.AreEqual(1, player.TryCollect(_ironL1, 1));
+
+            int fusedCount = 0;
+            ItemDefinitionSO fusedTo = null;
+            player.BuildFused += (_, to) =>
+            {
+                fusedCount++;
+                fusedTo = to;
+            };
+
+            // 背包里是铁卫 L1，收 2 件圣洁护符 L1：只应内部升阶，不得与铁卫串族。
+            Assert.AreEqual(2, player.TryCollect(_holyL1, 2));
+
+            Assert.AreEqual(1, fusedCount, "只应发生 1 次（护符内部）融合");
+            Assert.AreSame(_holyL2, fusedTo);
+            Assert.AreEqual(1, CountItems(player, _ironL1), "铁卫 L1 不应被吃掉");
+            Assert.AreEqual(1, CountItems(player, _holyL2));
+            Assert.AreEqual(2, player.UsedSlots);
+        }
+
+        [Test]
+        public void Collect_NonBuildStack_StillUsesPlainPlacement()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+            ItemDefinitionSO loot = CreateLootItem("test_stack_loot", 1f);
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            Assert.AreEqual(3, player.TryCollect(loot, 3));
+            Assert.AreEqual(0, fusedCount, "非 Build 不应触发融合");
+            Assert.AreEqual(1, player.UsedSlots, "可堆叠的普通物品应叠进 1 格");
+            Assert.AreEqual(3, player.Inventory.GetSlot(0).Count);
+        }
+
+        [Test]
+        public void ManualMoveBetweenTwoBuilds_DoesNotFuse()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+
+            // 临时关掉目录，构造「背包里并排两件 L1」的异常态（正常玩法不会出现）。
+            player.SetBuildCatalog(null);
+            Assert.AreEqual(1, player.TryCollect(_holyL1, 1));
+            Assert.AreEqual(1, player.TryCollect(_holyL1, 1));
+            player.SetBuildCatalog(_catalog);
+
+            Assert.AreEqual(2, player.UsedSlots, "前置条件：并排两件 L1");
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            // 需求明确：背包内两格互拖不触发融合。
+            Assert.IsTrue(player.Inventory.TryMoveOrSwap(0, 1));
+
+            Assert.AreEqual(0, fusedCount, "拖拽不应触发融合");
+            Assert.AreEqual(2, player.UsedSlots);
+            Assert.AreEqual(0, CountItems(player, _holyL2));
+            Assert.AreEqual(2, CountItems(player, _holyL1));
+        }
+
+        [Test]
+        public void InventoryLootCollector_DelegatesToPlayerInventory_AndFusesWholeStack()
+        {
+            PlayerInventory player = CreatePlayerInventory();
+            IInventoryService service = player.Inventory;
+            Assert.AreSame(player, PlayerInventory.FindFor(service), "FindFor 应能由 InventoryModel 反查到 PlayerInventory");
+
+            InventoryLootCollector collector = new InventoryLootCollector(service);
+
+            int fusedCount = 0;
+            player.BuildFused += (_, __) => fusedCount++;
+
+            // 搜刮面板（LootPanelUI.TakeStack / TakeAll）与容器收取都经由这个收集器。
+            Assert.AreEqual(2, collector.TryCollect(_holyL1, 2));
+
+            Assert.AreEqual(1, fusedCount, "收集器委派后整叠也应融合");
+            Assert.AreEqual(1, player.UsedSlots);
+            Assert.AreSame(_holyL2, player.Inventory.GetSlot(0).Item);
         }
 
         // ───────────────────────────── 资产契约 ─────────────────────────────
