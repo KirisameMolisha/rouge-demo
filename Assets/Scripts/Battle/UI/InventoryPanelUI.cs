@@ -21,7 +21,7 @@ namespace Rouge.Battle.UI
 
     /// <summary>
     /// ▸ 模块：InventoryPanelUI（背包面板，UIPanelId.Inventory）
-    ///   是什么：Tab / I 打开的背包界面，内部复用 <see cref="InventoryGridView"/> 渲染主背包 6 格
+    ///   是什么：B 开关的背包界面，内部复用 <see cref="InventoryGridView"/> 渲染主背包 6 格
     ///           （前 2 格安全格金色高亮）+ 1 格随身补给槽，底部展示「占格：x/y · 总重量：a/b（p%）」，
     ///           总重量超过负重上限 70% 变色预警，达到 100% 显示上限禁拾提示。
     ///   解耦：通过 <see cref="BindInventory(IInventoryService)"/> 由协调器或玩家控制器注入数据源，
@@ -202,6 +202,12 @@ namespace Rouge.Battle.UI
         protected override UIPanelId DefaultPanelId
         {
             get { return UIPanelId.Inventory; }
+        }
+
+        /// <summary>与双栏搜刮面板同组互斥（由 UIRouter 统一保证，不再只靠协调器特判）。</summary>
+        protected override UIPanelGroup DefaultPanelGroup
+        {
+            get { return UIPanelGroup.BattleModal; }
         }
 
         protected override void OnInitialize()

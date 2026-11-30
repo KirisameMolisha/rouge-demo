@@ -258,17 +258,6 @@
                 },
                 {
                     "name": "",
-                    "id": "bbe15200-2d68-4a66-a797-fc4098cf5f27",
-                    "path": "<Keyboard>/tab",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "KeyboardMouse",
-                    "action": "Inventory",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "7d4e2a19-6c3b-4b8f-9e21-5a0d7c4b8e12",
                     "path": "<Keyboard>/leftShift",
                     "interactions": "",

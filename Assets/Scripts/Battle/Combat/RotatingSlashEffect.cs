@@ -20,6 +20,19 @@ namespace Rouge.Battle.Combat
         [SerializeField] private bool scaleWithRadius = true;
         [SerializeField] private float radiusScale = 1f;
 
+        [Header("形状标定（内弧贴玩家 / 外弧贴判定半径）")]
+        [Tooltip("精灵中「从轴心到刀光外沿」的长度（世界单位）。Joanna 的 SlashFX 约 0.79（38px / 48PPU）。")]
+        [SerializeField] private float spriteReachUnits = 0.79f;
+
+        [Tooltip("刀光贴图自身的倾斜角补偿（度）：贴图长轴与 +X 的夹角，用正值把它扳回瞄准方向。SlashFX 约 25°。")]
+        [SerializeField] private float spriteAngleOffset = 25f;
+
+        [Tooltip("刀光厚度缩放（1 = 保持贴图原始厚度）。")]
+        [SerializeField] private float thicknessScale = 1f;
+
+        [Tooltip("开启时把刀光内沿固定在轴心处、外沿缩放到 radius；关闭则退回旧行为（radius 直接当缩放倍率）。")]
+        [SerializeField] private bool anchorInnerEdgeToPivot = true;
+
         [Header("曲线")]
         [SerializeField] private AnimationCurve alphaCurve = new AnimationCurve(
             new Keyframe(0f, 1f), new Keyframe(1f, 0f));
@@ -138,10 +151,30 @@ namespace Rouge.Battle.Combat
             }
 
             float angle = _aimAngle - _sweep * 0.5f + _sweep * t;
-            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            transform.rotation = Quaternion.Euler(0f, 0f, angle + spriteAngleOffset);
 
-            float scale = (scaleWithRadius ? _radius * radiusScale : 1f) * scaleCurve.Evaluate(t);
-            transform.localScale = _baseScale * scale;
+            float scale = 1f;
+            if (scaleWithRadius)
+            {
+                if (anchorInnerEdgeToPivot)
+                {
+                    // 内沿贴在轴心（玩家身上）、外沿推到 radius：刀光扫出的外弧正好贴合扇形判定边界。
+                    float reach = Mathf.Max(0.05f, _radius - Mathf.Max(0f, forwardOffset));
+                    scale = (reach / Mathf.Max(0.05f, spriteReachUnits)) * radiusScale;
+                }
+                else
+                {
+                    scale = _radius * radiusScale;
+                }
+            }
+
+            // 长度恒等于「判定半径 − 起始偏移」，保证外弧始终贴合命中边界；
+            // 原有 scaleCurve 改为作用在厚度上，只保留轻微的呼吸感，不再让判定范围随曲线抖动。
+            float thicknessPulse = Mathf.Max(0.05f, scaleCurve.Evaluate(t));
+            transform.localScale = new Vector3(
+                _baseScale.x * scale,
+                _baseScale.y * scale * Mathf.Max(0.05f, thicknessScale) * thicknessPulse,
+                _baseScale.z);
 
             Color color = _baseColor;
             color.a = _baseColor.a * alphaCurve.Evaluate(t);

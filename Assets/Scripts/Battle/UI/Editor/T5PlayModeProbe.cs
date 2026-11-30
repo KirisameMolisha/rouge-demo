@@ -26,10 +26,18 @@ namespace Rouge.EditorTools
 {
     public static class T5PlayModeBootstrap
     {
+        private const string RequestPath = "B:/Unity/T5_playtest_request.txt";
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Launch()
         {
-            if (!File.Exists("B:/Unity/T5_playtest_request.txt")) return;
+            if (!File.Exists(RequestPath)) return;
+
+            // 一次性消费标记：否则每次进入播放模式都会再启动一份探针，与 Phase 2.2 探针并发时
+            // 会因场景重载导致缓存引用（JoannaPlayer/协调器）被销毁并抛出 MissingReferenceException。
+            try { File.Delete(RequestPath); }
+            catch (IOException) { }
+
             var go = new GameObject("[T5PlayModeProbe]");
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<T5PlayModeProbe>();
@@ -179,6 +187,32 @@ namespace Rouge.EditorTools
             Check("ui.inventoryOpen", panel != null && panel.IsOpen, panel == null ? "null" : "open=" + panel.IsOpen);
             Check("bridge.bound", panel != null && panel.InventoryService == _inv,
                 panel == null ? "no panel" : "service=" + (panel.InventoryService == null ? "null" : panel.InventoryService.GetType().Name));
+
+            // 引用自愈：场景重建或其它探针重载场景后，缓存的 JoannaPlayer/协调器可能已被销毁。
+            if (_player == null || _coord == null)
+            {
+                _player = FindScene<JoannaPlayer>();
+                _coord = FindScene<BattleLootUICoordinator>();
+                if (_player != null)
+                {
+                    _bag = _player.Inventory;
+                    _inv = _bag != null ? _bag.Inventory : null;
+                }
+
+                if (_coord != null)
+                {
+                    panel = _coord.InventoryPanel;
+                    _grid = panel != null ? panel.Grid : null;
+                    _lootPanel = _coord.LootPanel;
+                }
+            }
+
+            if (_player == null || _coord == null)
+            {
+                Check("refs.lost", false, "player=" + (_player != null) + " coord=" + (_coord != null));
+                yield break;
+            }
+
             Check("bridge.modalBlocks", _player.enabled == false, "player.enabled=" + _player.enabled);
 
             var slots = panel != null ? panel.GetComponentsInChildren<InventorySlotUI>(true) : new InventorySlotUI[0];
@@ -774,6 +808,12 @@ namespace Rouge.EditorTools
             yield return null;
 
             // 12. HUD 受击提示 + 生命文本联动
+            // 前面若干用例里敌人可能刚打过玩家：受击无敌（0.55s）会把这笔脚本伤害吞掉，
+            // 出现 hp 54->54 的偶发失败。先等无敌结束再打，断言本身不变。
+            for (int invincibleWait = 0; invincibleWait < 60 && _player.Health.IsInvincible; invincibleWait++)
+            {
+                yield return new WaitForSecondsRealtime(0.05f);
+            }
             int hpBeforeHit = _player.Health.CurrentHp;
             _player.Health.TakeDamage(new DamageInfo(7, null, _player.transform.position, Vector2.zero));
             yield return null;

@@ -88,6 +88,12 @@ public class SettingsPanelUI : UIPanel
         get { return UIPanelId.Settings; }
     }
 
+    /// <summary>与存档槽面板同组互斥：打开设置会自动关掉存档槽，反之亦然。</summary>
+    protected override UIPanelGroup DefaultPanelGroup
+    {
+        get { return UIPanelGroup.MainMenuModal; }
+    }
+
     protected override void OnInitialize()
     {
         ResolveRefs();

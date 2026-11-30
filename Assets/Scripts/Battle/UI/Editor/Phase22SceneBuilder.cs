@@ -29,6 +29,7 @@ namespace Rouge.EditorTools
 
         public const string MapRootName = "开放地图（Phase 2.2）";
         public const string ManagerRootName = "全局管理器（Phase 2.2）";
+        /// <summary>旧版独立覆盖画布的根名：已合并进主画布的 LayerOverlay，这里只用于清理历史残留。</summary>
         public const string OverlayCanvasName = "撤离状态覆盖画布";
         public const string OutcomeCanvasName = "终局结算面板画布";
 
@@ -41,6 +42,15 @@ namespace Rouge.EditorTools
         private const int LayerGround = 14;
 
         private static readonly Vector2 PlayerSpawn = new Vector2(-20f, 10f);
+
+        // 地图区块碰撞开关（#4 已恢复正式阻挡）。
+        // 置 false（当前值）时：「障碍墙体」TilemapCollider2D 与「墙体碰撞（补强）」中
+        // A 外围区 / B 污染带 的 6 面内部静态墙都是**实体碰撞**，玩家被地形挡住。
+        // 置 true 只是历史排查用的临时开关：会把上述内部墙改成 Trigger，物理上可穿越，
+        // 但 GridNavMap 仍按 obstacleMask 采样到它们（不改变寻路拓扑、不会烘焙报错）。
+        // 无论开关，外边界 4 面、检验点 8 面与两扇门都保持实体，避免穿出地图并保留「进门锁门」语义。
+        // 改完需重跑「Rouge/Phase 2.2/② 搭建开放地图场景」才会写进 battle.unity。
+        private const bool TemporarilyClearMapBlockCollisions = false;
 
         [MenuItem("Rouge/Phase 2.2/② 搭建开放地图场景")]
         public static void BuildAll()
@@ -71,8 +81,9 @@ namespace Rouge.EditorTools
             BuildChests(mapRoot.transform);
             BuildCheckpointRoom(mapRoot.transform);
             BuildManager();
-            BuildExtractionOverlayCanvas(mapRoot.transform);
-            BuildOutcomeCanvas(mapRoot.transform);
+            BuildOutcomeCanvas();
+            EnsureBattleOverlayMigrated();
+            ValidateUICanvasArchitecture();
             UpdateCameraBounds();
             MovePlayerToSpawn();
 
@@ -159,6 +170,8 @@ namespace Rouge.EditorTools
             if (collider != null)
             {
                 collider.enabled = true;
+                // #10：暂时只保留「可被 GridNavMap 采样」的障碍语义，不再实体阻挡角色移动。
+                collider.isTrigger = TemporarilyClearMapBlockCollisions;
             }
 
             // TilemapCollider2D 的 shape 要等运行时才生成，Awake 阶段的 GridNavMap 会采样不到；
@@ -182,15 +195,15 @@ namespace Rouge.EditorTools
             AddBox(group.transform, "墙体_左边界", -24f, -16f, 1f, 32f);
             AddBox(group.transform, "墙体_右边界", 23f, -16f, 1f, 32f);
 
-            // A 外围区
-            AddBox(group.transform, "墙体_A_竖墙", -12f, -6f, 1f, 9f);
-            AddBox(group.transform, "墙体_A_横墙", -20f, 4f, 6f, 1f);
-            AddBox(group.transform, "墙体_A_短墙", -4f, -12f, 1f, 3f);
+            // A 外围区（#10 暂时性软阻挡：仅导航采样，不实体阻挡）
+            AddBox(group.transform, "墙体_A_竖墙", -12f, -6f, 1f, 9f, TemporarilyClearMapBlockCollisions);
+            AddBox(group.transform, "墙体_A_横墙", -20f, 4f, 6f, 1f, TemporarilyClearMapBlockCollisions);
+            AddBox(group.transform, "墙体_A_短墙", -4f, -12f, 1f, 3f, TemporarilyClearMapBlockCollisions);
 
-            // B 污染带
-            AddBox(group.transform, "墙体_B_竖墙", 5f, -5f, 1f, 11f);
-            AddBox(group.transform, "墙体_B_横墙", 10f, -7f, 3f, 1f);
-            AddBox(group.transform, "墙体_B_东墙", 18f, -10f, 1f, 6f);
+            // B 污染带（#10 暂时性软阻挡：仅导航采样，不实体阻挡）
+            AddBox(group.transform, "墙体_B_竖墙", 5f, -5f, 1f, 11f, TemporarilyClearMapBlockCollisions);
+            AddBox(group.transform, "墙体_B_横墙", 10f, -7f, 3f, 1f, TemporarilyClearMapBlockCollisions);
+            AddBox(group.transform, "墙体_B_东墙", 18f, -10f, 1f, 6f, TemporarilyClearMapBlockCollisions);
 
             // 检验点（左右墙各留 2 格门洞）
             AddBox(group.transform, "墙体_检验点_左墙下段", 9f, 1f, 1f, 4f);
@@ -202,10 +215,10 @@ namespace Rouge.EditorTools
             AddBox(group.transform, "墙体_检验点_柱_左", 12f, 3f, 1f, 1f);
             AddBox(group.transform, "墙体_检验点_柱_右", 16f, 8f, 1f, 1f);
 
-            Log("静态墙体碰撞补强完成：18 个 BoxCollider2D");
+            Log("静态墙体碰撞补强完成：18 个 BoxCollider2D（内部区块软阻挡 6 个，Trigger=" + TemporarilyClearMapBlockCollisions + "）");
         }
 
-        private static void AddBox(Transform parent, string name, float x, float y, float width, float height)
+        private static void AddBox(Transform parent, string name, float x, float y, float width, float height, bool isTrigger = false)
         {
             GameObject go = new GameObject(name);
             go.layer = LayerDefault;
@@ -213,6 +226,7 @@ namespace Rouge.EditorTools
             go.transform.position = new Vector3(x + width * 0.5f, y + height * 0.5f, 0f);
             BoxCollider2D box = go.AddComponent<BoxCollider2D>();
             box.size = new Vector2(width, height);
+            box.isTrigger = isTrigger;
         }
 
         private static Tilemap CreateTilemap(string name, Transform parent, int layer, int sortingLayer, int order, bool withCollider)        {
@@ -593,58 +607,11 @@ namespace Rouge.EditorTools
 
         // ───────────────────────────── UI ─────────────────────────────
 
-        private static void BuildExtractionOverlayCanvas(Transform parentUnused)
+        private static void BuildOutcomeCanvas()
         {
-            GameObject canvasGo = new GameObject(OverlayCanvasName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.layer = 5;
-            Canvas canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 220;
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            // 幂等：先清掉历史残留（根级或挂在别的父节点下的同名物体），避免重复构建叠出两套结算画布。
+            DestroyByName(OutcomeCanvasName);
 
-            RectTransform root = canvasGo.GetComponent<RectTransform>();
-            root.sizeDelta = new Vector2(1920f, 1080f);
-
-            ExtractionOverlayUI overlay = canvasGo.AddComponent<ExtractionOverlayUI>();
-
-            Image banner = T5Util.NewImage("撤离读条面板", root, new Color(0.05f, 0.06f, 0.09f, 0.92f), new Vector2(820f, 230f), new Vector2(0f, 380f));
-            ApplyFrame(banner, "Assets/DarkPixelRPGUI/Artwok/UI/Popup_window.png");
-
-            TextMeshProUGUI title = T5Util.NewText("撤离标题", banner.transform, "撤离中", 30f, new Color(1f, 0.86f, 0.5f), new Vector2(760f, 42f), new Vector2(0f, 76f));
-            TextMeshProUGUI hint = T5Util.NewText("撤离提示", banner.transform, "长按 [F] 撤离", 20f, new Color(0.85f, 0.88f, 0.92f), new Vector2(760f, 32f), new Vector2(0f, 42f));
-            TextMeshProUGUI countdown = T5Util.NewText("撤离倒计时", banner.transform, "剩余 8.0 秒", 30f, Color.white, new Vector2(760f, 44f), new Vector2(0f, 2f));
-
-            Image barBack = T5Util.NewImage("撤离进度条底板", banner.transform, new Color(0.16f, 0.18f, 0.22f, 1f), new Vector2(620f, 24f), new Vector2(0f, -48f));
-            Image fill = T5Util.NewImage("撤离进度填充", barBack.transform, new Color(0.36f, 0.85f, 0.45f, 1f), new Vector2(620f, 24f), Vector2.zero);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = 0;
-
-            TextMeshProUGUI progress = T5Util.NewText("撤离进度文本", banner.transform, "0%", 18f, new Color(0.8f, 0.84f, 0.88f), new Vector2(760f, 28f), new Vector2(0f, -82f));
-
-            GameObject interrupt = new GameObject("撤离中断提示", typeof(RectTransform), typeof(Image));
-            interrupt.transform.SetParent(root, false);
-            RectTransform interruptRect = (RectTransform)interrupt.transform;
-            interruptRect.sizeDelta = new Vector2(620f, 90f);
-            interruptRect.anchoredPosition = new Vector2(0f, 240f);
-            Image interruptBg = interrupt.GetComponent<Image>();
-            interruptBg.color = new Color(0.35f, 0.06f, 0.08f, 0.9f);
-            ApplyFrame(interruptBg, "Assets/DarkPixelRPGUI/Artwok/UI/Popup_window.png");
-            TextMeshProUGUI interruptText = T5Util.NewText("中断提示文本", interrupt.transform, "撤离读条已中断！", 24f, new Color(1f, 0.5f, 0.5f), new Vector2(580f, 70f), Vector2.zero);
-
-            TextMeshProUGUI corruption = T5Util.NewText("腐化数值", root, "腐化 0 / 100", 22f, new Color(0.9f, 0.5f, 0.85f), new Vector2(300f, 34f), new Vector2(-760f, -480f));
-            TextMeshProUGUI sanity = T5Util.NewText("理智数值", root, "理智 100 / 100", 22f, new Color(0.6f, 0.8f, 1f), new Vector2(300f, 34f), new Vector2(760f, -480f));
-
-            overlay.Configure(canvasGo, banner.gameObject, fill, progress, countdown, title, hint, interrupt, interruptText, corruption, sanity);
-            SetInt(new SerializedObject(overlay), "fallbackSortingOrder", 220);
-            Log("撤离状态覆盖画布完成：sortingOrder=220");
-        }
-
-        private static void BuildOutcomeCanvas(Transform parentUnused)
-        {
             GameObject canvasGo = new GameObject(OutcomeCanvasName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.layer = 5;
             Canvas canvas = canvasGo.GetComponent<Canvas>();
@@ -654,22 +621,44 @@ namespace Rouge.EditorTools
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            RectTransform root = canvasGo.GetComponent<RectTransform>();
-            root.sizeDelta = new Vector2(1920f, 1080f);
+            RectTransform canvasRect = canvasGo.GetComponent<RectTransform>();
+            canvasRect.sizeDelta = new Vector2(1920f, 1080f);
+            canvasRect.localScale = Vector3.one;
+
+            // 画布本身必须常驻 active：RunOutcomePanelUI 靠 OnEnable 订阅 RunEnded，
+            // 画布被停用就永远收不到结算事件（这是旧版「结算不弹」的直接原因）。
+            canvasGo.SetActive(true);
 
             RunOutcomePanelUI panel = canvasGo.AddComponent<RunOutcomePanelUI>();
 
+            // 结算层容器：遮罩与面板的公共父级，初始 inactive，由 RunOutcomePanelUI.SetShown 统一开关整层。
+            GameObject layerGo = new GameObject("结算层容器", typeof(RectTransform));
+            layerGo.layer = 5;
+            layerGo.transform.SetParent(canvasRect, false);
+            RectTransform layerRect = (RectTransform)layerGo.transform;
+            layerRect.anchorMin = Vector2.zero;
+            layerRect.anchorMax = Vector2.one;
+            layerRect.sizeDelta = Vector2.zero;
+            layerRect.anchoredPosition = Vector2.zero;
+            layerRect.localScale = Vector3.one;
+            layerGo.SetActive(false);
+
             GameObject backdropGo = new GameObject("结算遮罩", typeof(RectTransform), typeof(Image));
-            backdropGo.transform.SetParent(root, false);
+            backdropGo.layer = 5;
+            backdropGo.transform.SetParent(layerRect, false);
             RectTransform backdropRect = (RectTransform)backdropGo.transform;
             backdropRect.anchorMin = Vector2.zero;
             backdropRect.anchorMax = Vector2.one;
             backdropRect.sizeDelta = Vector2.zero;
             backdropRect.anchoredPosition = Vector2.zero;
-            backdropGo.GetComponent<Image>().color = new Color(0.01f, 0.012f, 0.02f, 0.9f);
+            Image backdropImage = backdropGo.GetComponent<Image>();
+            backdropImage.color = new Color(0.01f, 0.012f, 0.02f, 0.9f);
+            // 收起状态绝不拦截射线：整层的射线拦截由 SetShown 按展开状态同步这个开关。
+            backdropImage.raycastTarget = false;
 
             GameObject panelGo = new GameObject("结算面板", typeof(RectTransform), typeof(Image));
-            panelGo.transform.SetParent(backdropGo.transform, false);
+            panelGo.layer = 5;
+            panelGo.transform.SetParent(backdropRect, false);
             RectTransform panelRect = (RectTransform)panelGo.transform;
             panelRect.sizeDelta = new Vector2(1180f, 780f);
             panelRect.anchoredPosition = Vector2.zero;
@@ -690,13 +679,18 @@ namespace Rouge.EditorTools
             ApplyFrame(button.GetComponent<Image>(), "Assets/DarkPixelRPGUI/Artwok/UI/1_orange_button.png");
             TextMeshProUGUI buttonLabel = button.GetComponentInChildren<TextMeshProUGUI>();
 
-            panel.Configure(panelGo, title, summary, extractedTitle, extractedList, lostTitle, lostList, stats, saveStatus, button, buttonLabel, "MainMenu");
+            panel.Configure(layerGo, title, summary, extractedTitle, extractedList, lostTitle, lostList, stats, saveStatus, button, buttonLabel, "MainMenu", backdropImage);
+
+            SerializedObject panelSo = new SerializedObject(panel);
+            SetBool(panelSo, "autoBuildIfMissing", false);
 
             ExtractionOverlayUI overlay = UnityEngine.Object.FindObjectOfType<ExtractionOverlayUI>();
             if (overlay != null)
             {
-                SetObject(new SerializedObject(panel), "extractionOverlay", overlay);
+                SetObject(panelSo, "extractionOverlay", overlay);
             }
+
+            T5Util.Apply(panelSo);
 
             ItemDefinitionSO[] items = LoadAllItems();
             if (items.Length > 0)
@@ -704,7 +698,102 @@ namespace Rouge.EditorTools
                 panel.ConfigureItemDefinitions(items);
             }
 
-            Log("终局结算面板画布完成：sortingOrder=240，物品定义 " + items.Length + " 个");
+            Log("终局结算面板画布完成：sortingOrder=240，结算层容器（初始 inactive）、物品定义 " + items.Length + " 个");
+        }
+
+        // ─────────────────────── UI 架构收敛（Phase 2.3） ───────────────────────
+
+        /// <summary>
+        /// 撤离覆盖 UI 已并入主画布「战斗UI画布（背包与搜刮）」的 LayerOverlay 子节点，这里只做幂等修补。
+        /// 主画布来自 T5SceneBuilder 的 BattleLootCanvas.prefab：预制体已是新版则原样复用；
+        /// 若是旧版（没有 LayerOverlay）就在场景实例上补一层同名子节点作为场景覆盖，重复执行不会叠加。
+        /// </summary>
+        private static void EnsureBattleOverlayMigrated()
+        {
+            GameObject battleCanvas = FindRoot(T5SceneBuilder.CanvasName);
+            if (battleCanvas == null)
+            {
+                Log("WARN 未找到「" + T5SceneBuilder.CanvasName + "」，跳过撤离覆盖 UI 迁移；请先执行「Rouge/T5/② 搭建战斗场景 UI」");
+                return;
+            }
+
+            Transform existing = battleCanvas.transform.Find(BattleOverlayBuilder.LayerOverlayName);
+            if (existing != null)
+            {
+                existing.SetAsLastSibling();
+                Log("LayerOverlay 已存在，保持为最后一个子节点（幂等跳过重建）");
+                return;
+            }
+
+            BattleOverlayBuilder.Build(battleCanvas.transform);
+            Log("LayerOverlay 缺失 → 已在主画布下补建（场景覆盖，含 11 个序列化引用）");
+        }
+
+        /// <summary>校验 battle.unity 的 UI 架构：2 个根画布 + 1 个事件系统。</summary>
+        private static void ValidateUICanvasArchitecture()
+        {
+            Scene scene = EditorSceneManager.GetActiveScene();
+            GameObject[] roots = scene.GetRootGameObjects();
+            int rootCanvasCount = 0;
+            int eventSystemCount = 0;
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i] == null)
+                {
+                    continue;
+                }
+
+                if (roots[i].GetComponent<Canvas>() != null)
+                {
+                    rootCanvasCount++;
+                }
+
+                if (roots[i].GetComponent<UnityEngine.EventSystems.EventSystem>() != null)
+                {
+                    eventSystemCount++;
+                }
+            }
+
+            Log("UI 架构校验：根画布 " + rootCanvasCount + " 个、事件系统 " + eventSystemCount + " 个");
+            if (rootCanvasCount != 2)
+            {
+                Debug.LogWarning("[Phase22] battle.unity 根画布数量应为 2，当前 " + rootCanvasCount);
+            }
+
+            if (eventSystemCount != 1)
+            {
+                Debug.LogWarning("[Phase22] battle.unity 事件系统数量应为 1，当前 " + eventSystemCount);
+            }
+        }
+
+        /// <summary>按名字递归清理场景里可能残留的旧节点（幂等构建用）。</summary>
+        private static void DestroyByName(string name)
+        {
+            Scene scene = EditorSceneManager.GetActiveScene();
+            GameObject[] roots = scene.GetRootGameObjects();
+            List<GameObject> matches = new List<GameObject>();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i] == null)
+                {
+                    continue;
+                }
+
+                Transform[] all = roots[i].GetComponentsInChildren<Transform>(true);
+                for (int t = 0; t < all.Length; t++)
+                {
+                    if (all[t] != null && all[t].name == name)
+                    {
+                        matches.Add(all[t].gameObject);
+                    }
+                }
+            }
+
+            for (int i = 0; i < matches.Count; i++)
+            {
+                Log("移除遗留节点：" + name);
+                UnityEngine.Object.DestroyImmediate(matches[i]);
+            }
         }
 
         private static ItemDefinitionSO[] LoadAllItems()

@@ -50,6 +50,12 @@ public class SaveSlotPanelUI : UIPanel
         get { return UIPanelId.SaveSlots; }
     }
 
+    /// <summary>与设置面板同组互斥：打开存档槽会自动关掉设置面板，反之亦然。</summary>
+    protected override UIPanelGroup DefaultPanelGroup
+    {
+        get { return UIPanelGroup.MainMenuModal; }
+    }
+
     protected override void OnInitialize()
     {
         ResolveRefs();

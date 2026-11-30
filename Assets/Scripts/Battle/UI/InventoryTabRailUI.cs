@@ -19,7 +19,7 @@ namespace Rouge.Battle.UI
     /// ▸ 模块：InventoryTabRailUI（背包页右轨页签：u4 背包 / u5 技能树）
     ///   是什么：贴在 1920×1080 画布右轨的 169×85 两格竖排页签，点击切换背包页的左右内容区，
     ///           只负责“选中态 + 广播选择”，具体显示哪一页由 <see cref="InventoryPanelUI"/> 决定。
-    ///   约束：不持有任何背包数据；不读键盘（Tab/B 由玩家控制器广播，Esc 由 UIPanel 统一处理）。
+    ///   约束：不持有任何背包数据；不读键盘（B 开关由玩家控制器/桥接广播，Esc 由 UIPanel 统一处理）。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class InventoryTabRailUI : MonoBehaviour

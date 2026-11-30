@@ -115,8 +115,9 @@ namespace Rouge.Battle.UI
         [SerializeField] private int fallbackSortingOrder = 220;
 
         [Header("自建兜底")]
-        [Tooltip("场景里没有绑定任何子节点时，运行时自动生成一套最小可用的覆盖 UI（便于场景漏配时也能验证功能）。")]
-        [SerializeField] private bool autoBuildOverlayIfMissing = true;
+        [Tooltip("场景里没有绑定任何子节点时，运行时自动生成一套最小可用的覆盖 UI。\n" +
+                 "已关闭：静默重建画布会让场景与预制体分叉，请用场景构建器修复，缺配置时报错而不是自建。")]
+        [SerializeField] private bool autoBuildOverlayIfMissing;
 
         [Header("调试")]
         [SerializeField] private bool logOverlay;
@@ -142,15 +143,30 @@ namespace Rouge.Battle.UI
             get { return channelPanel != null && channelPanel.activeSelf; }
         }
 
+        /// <summary>覆盖层根节点（探针用来断言它挂在主画布的 LayerOverlay 下）。</summary>
+        public GameObject Root
+        {
+            get { return root; }
+        }
+
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
         private void Awake()
         {
             EnsureSortingOrder();
 
-            if (autoBuildOverlayIfMissing && NeedsAutoBuild())
+            if (NeedsAutoBuild())
             {
-                BuildOverlay();
+                if (autoBuildOverlayIfMissing)
+                {
+                    BuildOverlay();
+                }
+                else
+                {
+                    Debug.LogError("[ExtractionOverlayUI] 场景里没有绑定任何覆盖 UI 节点（根/读条面板/进度条/标题/双轴全为空），"
+                                   + "静默自建画布的兜底已关闭（autoBuildOverlayIfMissing=false）。"
+                                   + "请重新执行「Rouge/T5/② 搭建战斗场景 UI」或「Rouge/Phase 2.2/② 搭建开放地图场景」修复：" + name, this);
+                }
             }
 
             ApplyStaticColors();
@@ -415,7 +431,10 @@ namespace Rouge.Battle.UI
         /// <summary>
         /// 只调整「本组件自己的 Canvas」，绝不修改父级共享画布
         /// （战斗 UI 画布「背包与搜刮」排序 100，改它会连累背包 / 搜刮面板）。
-        /// 组件直接挂在父画布下（自身无 Canvas）时无法独立置顶 → 明确报错，提示改成独立根画布。
+        ///
+        /// 迁移说明：Phase 2.3 起覆盖层并入主画布的 LayerOverlay（画布最后一个子节点），
+        /// 自身没有 Canvas，渲染顺序由「同一画布内的层级顺序」保证 —— 这是预期形态，不再报错；
+        /// 只有连父画布都找不到（挂成了孤立物体）才提示配置错误。
         /// </summary>
         private void EnsureSortingOrder()
         {
@@ -447,11 +466,17 @@ namespace Rouge.Battle.UI
             Canvas inherited = GetComponentInParent<Canvas>();
             if (inherited != null)
             {
-                Debug.LogError("[ExtractionOverlayUI] 组件挂在父画布「" + inherited.name
-                               + "」下且自身没有 Canvas，无法保证撤离读条始终置顶（会被背包面板盖住）。"
-                               + "请在场景里新建独立根画布「ExtractionOverlayCanvas」，把「排序顺序」设为 >="
-                               + minSortingOrder + "，再把本组件挂到该画布下：" + name);
+                if (logOverlay)
+                {
+                    Debug.Log("[ExtractionOverlayUI] 已并入主画布「" + inherited.name
+                              + "」，由同画布内的层级顺序（最后一个子节点 LayerOverlay）保证置顶：" + name);
+                }
+
+                return;
             }
+
+            Debug.LogError("[ExtractionOverlayUI] 找不到任何 Canvas 父级，覆盖层无法参与 UI 渲染。"
+                           + "请把本组件挂到战斗 UI 画布（背包与搜刮）的 LayerOverlay 下：" + name);
         }
 
         private static bool HasParentCanvas(Canvas canvas)

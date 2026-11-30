@@ -19,7 +19,7 @@ namespace Rouge.Battle.Extraction
         /// <summary>玩家离开了撤离触发圈。</summary>
         LeftZone = 1,
 
-        /// <summary>玩家在读条期间受到实际伤害。</summary>
+        /// <summary>玩家在读条期间受到实际伤害（仅当开启 interruptOnDamage 时才会作为中断原因出现）。</summary>
         Damaged = 2,
 
         /// <summary>玩家在读条期间死亡。</summary>
@@ -42,15 +42,17 @@ namespace Rouge.Battle.Extraction
     ///     <c>BattlePlayerUIBridge.SetPlayerSuspended</c> 会直接 <c>player.enabled = false</c>，
     ///     读条依旧要持续推进，所以这里既不听玩家 Update，也不吃 <see cref="TickInteract"/> 的时长。
     ///
-    ///   红线 2（中断但不回收刷怪）：出圈（OnTriggerExit2D）/ 受击（Health.Damaged）/ 阵亡 / 终局已结算
-    ///     都会立即中断读条并广播 <see cref="ChannelInterrupted"/>；读条期间刷出的追击怪
-    ///     **永不回收、不销毁、不重置血量**，中断后继续追击玩家。
+    ///   红线 2（中断但不回收刷怪）：出圈（OnTriggerExit2D）/ 阵亡 / 终局已结算
+    ///     都会立即中断读条并广播 <see cref="ChannelInterrupted"/>；受击是否中断由
+    ///     <see cref="interruptOnDamage"/> 控制（默认关闭：撤离圈内被围攻也能读完）；
+    ///     读条期间刷出的追击怪 **永不回收、不销毁、不重置血量**，中断后继续追击玩家。
     ///
     ///   红线：不提供任何「原地重开 / 重新挑战」入口——读条完成只走
     ///     <see cref="RunOutcomeArbitrator.TryFinishByExtraction"/> 交给终局仲裁。
     ///
-    ///   触发圈：优先生效 OnTriggerEnter2D / OnTriggerExit2D；同时每 0.2 秒
-    ///     用触发体包围盒（或 <c>triggerRadius</c> 半径）做一次兜底判定，避免 2D 触发器缺少
+    ///   触发圈：优先生效 OnTriggerEnter2D / OnTriggerExit2D；同时每 0.2 秒做一次兜底判定
+    ///     （<c>CircleCollider2D</c> 按圆心 + 世界半径，其它形状用 <c>OverlapPoint</c>，
+    ///     无碰撞体时退回 <c>triggerRadius</c>），避免 2D 触发器缺少
     ///     Rigidbody2D 时回调静默失效导致撤离永远起不来 / 永远不断。
     /// </summary>
     [DisallowMultipleComponent]
@@ -113,6 +115,12 @@ namespace Rouge.Battle.Extraction
         [Tooltip("中断后只要玩家还在圈内、冷却结束就自动重新读条（常规撤离）。\n" +
                  "取消勾选时只会在玩家重新进入触发圈时起读条。")]
         [SerializeField] private bool autoRestartAfterInterrupt = true;
+
+        [Tooltip("读条期间玩家受到实际伤害（扣血 > 0）时是否打断撤离。\n" +
+                 "默认关闭：撤离圈内被杂兵围攻也能读完（避免几乎无法完成撤离）；\n" +
+                 "勾选后恢复旧行为（受击立即中断）。\n" +
+                 "出圈 / 阵亡 / 终局已结算 / 主动取消无论如何都会中断。")]
+        [SerializeField] private bool interruptOnDamage;
 
         [Header("触发圈")]
         [Tooltip("触发圈半径（米）。仅在自动创建的 CircleCollider2D 上生效；\n" +
@@ -249,14 +257,30 @@ namespace Rouge.Battle.Extraction
         {
             get
             {
-                return isQuickExtraction
-                    ? "仅保安全格，随身槽将丢失"
-                    : "可整理背包，出圈/受击中断";
+                if (isQuickExtraction)
+                {
+                    return "仅保安全格，随身槽将丢失";
+                }
+
+                // 与 interruptOnDamage 保持一致，避免 UI 提示与实际中断规则不符。
+                return interruptOnDamage
+                    ? "可整理背包，出圈/受击中断"
+                    : "可整理背包，出圈中断";
             }
         }
 
         /// <summary>当前读条玩家（可能为 null）。</summary>
         public JoannaPlayer ChannelingPlayer { get { return _player; } }
+
+        /// <summary>
+        /// 读条期间受击是否中断（对应检视器开关 interruptOnDamage）。
+        /// 默认 false：撤离圈内被围攻也能读完；运行时 / 自检脚本可临时置 true 验证旧行为。
+        /// </summary>
+        public bool InterruptOnDamage
+        {
+            get { return interruptOnDamage; }
+            set { interruptOnDamage = value; }
+        }
 
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
@@ -853,6 +877,13 @@ namespace Rouge.Battle.Extraction
         private void HandlePlayerDamaged(DamageInfo damage, int actualDamage)
         {
             if (!_channeling)
+            {
+                return;
+            }
+
+            // 默认配置：撤离圈内受击不打断读条（用户反馈 #3：被围攻时几乎无法完成撤离）。
+            // 仍保留 Health.Damaged 订阅，便于勾选 interruptOnDamage 后恢复"受击即中断"。
+            if (!interruptOnDamage)
             {
                 return;
             }

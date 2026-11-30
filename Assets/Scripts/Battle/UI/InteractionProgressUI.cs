@@ -71,6 +71,11 @@ namespace Rouge.Battle.UI
         private float manualProgress = -1f;
         private Vector2 lastScreenPoint;
 
+        // 兜底填充贴图：UnityEngine.UI.Image 在 activeSprite == null 时会退回普通矩形绘制，
+        // 完全不理会 type=Filled / fillAmount —— 这正是「只有数字在动、进度条本体不动」的根因。
+        // 预制体里已经指了条状贴图时不会用到它；一旦贴图丢失（构建脚本漏配 / 资源被删）也不会再退化成满格。
+        private Sprite runtimeFillSprite;
+
         /// <summary>当前是否显示。</summary>
         public bool IsVisible { get { return root != null && root.activeSelf; } }
 
@@ -101,6 +106,7 @@ namespace Rouge.Battle.UI
             if (progressFill != null)
             {
                 progressFill.color = progressColor;
+                EnsureFillSprite();
                 progressFill.type = Image.Type.Filled;
                 progressFill.fillMethod = Image.FillMethod.Horizontal;
                 progressFill.fillOrigin = 0;
@@ -262,6 +268,24 @@ namespace Rouge.Battle.UI
 
             if (progressFill != null)
             {
+                // 每帧兜底：一旦贴图被清空 / Image 类型被换掉，Filled 会被静默忽略、条体直接画满，
+                // 所以这里重新校正贴图与填充模式，保证 fillAmount 一定生效。
+                EnsureFillSprite();
+                if (progressFill.type != Image.Type.Filled)
+                {
+                    progressFill.type = Image.Type.Filled;
+                }
+
+                if (progressFill.fillMethod != Image.FillMethod.Horizontal)
+                {
+                    progressFill.fillMethod = Image.FillMethod.Horizontal;
+                }
+
+                if (progressFill.fillOrigin != 0)
+                {
+                    progressFill.fillOrigin = 0;
+                }
+
                 progressFill.fillAmount = show ? Mathf.Clamp01(progress01) : 0f;
             }
 
@@ -273,6 +297,33 @@ namespace Rouge.Battle.UI
                     progressText.gameObject.SetActive(show);
                 }
             }
+        }
+
+        /// <summary>
+        /// 保证填充图一定有 sprite：Image 无 sprite 时不会走 Filled 分支，
+        /// 进度条会一直是满格（只剩数字在变）。缺图时用内置白图生成一个 1×1 纯色 sprite 兜底。
+        /// </summary>
+        private void EnsureFillSprite()
+        {
+            if (progressFill == null || progressFill.sprite != null)
+            {
+                return;
+            }
+
+            if (runtimeFillSprite == null)
+            {
+                Texture2D white = Texture2D.whiteTexture;
+                if (white == null)
+                {
+                    return;
+                }
+
+                runtimeFillSprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height),
+                    new Vector2(0.5f, 0.5f), 100f);
+                runtimeFillSprite.name = "InteractionProgressFill_Runtime";
+            }
+
+            progressFill.sprite = runtimeFillSprite;
         }
 
         private string FormatPrompt(string prompt)

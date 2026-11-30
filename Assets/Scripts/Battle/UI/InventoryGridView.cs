@@ -31,6 +31,10 @@ namespace Rouge.Battle.UI
         [Tooltip("场景里已摆好的格位；为空则按 Capacity 运行时实例化。")]
         [SerializeField] private List<InventorySlotUI> existingSlots = new List<InventorySlotUI>();
 
+        [Header("安全格（中栏）")]
+        [Tooltip("贴身安全格专用容器（中栏随身补给槽下方的金框区域）。留空则安全格仍排在主网格最前，保持旧布局。")]
+        [SerializeField] private RectTransform safeSlotContainer;
+
         [Header("随身补给槽")]
         [Tooltip("随身补给槽格位（[R]）。留空则用 quickSlotPrefab 实例化。")]
         [SerializeField] private InventorySlotUI quickSlotView;
@@ -250,15 +254,28 @@ namespace Rouge.Battle.UI
 
             Transform parent = slotContainer != null ? slotContainer : transform;
 
+            // 安全格（前 SafeSlotCount 格）单独放到中栏专用容器；未配置容器时保持旧布局（全部在主网格）。
+            int safeCount = safeSlotContainer != null && inventory != null
+                ? Mathf.Clamp(inventory.SafeSlotCount, 0, capacity)
+                : 0;
+
             while (slotViews.Count < capacity)
             {
                 int index = slotViews.Count;
+                bool inSafeArea = index < safeCount;
+                Transform targetParent = inSafeArea && safeSlotContainer != null ? (Transform)safeSlotContainer : parent;
+
                 InventorySlotUI view = index < existingSlots.Count ? existingSlots[index] : null;
 
                 if (view == null && slotPrefab != null)
                 {
-                    view = Instantiate(slotPrefab, parent);
-                    view.name = "Slot_" + (index + 1);
+                    view = Instantiate(slotPrefab, targetParent);
+                    view.name = (inSafeArea ? "SafeSlot_" : "Slot_") + (index + 1);
+                }
+                else if (view != null && targetParent != null && view.transform.parent != targetParent)
+                {
+                    // 预制体里已摆好的格位：按「安全格在中栏」的规则归位，保证序列化引用与布局一致。
+                    view.transform.SetParent(targetParent, false);
                 }
 
                 if (view == null)

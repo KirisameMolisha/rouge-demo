@@ -76,6 +76,9 @@ namespace Rouge.Battle.UI
         private bool battleInputBlocked;
         private bool warnedMissingWorldLootPrefab;
 
+        /// <summary>上一次背包开关所在的帧，用于同帧去重（B 双向开关）。</summary>
+        private int lastInventoryToggleFrame = -1;
+
         /// <summary>本次运行共享的路由（注册了本场景的面板）。</summary>
         public UIRouter Router { get { return router; } }
 
@@ -231,13 +234,27 @@ namespace Rouge.Battle.UI
             inventoryPanel.Open();
         }
 
-        /// <summary>开关背包面板。</summary>
+        /// <summary>
+        /// 开关背包面板（B 键双向开关）。
+        /// 键位约定（#4 修订）：<c>B</c> 打开 / 再次 <c>B</c> 关闭；<c>Tab</c> 仍保持解绑（不注册）。
+        /// <c>Esc</c>（UIPanel 的返回语义）与右上角关闭按钮依旧可以关闭背包。
+        /// </summary>
         public void ToggleInventory()
         {
             if (inventoryPanel == null)
             {
+                Debug.LogWarning("[BattleLootUICoordinator] 未配置 InventoryPanelUI。", this);
                 return;
             }
+
+            // 同一帧只认一次：玩家控制器（B 打开）与桥接的「暂停期间 B 关闭」轮询可能在同一帧各触发一次，
+            // 也可能出现「刚关闭、玩家控制器立刻被唤醒又按到同一次 B」的情况；统一在这里去重。
+            if (Time.frameCount == lastInventoryToggleFrame)
+            {
+                return;
+            }
+
+            lastInventoryToggleFrame = Time.frameCount;
 
             if (inventoryPanel.IsOpen)
             {

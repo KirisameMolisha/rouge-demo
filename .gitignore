@@ -32,3 +32,15 @@ sysinfo.txt
 # ===== 操作系统 =====
 .DS_Store
 Thumbs.db
+
+# ===== Agent / 本地临时产物（不入库） =====
+/tools/
+/Captures/
+.agent-tmp/
+__pycache__/
+*.pyc
+*.log
+*_playtest*.txt
+*_request.txt
+*.legacy*.controller
+*.legacy*.prefab

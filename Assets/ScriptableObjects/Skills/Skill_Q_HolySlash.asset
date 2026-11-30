@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d4dfe3f915f14428cbc05f4e2e4136, type: 3}
+  m_Name: Skill_Q_HolySlash
+  m_EditorClassIdentifier: 
+  id: skill_q_holyslash
+  displayName: "\u5723\u5149\u65A9"
+  icon: {fileID: 21300000, guid: b979a8534e8b99f4392ef4d46a00cab0, type: 3}
+  cooldown: 6
+  clipDuration: 2.3333333
+  hitTimeRatio: 0.642857
+  damageMultiplier: 2.2
+  knockbackForce: 5
+  hitShape: 0
+  hitRange: 1.9
+  hitAngle: 160
+  hitBoxSize: {x: 2, y: 1.2}
+  hitOffset: 0.35
+  sweepDegrees: 140
+  skillTag: holy
+  secondarySkillTag: slash
+  description: "\u5723\u5149\u65A9\uFF1A\u9AD8\u4E3E\u957F\u5251\u84C4\u529B\u540E\u5411\u6307\u9488\u65B9\u5411\u5288\u51FA\u5BBD\u9614\u5723\u5149\u5F27\uFF0C\u5BF9\u8EAB\u524D\u6247\u5F62\u8303\u56F4\u9020\u6210\u9AD8\u989D\u4F24\u5BB3\u3002"
+  corruptedDescription: "\u5815\u5723\u88C1\uFF1A\u5723\u5149\u88AB\u8150\u5316\u6D78\u67D3\uFF0C\u5200\u5149\u8303\u56F4\u66F4\u5BBD\u3001\u4F24\u5BB3\u66F4\u9AD8\uFF1B\u4EE3\u4EF7\u662F\u65BD\u653E\u65F6\u81EA\u589E\u8150\u5316\u8D1F\u8377\u3002"

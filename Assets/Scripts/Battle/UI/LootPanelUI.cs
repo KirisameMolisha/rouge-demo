@@ -104,6 +104,12 @@ namespace Rouge.Battle.UI
             get { return UIPanelId.Loot; }
         }
 
+        /// <summary>与背包面板同组互斥（由 UIRouter 统一保证，不再只靠协调器特判）。</summary>
+        protected override UIPanelGroup DefaultPanelGroup
+        {
+            get { return UIPanelGroup.BattleModal; }
+        }
+
         protected override void OnInitialize()
         {
             EnsureInventoryGrid();

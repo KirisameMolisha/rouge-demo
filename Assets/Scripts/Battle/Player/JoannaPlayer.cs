@@ -12,7 +12,7 @@ namespace Rouge.Battle.Player
     /// <summary>
     /// Joanna 的组合根：持有输入、动作状态机与各子系统引用。
     /// 移动表现只有 Idle/Move/Run 三个循环状态，左右由 VisualFacing 翻精灵复用。
-    /// Q/E 目前是占位（Placeholder）：只播放现成技能剪辑，无技能逻辑/伤害/特效。
+    /// Q/E 由 <see cref="PlayerSkillController"/> 驱动：冷却、命中帧、360° 指针判定与真实伤害结算都在该控制器内完成。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class JoannaPlayer : MonoBehaviour
@@ -35,23 +35,18 @@ namespace Rouge.Battle.Player
         [Header("受击")]
         [SerializeField] private float hurtDuration = 0.28f;
 
-        [Header("技能占位（Placeholder）")]
-        [Tooltip("占位（Placeholder）：Q/E 目前只播放 Joanna-HolySlash-Full / Joanna-LightCut-Full，无技能逻辑、伤害、特效或消耗。")]
-        [SerializeField] private float skillCooldown = 1.2f;
-        [Tooltip("占位（Placeholder）：技能剪辑的临时播放时长，不代表正式技能时长。")]
-        [SerializeField] private float skillDuration = 0.28f;
+        [Header("技能（Q / E）")]
+        [Tooltip("Q/E 技能控制器；预制体未挂载时运行时自动 AddComponent 兜底（技能定义资产在控制器上配置）。")]
+        [SerializeField] private PlayerSkillController skillController;
 
         private InputService _input;
         private StateMachine<JoannaState> _fsm;
-        private float _skillQReadyTime;
-        private float _skillEReadyTime;
-        private float _skillEndTime;
-        private bool _placeholderQWarningLogged;
-        private bool _placeholderEWarningLogged;
 
         public InputService Input { get { return _input; } }
         public PlayerMotor Motor { get { return motor; } }
         public PlayerCombat Combat { get { return combat; } }
+        /// <summary>Q/E 技能控制器（冷却 / 命中帧 / 真实伤害；2.4 HUD 可订阅其冷却事件）。</summary>
+        public PlayerSkillController Skills { get { return skillController; } }
         public AimController Aim { get { return aim; } }
         public VisualFacing VisualFacing { get { return visualFacing; } }
         public Health Health { get { return health; } }
@@ -111,6 +106,7 @@ namespace Rouge.Battle.Player
             if (animator == null) animator = GetComponent<Animator>();
 
             ResolveInteractionSystems();
+            ResolveSkillSystem();
 
             _input = new InputService();
             BuildStateMachine();
@@ -157,9 +153,25 @@ namespace Rouge.Battle.Player
             }
         }
 
-        private void WireInteractionSystems()
+        /// <summary>
+        /// Q/E 技能控制器在预制体上应显式挂载并绑定技能定义；其他场景若直接实例化 Joanna，
+        /// 这里运行时兜底挂载（技能定义留空则不会释放，不会产生空施法行为）。
+        /// </summary>
+        private void ResolveSkillSystem()
         {
-            if (playerInventory != null)
+            if (skillController == null)
+            {
+                skillController = GetComponent<PlayerSkillController>();
+            }
+
+            if (skillController == null)
+            {
+                skillController = gameObject.AddComponent<PlayerSkillController>();
+            }
+        }
+
+        private void WireInteractionSystems()
+        {            if (playerInventory != null)
             {
                 playerInventory.InventoryChanged += OnInventoryChanged;
                 playerInventory.OverweightChanged += OnOverweightChanged;
@@ -281,6 +293,11 @@ namespace Rouge.Battle.Player
             if (_fsm.ActiveStateName != JoannaState.Hurt && _fsm.ActiveStateName != JoannaState.Dead)
             {
                 UpdateVisualFacing(move);
+            }
+
+            if (skillController != null)
+            {
+                skillController.Tick(Time.deltaTime);
             }
 
             _fsm.OnLogic();
@@ -467,12 +484,12 @@ namespace Rouge.Battle.Player
                 return;
             }
 
-            if (_input.SkillQPressed && TrySkill(true))
+            if (_input.SkillQPressed && TryBeginSkill(PlayerSkillController.SlotQ))
             {
                 return;
             }
 
-            if (_input.SkillEPressed && TrySkill(false))
+            if (_input.SkillEPressed && TryBeginSkill(PlayerSkillController.SlotE))
             {
                 return;
             }
@@ -554,48 +571,27 @@ namespace Rouge.Battle.Player
             motor.SetControlEnabled(true);
         }
 
-        private bool TrySkill(bool isQ)
+        /// <summary>
+        /// Q/E 释放入口：先向 PlayerSkillController 申请（校验收冷却 / 槽位配置 / 是否已在施法），
+        /// 申请成功后才切换技能状态；命中帧与施法结束均由控制器 TickCast 驱动。
+        /// 申请失败（冷却中 / 槽位未配置）不切状态、不播放动画、不消耗任何资源。
+        /// </summary>
+        private bool TryBeginSkill(int slot)
         {
-            float readyTime = isQ ? _skillQReadyTime : _skillEReadyTime;
-            if (Time.time < readyTime)
+            if (skillController == null || !skillController.TryBeginCast(slot))
             {
                 return false;
             }
 
-            if (isQ)
-            {
-                _skillQReadyTime = Time.time + skillCooldown;
-            }
-            else
-            {
-                _skillEReadyTime = Time.time + skillCooldown;
-            }
-
-            if (isQ)
-            {
-                if (!_placeholderQWarningLogged)
-                {
-                    _placeholderQWarningLogged = true;
-                    Debug.LogWarning("[Placeholder] Q 技能为占位实现：仅播放 Joanna-HolySlash-Full 动画，无技能逻辑、伤害或特效。");
-                }
-            }
-            else if (!_placeholderEWarningLogged)
-            {
-                _placeholderEWarningLogged = true;
-                Debug.LogWarning("[Placeholder] E 技能为占位实现：仅播放 Joanna-LightCut-Full 动画，无技能逻辑、伤害或特效。");
-            }
-
-            _fsm.RequestStateChange(isQ ? JoannaState.SkillQ : JoannaState.SkillE, true);
+            _fsm.RequestStateChange(
+                slot == PlayerSkillController.SlotQ ? JoannaState.SkillQ : JoannaState.SkillE,
+                true);
             return true;
         }
 
-        /// <summary>
-        /// 占位（Placeholder）：仅播放现成技能剪辑，不产生伤害/特效/资源消耗；
-        /// 正式技能系统接入时替换本方法及 Animator 的 SkillQ/SkillE 状态。
-        /// </summary>
+        /// <summary>进入技能状态：定身并播放对应技能剪辑；冷却与命中帧由 PlayerSkillController 管理。</summary>
         private void EnterSkill(JoannaState skillState)
         {
-            _skillEndTime = Time.time + skillDuration;
             motor.SetControlEnabled(false);
             motor.Stop();
             PlayAnimator(skillState == JoannaState.SkillQ ? "SkillQ" : "SkillE");
@@ -603,10 +599,12 @@ namespace Rouge.Battle.Player
 
         private void TickSkill()
         {
-            if (Time.time >= _skillEndTime)
+            if (skillController != null && skillController.TickCast(Time.deltaTime))
             {
-                _fsm.RequestStateChange(GetLocomotionState(), true);
+                return;
             }
+
+            _fsm.RequestStateChange(GetLocomotionState(), true);
         }
 
         // ───────────────────────────── 交互读条 ─────────────────────────────
@@ -709,6 +707,11 @@ namespace Rouge.Battle.Player
             motor.ApplyHurtLock(hurtDuration);
             motor.SetControlEnabled(false);
             combat.EndAttack();
+            if (skillController != null)
+            {
+                skillController.CancelCast();
+            }
+
             PlayAnimator("Hurt");
 
             if (hurtFeedback != null)
@@ -735,6 +738,11 @@ namespace Rouge.Battle.Player
             motor.SetControlEnabled(false);
             motor.Stop();
             combat.EndAttack();
+            if (skillController != null)
+            {
+                skillController.CancelCast();
+            }
+
             aim.SetAimEnabled(false);
             PlayAnimator("Dead");
 
@@ -761,7 +769,28 @@ namespace Rouge.Battle.Player
                 return;
             }
 
+            // 技能霸体：Q / E 施法期间（含申请成功的同一帧）受伤照常扣血并给受击反馈，
+            // 但不切入 Hurt、不播放受击动画、不打断技能动画与 E 技能冲刺。
+            if (IsSkillCasting())
+            {
+                if (hurtFeedback != null)
+                {
+                    hurtFeedback.PlayHurtFlash();
+                }
+
+                return;
+            }
+
             _fsm.RequestStateChange(JoannaState.Hurt, true);
+        }
+
+        /// <summary>是否处于 Q / E 技能释放过程（状态已切到技能，或本帧刚申请成功、状态切换尚未落地）。</summary>
+        private bool IsSkillCasting()
+        {
+            JoannaState state = CurrentState;
+            return state == JoannaState.SkillQ
+                || state == JoannaState.SkillE
+                || (skillController != null && skillController.IsCasting);
         }
 
         private void OnDied(DeathCause cause)

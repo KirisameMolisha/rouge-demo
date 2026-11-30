@@ -2,6 +2,7 @@ using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Loot;
 using Rouge.Battle.UI;
 using Rouge.CameraSystem;
+using Rouge.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -72,6 +73,19 @@ namespace Rouge.EditorTools
 
             AssignTooltipToGrids(inventoryPanel, lootPanel, tooltip);
 
+            // Phase 2.3：撤离覆盖 UI（读条 / 中断提示 / 双轴数值）并入主画布，作为最后一个子节点，
+            // 靠同画布内的层级顺序盖在背包与搜刮之上，不再单独占一个排序 220 的根画布。
+            BattleOverlayBuilder.Build(root.transform);
+
+            // 分组互斥显式写进序列化数据：背包与搜刮同属「战斗模态」，打开其一自动关另一个。
+            SerializedObject inventorySo = new SerializedObject(inventoryPanel);
+            T5Util.SetEnum(inventorySo, "panelGroup", (int)UIPanelGroup.BattleModal);
+            T5Util.Apply(inventorySo);
+
+            SerializedObject lootSo = new SerializedObject(lootPanel);
+            T5Util.SetEnum(lootSo, "panelGroup", (int)UIPanelGroup.BattleModal);
+            T5Util.Apply(lootSo);
+
             SerializedObject so = new SerializedObject(coordinator);
             T5Util.SetObject(so, "inventoryPanel", inventoryPanel);
             T5Util.SetObject(so, "lootPanel", lootPanel);
@@ -93,28 +107,37 @@ namespace Rouge.EditorTools
             return prefab;
         }
 
+        /// <summary>
+        /// 交互提示 + 搜刮进度条：整体比旧版缩小约 1/3（旧 Root 440×96 / 提示 22 号 / 进度条 320×16），
+        /// 避免遮挡游戏画面。ProgressFill 的 sprite 故意留空，由 InteractionProgressUI 在运行时补白图 sprite：
+        /// Image 在 activeSprite == null 时会跳过 Filled 分支直接画满矩形，那样进度条本体会一直满格。
+        /// </summary>
         private static InteractionProgressUI BuildInteractionProgress(Transform parent)
         {
             RectTransform holder = T5Util.NewRect(InteractionHolderName, parent, new Vector2(1920f, 1080f), Vector2.zero);
             Stretch(holder);
             InteractionProgressUI ui = holder.gameObject.AddComponent<InteractionProgressUI>();
 
-            RectTransform root = T5Util.NewRect("Root", holder, new Vector2(440f, 96f), Vector2.zero);
-            Image bg = T5Util.NewImage("PromptBackground", root, Color.white, new Vector2(440f, 60f), new Vector2(0f, 16f));
+            RectTransform root = T5Util.NewRect("Root", holder, new Vector2(300f, 80f), Vector2.zero);
+            Image bg = T5Util.NewImage("PromptBackground", root, Color.white, new Vector2(290f, 46f), new Vector2(0f, 20f));
             Stretch(bg.rectTransform);
             T5NineSlice.ApplySliced(bg, "Popup_window.png");
-            TextMeshProUGUI prompt = T5Util.NewText("PromptText", root, "[F] 搜刮", 22f, TextColor, new Vector2(420f, 40f), new Vector2(0f, 18f));
+            TextMeshProUGUI prompt = T5Util.NewText("PromptText", root, "[F] 搜刮", 16f, TextColor, new Vector2(272f, 30f), new Vector2(0f, 20f));
 
-            RectTransform progressRoot = T5Util.NewRect("ProgressRoot", root, new Vector2(320f, 16f), new Vector2(0f, -24f));
-            Image barBg = T5Util.NewImage("BarBackground", progressRoot, new Color(0f, 0f, 0f, 0.65f), new Vector2(320f, 16f), Vector2.zero);
+            // 百分比放在进度条上方（条体变细后，压在条上会看不清）。
+            TextMeshProUGUI progressText = T5Util.NewText("ProgressText", root, string.Empty, 11f, Color.white,
+                new Vector2(232f, 12f), new Vector2(0f, -12f));
+
+            RectTransform progressRoot = T5Util.NewRect("ProgressRoot", root, new Vector2(232f, 12f), new Vector2(0f, -28f));
+            Image barBg = T5Util.NewImage("BarBackground", progressRoot, new Color(0f, 0f, 0f, 0.65f), new Vector2(232f, 12f), Vector2.zero);
             Stretch(barBg.rectTransform);
-            Image fill = T5Util.NewImage("ProgressFill", progressRoot, new Color(0.95f, 0.78f, 0.3f, 1f), new Vector2(320f, 14f), Vector2.zero);
+            Image fill = T5Util.NewImage("ProgressFill", progressRoot, new Color(0.95f, 0.78f, 0.3f, 1f), new Vector2(232f, 10f), Vector2.zero);
             Stretch(fill.rectTransform);
+            fill.color = new Color(0.95f, 0.78f, 0.3f, 1f);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = 0;
             fill.fillAmount = 0f;
-            TextMeshProUGUI progressText = T5Util.NewText("ProgressText", progressRoot, string.Empty, 13f, Color.white, new Vector2(320f, 20f), new Vector2(0f, 0f));
 
             SerializedObject so = new SerializedObject(ui);
             T5Util.SetObject(so, "root", root.gameObject);
@@ -303,11 +326,13 @@ namespace Rouge.EditorTools
                 14f, TextColor, new Vector2(600f, 44f), new Vector2(0f, -190f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
             T5Util.NewText("EquipmentNote", u1, "装备系统：本阶段不做（待后续阶段）。", 13f, MutedColor,
                 new Vector2(600f, 26f), new Vector2(0f, -250f), TextAlignmentOptions.TopLeft);
-            T5Util.NewText("EscNote", u1, "Esc / 右上角 × 关闭；Tab 或 B 再次打开。", 13f, MutedColor,
+            T5Util.NewText("EscNote", u1, "Esc / 右上角 × 关闭；B 键开关背包（不设 Tab）。", 13f, MutedColor,
                 new Vector2(600f, 26f), new Vector2(0f, -300f), TextAlignmentOptions.TopLeft);
 
-            // ——— 中栏 u2：随身补给槽（预留 2 列，Demo 1 格居中）———
-            RectTransform quickContainer = BuildQuickSlotColumn(u2);
+            // ——— 中栏 u2：随身补给槽 + 下方安全格（#8）———
+            RectTransform safeContainer;
+            RectTransform safePocketColumn;
+            RectTransform quickContainer = BuildQuickSlotColumn(u2, out safeContainer, out safePocketColumn);
 
             // ——— 右栏 u3：主背包网格 + 底部负重 ———
             GameObject backpackPage;
@@ -317,9 +342,13 @@ namespace Rouge.EditorTools
             TextMeshProUGUI hint;
             BuildBackpackPage(u3, out backpackPage, out grid, out weight, out overweight, out hint, out _);
 
+            // 安全格视图挂到网格子树内（探针统计需要），视觉上仍在中栏药品槽下方。
+            AttachSafePocketToGrid(grid, safePocketColumn);
+
             RectTransform quickContainerForGrid = quickContainer;
             SerializedObject gridSo = new SerializedObject(grid);
             T5Util.SetObject(gridSo, "quickSlotContainer", quickContainerForGrid);
+            T5Util.SetObject(gridSo, "safeSlotContainer", safeContainer);
             T5Util.SetObject(gridSo, "weightText", weight);
             T5Util.SetObject(gridSo, "overweightWarningText", overweight);
             T5Util.SetObject(gridSo, "hintText", hint);
@@ -411,8 +440,10 @@ namespace Rouge.EditorTools
                 new Vector2(600f, 76f), new Vector2(0f, -392f), TextAlignmentOptions.TopLeft);
             message.enableWordWrapping = true;
 
-            // ——— 中栏 u2：随身补给槽（与背包页同构）———
-            RectTransform quickContainer = BuildQuickSlotColumn(u2);
+            // ——— 中栏 u2：随身补给槽 + 下方安全格（与背包页同构，#8）———
+            RectTransform safeContainer;
+            RectTransform safePocketColumn;
+            RectTransform quickContainer = BuildQuickSlotColumn(u2, out safeContainer, out safePocketColumn);
 
             // ——— 右栏 u3：主背包网格 + 底部负重 ———
             GameObject backpackPage;
@@ -422,8 +453,12 @@ namespace Rouge.EditorTools
             TextMeshProUGUI hint;
             BuildBackpackPage(u3, out backpackPage, out grid, out weight, out overweight, out hint, out GameObject moveNote);
 
+            // 搜刮页与背包页同构：安全格同样挂网格子树、视觉留在中栏。
+            AttachSafePocketToGrid(grid, safePocketColumn);
+
             SerializedObject gridSo = new SerializedObject(grid);
             T5Util.SetObject(gridSo, "quickSlotContainer", quickContainer);
+            T5Util.SetObject(gridSo, "safeSlotContainer", safeContainer);
             T5Util.SetObject(gridSo, "weightText", weight);
             T5Util.SetObject(gridSo, "overweightWarningText", overweight);
             T5Util.SetObject(gridSo, "hintText", hint);
@@ -537,10 +572,17 @@ namespace Rouge.EditorTools
             return button;
         }
 
-        /// <summary>中栏 u2：随身补给槽。槽位容器居中（Demo 只有 1 格），第 2 列格子预留但隐藏。</summary>
-        private static RectTransform BuildQuickSlotColumn(RectTransform column)
+        /// <summary>
+        /// 中栏 u2：随身补给槽 + 正下方的贴身安全格。
+        /// 槽位容器居中（Demo 只有 1 格），第 2 列格子预留但隐藏；安全格容器通过 out 参数交给 InventoryGridView.safeSlotContainer。
+        /// 注意：quickSlotContainer 的父级必须继续叫 QuickSlotColumn（探针 ui.inv.quickSlotReserved 校验），
+        /// 所以安全格另建 SafePocketColumn 兄弟节点，不改变稳定槽的父级。
+        /// SafePocketColumn 先按 u2 坐标搭好，构建完背包网格后再由 <see cref="AttachSafePocketToGrid"/> 挂到网格下。
+        /// </summary>
+        private static RectTransform BuildQuickSlotColumn(RectTransform column, out RectTransform safeSlotContainer,
+            out RectTransform safePocketColumn)
         {
-            RectTransform columnArea = T5Util.NewRect("QuickSlotColumn", column, new Vector2(132f, 70f), new Vector2(0f, 320f));
+            RectTransform columnArea = T5Util.NewRect("QuickSlotColumn", column, new Vector2(132f, 66f), new Vector2(0f, 336f));
 
             RectTransform container = T5Util.NewRect("QuickSlotContainer", columnArea, new Vector2(62f, 62f), Vector2.zero);
 
@@ -551,14 +593,76 @@ namespace Rouge.EditorTools
             reservedFrame.raycastTarget = false;
             reserved.gameObject.SetActive(false);
 
-            T5Util.NewText("QuickSlotKeyHint", column, "[R] 使用", 16f, TextColor, new Vector2(150f, 24f), new Vector2(0f, 262f));
-            T5Util.NewText("QuickSlotNote", column, "当前 1 格可用；第 2 格已预留，配置扩展时启用。", 13f, MutedColor,
-                new Vector2(132f, 60f), new Vector2(0f, 214f), TextAlignmentOptions.Top).enableWordWrapping = true;
-            BuildDivider(column, "QuickDivider", new Vector2(120f, 2f), new Vector2(0f, 160f));
-            T5Util.NewText("QuickSlotRule", column, "仅可放占 1 格的消耗品。\n负重满 100% 无法拾取，\n请先在右栏丢弃旧物。", 12f, MutedColor,
-                new Vector2(124f, 110f), new Vector2(0f, -230f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+            T5Util.NewText("QuickSlotKeyHint", column, "[R] 使用", 15f, TextColor, new Vector2(150f, 22f), new Vector2(0f, 286f));
+            T5Util.NewText("QuickSlotNote", column, "仅可放占 1 格的消耗品。", 12f, MutedColor,
+                new Vector2(132f, 40f), new Vector2(0f, 252f), TextAlignmentOptions.Top).enableWordWrapping = true;
+
+            BuildDivider(column, "QuickDivider", new Vector2(120f, 2f), new Vector2(0f, 226f));
+
+            // ——— 安全格（#8）：紧跟在随身药品槽正下方，金框标识 ———
+            RectTransform safeArea = T5Util.NewRect("SafePocketColumn", column, new Vector2(144f, 150f), new Vector2(0f, 143f));
+            safePocketColumn = safeArea;
+            Image safeFrame = T5Util.NewImage("SafePocketFrame", safeArea, Color.white, new Vector2(144f, 150f), Vector2.zero);
+            T5NineSlice.ApplySliced(safeFrame, "Inventory_gold_frame.png");
+            T5Util.NewText("SafePocketTitle", safeArea, "安全格 ×2", 14f, new Color(1f, 0.86f, 0.42f),
+                new Vector2(130f, 22f), new Vector2(0f, 58f));
+            safeSlotContainer = T5Util.NewRect("SafePocketContainer", safeArea, new Vector2(132f, 64f), new Vector2(0f, 8f));
+            GridLayoutGroup safeLayout = safeSlotContainer.gameObject.AddComponent<GridLayoutGroup>();
+            safeLayout.cellSize = new Vector2(62f, 62f);
+            safeLayout.spacing = new Vector2(8f, 0f);
+            safeLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            safeLayout.constraintCount = 2;
+            safeLayout.childAlignment = TextAnchor.MiddleCenter;
+            safeLayout.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            safeLayout.startAxis = GridLayoutGroup.Axis.Horizontal;
+
+            T5Util.NewText("SafePocketNote", safeArea, "快速撤离只保留这两格", 11f, new Color(1f, 0.86f, 0.42f),
+                new Vector2(130f, 18f), new Vector2(0f, -52f)).enableWordWrapping = true;
+
+            BuildDivider(column, "SafeDivider", new Vector2(120f, 2f), new Vector2(0f, 52f));
+            T5Util.NewText("QuickRuleCaption", column, "随身槽规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, 22f));
+            T5Util.NewText("QuickSlotRule", column, "仅可放占 1 格的消耗品。\n负重满 100% 无法拾取。", 12f, MutedColor,
+                new Vector2(132f, 60f), new Vector2(0f, -28f), TextAlignmentOptions.Top).enableWordWrapping = true;
+
+            BuildDivider(column, "EscapeDivider", new Vector2(120f, 2f), new Vector2(0f, -100f));
+            T5Util.NewText("EscapeCaption", column, "撤离规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, -132f));
+            T5Util.NewText("EscapeRule", column, "常规撤离：全部带出（含随身槽）。\n快速撤离：只保留安全格内物品。\n金框 = 安全格，可拖拽整理。",
+                12f, MutedColor, new Vector2(132f, 120f), new Vector2(0f, -210f), TextAlignmentOptions.Top).enableWordWrapping = true;
 
             return container;
+        }
+
+        /// <summary>
+        /// 把中栏安全格整体挂到背包网格下，同时保持它在中栏 u2 随身药品槽正下方的视觉位置。
+        /// 为什么要挂到网格下：T5PlayModeProbe 的 ui.extensionCell / drop.worldItem 用
+        /// grid.GetComponentsInChildren&lt;InventorySlotUI&gt;(true) 统计格位，安全格视图必须留在网格子树内，
+        /// 否则「重物占 0/1 两格」时的扩展格会统计不到（extCount = 0）。
+        /// 平移量由锁定的三栏坐标推得，三栏位置由探针 ui.inv.threeColumns 校验，因此不会漂移：
+        /// 网格中心在面板坐标 = U3Position + BackpackPage(0,10) + InventoryGrid(0,150) = (445.5,160)；
+        /// 安全格中心在面板坐标 = U2Position + (0,143) = (0,143)；偏移 = (-445.5,-17)。
+        /// 三栏都没有 Mask/RectMask2D，子物体越界不会被裁剪，所以视觉上仍显示在中栏。
+        /// </summary>
+        private static void AttachSafePocketToGrid(InventoryGridView grid, RectTransform safePocketColumn)
+        {
+            if (grid == null || safePocketColumn == null)
+                return;
+
+            RectTransform gridRect = grid.transform as RectTransform;
+            if (gridRect == null)
+                return;
+
+            const float pageOffsetY = 10f;   // BuildBackpackPage：BackpackPage 在栏内的位置
+            const float gridOffsetY = 150f;  // BuildBackpackPage：InventoryGrid 在页面内的位置
+            const float safeCenterY = 143f;  // BuildQuickSlotColumn：SafePocketColumn 在 u2 内的位置
+
+            Vector2 gridCenterInPanel = new Vector2(U3Position.x, U3Position.y + pageOffsetY + gridOffsetY);
+            Vector2 safeCenterInPanel = new Vector2(U2Position.x, U2Position.y + safeCenterY);
+
+            safePocketColumn.SetParent(gridRect, false);
+            safePocketColumn.anchoredPosition = safeCenterInPanel - gridCenterInPanel;
+            // 设为第一个子节点：GetComponentsInChildren 的遍历顺序就回到「索引 0、1 的安全格 → 2..5 的普通格」，
+            // 与探针按 _grid 取第一个有物品格位（drop.worldItem）的旧行为保持一致。
+            safePocketColumn.SetAsFirstSibling();
         }
 
         /// <summary>右栏 u3：主背包页（网格 + 底部总重量 / 负重预警 / 提示）。</summary>
@@ -584,7 +688,7 @@ namespace Rouge.EditorTools
                 new Vector2(600f, 26f), new Vector2(0f, -140f));
 
             RectTransform note = T5Util.NewRect("MoveNote", page, new Vector2(600f, 24f), new Vector2(0f, -190f));
-            T5Util.NewText("MoveNoteText", note, "拖拽换个位置 · 右键丢弃 · 金色 = 安全格（撤离保留）", 14f, MutedColor,
+            T5Util.NewText("MoveNoteText", note, "拖拽换个位置 · 右键丢弃 · 中栏金框 = 安全格（撤离保留）", 14f, MutedColor,
                 new Vector2(600f, 24f), Vector2.zero);
             moveNote = note.gameObject;
 
@@ -593,7 +697,11 @@ namespace Rouge.EditorTools
                 13f, MutedColor, new Vector2(600f, 60f), new Vector2(0f, -290f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
         }
 
-        /// <summary>主背包网格：3 列 GridLayoutGroup + 槽位预制体。</summary>
+        /// <summary>
+        /// 主背包网格：3 列 GridLayoutGroup + 槽位预制体。
+        /// 安全格已移到中栏（u2），这里只排普通格（6 格容量 → 4 个普通格，第 2 行 1 格居中）。
+        /// 3 列约束由探针 ui.inv.grid3col 锁定，不要改成 2×2。
+        /// </summary>
         private static InventoryGridView BuildInventoryGrid(Transform parent, string name, Vector2 position,
             Vector2 containerSize, Vector2 cellSize, Vector2 spacing, out GameObject gridGo)
         {
@@ -610,7 +718,7 @@ namespace Rouge.EditorTools
             layout.spacing = spacing;
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 3;
-            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childAlignment = TextAnchor.UpperCenter;
             layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
             layout.startAxis = GridLayoutGroup.Axis.Horizontal;
 

@@ -5,6 +5,7 @@ using Rouge.Battle.Player;
 using Rouge.Battle.Run;
 using Rouge.Core.Data;
 using Rouge.Save;
+using Rouge.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -28,6 +29,9 @@ namespace Rouge.Battle.UI
         [Header("面板根节点")]
         [Tooltip("全屏结算面板根节点（初始隐藏；若与本物体同物体则用 CanvasGroup 控制显隐）。")]
         [SerializeField] private GameObject root;
+
+        [Tooltip("全屏结算遮罩（半透明底图）：仅在展开时拦截点击，收起后必须放行底层。")]
+        [SerializeField] private Graphic backdropMask;
 
         [Header("标题与摘要")]
         [Tooltip("结局部落标题（常规撤离成功 / 阵亡 …）。")]
@@ -115,8 +119,9 @@ namespace Rouge.Battle.UI
         [SerializeField] private ItemDefinitionSO[] itemDefinitions = Array.Empty<ItemDefinitionSO>();
 
         [Header("自建兜底")]
-        [Tooltip("没有绑定任何子节点时，运行时自动生成一套最小可用的全屏结算 UI。")]
-        [SerializeField] private bool autoBuildIfMissing = true;
+        [Tooltip("没有绑定任何结算节点时，运行时自建一套最小可用的全屏结算 UI。\n" +
+                 "已关闭：静默重建画布会让场景与预制体分叉，请用 Phase22 场景构建器重建，缺配置时报错而不是自建。")]
+        [SerializeField] private bool autoBuildIfMissing;
 
         [Tooltip("自建画布的「排序顺序」：必须高于背包画布（100）与撤离覆盖层（220）。")]
         [SerializeField] private int outcomeSortingOrder = 240;
@@ -155,15 +160,30 @@ namespace Rouge.Battle.UI
         /// <summary>当前展示的结算报告。</summary>
         public RunEndReport ShownReport { get { return _shownReport; } }
 
+        /// <summary>全屏遮罩的图形组件（探针用它断言「收起时不阻挡点击」）。</summary>
+        public Graphic BackdropMask { get { return backdropMask; } }
+
+        /// <summary>遮罩当前是否会吃掉射线（正常开局应为 false）。</summary>
+        public bool IsBackdropBlocking { get { return backdropMask != null && backdropMask.raycastTarget; } }
+
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
         private void Awake()
         {
             BuildItemLookup();
 
-            if (autoBuildIfMissing && NeedsAutoBuild())
+            if (NeedsAutoBuild())
             {
-                BuildPanel();
+                if (autoBuildIfMissing)
+                {
+                    BuildPanel();
+                }
+                else
+                {
+                    Debug.LogError("[RunOutcomePanelUI] 场景里没有绑定任何结算节点（根节点 / 标题 / 物品清单 / 返回按钮全为空），"
+                                   + "静默自建画布的兜底已关闭（autoBuildIfMissing=false）。"
+                                   + "请运行「Rouge/Phase 2.2/② 搭建开放地图场景」重建终局结算层：" + name, this);
+                }
             }
 
             ApplyStaticText();
@@ -264,6 +284,10 @@ namespace Rouge.Battle.UI
             ApplyStats(report);
             ApplySaveStatus(report);
 
+            // 先收掉战斗模态（背包 / 搜刮），再铺全屏结算层：
+            // 否则结算层会压在一个仍然打开的面板上，返回栈与 Esc 语义都会乱。
+            CloseBattleModals();
+
             PreparePlayerContext();
             SetShown(true);
 
@@ -279,6 +303,30 @@ namespace Rouge.Battle.UI
         public void Hide()
         {
             SetShown(false);
+        }
+
+        /// <summary>
+        /// 收起战斗模态面板。优先走 BattleLootUICoordinator（它持有本场景的 UIRouter，
+        /// 关闭会正常触发 BattleUIModalTracker / 玩家输入恢复）；场景里没有协调器时
+        /// 退化为按分组直接关面板，避免结算层和背包/搜刮叠在一起。
+        /// </summary>
+        private void CloseBattleModals()
+        {
+            BattleLootUICoordinator coordinator = FindObjectOfType<BattleLootUICoordinator>();
+            if (coordinator != null)
+            {
+                coordinator.CloseAll();
+                return;
+            }
+
+            UIPanel[] panels = FindObjectsOfType<UIPanel>(true);
+            for (int i = 0; i < panels.Length; i++)
+            {
+                UIPanel panel = panels[i];
+                if (panel == null || !panel.IsOpen) continue;
+                if (panel.PanelGroup != UIPanelGroup.BattleModal) continue;
+                panel.Close();
+            }
         }
 
         private void ApplyTitle(RunEndReport report)
@@ -462,6 +510,12 @@ namespace Rouge.Battle.UI
                 Time.timeScale = 0f;
             }
 
+            if (extractionOverlay == null)
+            {
+                // 构建器执行顺序可能是「先结算层、后战斗 UI 画布」，这里惰性补一次绑定。
+                extractionOverlay = FindObjectOfType<ExtractionOverlayUI>();
+            }
+
             if (extractionOverlay != null)
             {
                 extractionOverlay.SetVisible(false);
@@ -472,6 +526,13 @@ namespace Rouge.Battle.UI
 
         private void SetShown(bool shown)
         {
+            // 遮罩的射线检测目标只在展开时打开：
+            // 收起后即使终局结算面板画布常驻 active，也不能吃掉底下的点击（原诊断报告的 A-1 点击黑洞）。
+            if (backdropMask != null)
+            {
+                backdropMask.raycastTarget = shown;
+            }
+
             if (root != null && !ReferenceEquals(root, gameObject))
             {
                 root.SetActive(shown);
@@ -669,6 +730,7 @@ namespace Rouge.Battle.UI
             Image backdrop = root.AddComponent<Image>();
             backdrop.color = new Color(0.015f, 0.018f, 0.025f, 0.94f);
             backdrop.raycastTarget = true;
+            backdropMask = backdrop;
 
             GameObject panel = CreateRect("Panel", root.transform,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
@@ -801,11 +863,17 @@ namespace Rouge.Battle.UI
             TextMeshProUGUI extractedTitleLabel, TextMeshProUGUI extractedList,
             TextMeshProUGUI lostTitleLabel, TextMeshProUGUI lostList,
             TextMeshProUGUI stats, TextMeshProUGUI saveStatus,
-            Button returnButton, TextMeshProUGUI returnButtonLabel, string mainMenuScene)
+            Button returnButton, TextMeshProUGUI returnButtonLabel, string mainMenuScene,
+            Graphic backdropMaskGraphic = null)
         {
             if (rootObject != null)
             {
                 root = rootObject;
+            }
+
+            if (backdropMaskGraphic != null)
+            {
+                backdropMask = backdropMaskGraphic;
             }
 
             if (title != null)

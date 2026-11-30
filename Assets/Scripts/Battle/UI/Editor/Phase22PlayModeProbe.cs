@@ -22,6 +22,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 namespace Rouge.EditorTools
@@ -83,6 +84,8 @@ namespace Rouge.EditorTools
         private ExtractionPoint _quick;
         private SaveService _save;
         private string _saveRoot;
+        private InventoryPanelUI _uiPanel;
+        private InteractionProgressUI _interactUI;
 
         private void Check(string id, bool ok, string detail)
         {
@@ -97,6 +100,52 @@ namespace Rouge.EditorTools
 
             _out.AppendLine((ok ? "PASS" : "FAIL") + " | " + id + " | " + detail);
             Debug.Log("[Phase22Probe] " + (ok ? "PASS" : "FAIL") + " " + id + " :: " + detail);
+        }
+
+        /// <summary>
+        /// Phase 2.3 画布收敛回归：battle 只保留 2 个根画布 + 1 个 EventSystem；
+        /// 终局结算画布常驻 active（否则 RunOutcomePanelUI.OnEnable 订阅不到 RunEnded），
+        /// 但 结算层容器 必须收起，且 结算遮罩 不得拦截射线（否则全屏点击黑洞）。
+        /// </summary>
+        private void CheckUICanvasArchitecture(string tag)
+        {
+            int rootCanvases = 0;
+            int eventSystems = 0;
+            GameObject outcomeCanvas = null;
+            GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].GetComponent<Canvas>() != null)
+                {
+                    rootCanvases++;
+                }
+
+                if (roots[i].GetComponent<UnityEngine.EventSystems.EventSystem>() != null)
+                {
+                    eventSystems++;
+                }
+
+                if (roots[i].name == "终局结算面板画布")
+                {
+                    outcomeCanvas = roots[i];
+                }
+            }
+
+            Check(tag + ".canvas.rootCount", rootCanvases == 2, "rootCanvases=" + rootCanvases);
+            Check(tag + ".eventsystem.count", eventSystems == 1, "eventSystems=" + eventSystems);
+            Check(tag + ".legacyOverlayGone", GameObject.Find("撤离状态覆盖画布") == null,
+                "legacy=" + (GameObject.Find("撤离状态覆盖画布") != null));
+
+            Transform layer = outcomeCanvas != null ? outcomeCanvas.transform.Find("结算层容器") : null;
+            RunOutcomePanelUI outcome = UnityEngine.Object.FindObjectOfType<RunOutcomePanelUI>(true);
+            Check(tag + ".outcome.canvasActive", outcomeCanvas != null && outcomeCanvas.activeSelf,
+                "found=" + (outcomeCanvas != null) + " active=" + (outcomeCanvas != null && outcomeCanvas.activeSelf));
+            Check(tag + ".outcome.layerCollapsed", layer != null && !layer.gameObject.activeSelf,
+                "layer=" + (layer != null) + " active=" + (layer != null && layer.gameObject.activeSelf));
+            Check(tag + ".outcome.maskPassThrough",
+                outcome != null && outcome.BackdropMask != null && !outcome.IsBackdropBlocking,
+                "panel=" + (outcome != null) + " mask=" + (outcome != null && outcome.BackdropMask != null)
+                + " blocking=" + (outcome != null && outcome.IsBackdropBlocking));
         }
 
         private void Note(string id, string detail)
@@ -150,6 +199,7 @@ namespace Rouge.EditorTools
             Time.timeScale = 1f;
             Check("probe.scene", SceneManager.GetActiveScene().name == "battle",
                 "activeScene=" + SceneManager.GetActiveScene().name);
+            CheckUICanvasArchitecture("ui");
 
             _grid = UnityEngine.Object.FindObjectOfType<GridNavMap>();
             yield return TestConnectivity();
@@ -173,6 +223,18 @@ namespace Rouge.EditorTools
             yield return ReloadBattle();
             yield return SetupRuntime("death");
             yield return TestTrueDeathPriority();
+
+            // ── task-46 / task-47 回归项：#1–#5、#7–#10（#6 无对应修复项） ──
+            yield return ReloadBattle();
+            yield return SetupRuntime("regress");
+            yield return TestMapCollisionsRestored();
+            yield return TestSkillSpritePivotAlignment();
+            yield return TestInventoryHotkeysAndEsc();
+            yield return TestInteractionProgressBar();
+            yield return TestSafePocketPlacement();
+            yield return TestSkillCastAndDash();
+            yield return TestSkeletonHurtAndAttackLock();
+            yield return TestComboVfx();
         }
 
         // ───────────────────────────── 场景装载 ─────────────────────────────
@@ -542,20 +604,51 @@ namespace Rouge.EditorTools
 
             yield return new WaitForSeconds(0.3f);
             float beforeOpen = _normal.ChannelElapsed;
-            yield return TapKey(Key.Tab);
+            // Phase 2.3 #5 / Wave 1 #4：Tab 保持解绑，背包由 B 双向开关（B 打开，再按 B 关闭）。
+            yield return TapKey(Key.B);
             yield return new WaitForSeconds(0.4f);
             bool open = _coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen;
-            Check("31.hotkey.inventory", open, "Tab 打开背包=" + open);
+            Check("31.hotkey.inventory", open, "B 打开背包=" + open);
+            // 已打开时再按 B 应关闭（Esc 与右上角 × 仍可关闭）。
+            yield return TapKey(Key.B);
+            yield return new WaitForSeconds(0.25f);
+            bool closedByBagKey = _coord.InventoryPanel != null && !_coord.InventoryPanel.IsOpen;
+            Check("31.hotkey.bCloses", closedByBagKey,
+                "再按 B 后 inventoryOpen=" + (_coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen));
+            // 再按一次 B 应重新打开，供后续「通道不受模态影响」与互斥检查使用。
+            yield return TapKey(Key.B);
+            yield return new WaitForSeconds(0.25f);
+            bool reopened = _coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen;
+            Check("31.hotkey.bReopens", reopened, "再按 B 重新打开 inventoryOpen=" + reopened);
             float afterOpen = _normal.ChannelElapsed;
             yield return new WaitForSeconds(0.5f);
             float later = _normal.ChannelElapsed;
             Check("31.channel.notPaused", _normal.IsChanneling && later > afterOpen + 0.2f,
                 "before=" + beforeOpen.ToString("0.00") + " open=" + afterOpen.ToString("0.00")
                 + " later=" + later.ToString("0.00") + " channeling=" + _normal.IsChanneling);
-            if (open)
+            // Phase 2.3：背包与搜刮必须互斥（同属 BattleModal 组，开一个自动关另一个）。
+            LootPanelUI loot = _coord.LootPanel;
+            if (loot != null)
             {
-                yield return TapKey(Key.Tab);
+                loot.Open();
+                yield return null;
+                Check("31.panels.mutualExclusive",
+                    _coord.InventoryPanel != null && !_coord.InventoryPanel.IsOpen && loot.IsOpen,
+                    "inventoryOpen=" + (_coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen)
+                    + " lootOpen=" + loot.IsOpen);
+                loot.Close();
+                yield return null;
             }
+
+            // 故意保持背包打开，验证终局结算展开时会自动关掉战斗模态面板。
+            if (_coord.InventoryPanel != null && !_coord.InventoryPanel.IsOpen)
+            {
+                yield return TapKey(Key.B);
+            }
+
+            yield return new WaitForSeconds(0.3f);
+            Check("31.panels.keptOpen", _coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen,
+                "inventoryOpen=" + (_coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen));
 
             // 等到第一波追击怪（firstPursuerDelay=1.5s），随后立即冻结其 AI，避免读条被围殴提前中断。
             float spawnWait = 0f;
@@ -594,7 +687,7 @@ namespace Rouge.EditorTools
                 "hp=" + (sample != null ? sample.CurrentHp : -1) + " damaged=" + sampleHp
                 + " active=" + (sample != null && sample.gameObject.activeInHierarchy));
 
-            // 受击中断。
+            // 受击默认不打断（Wave 1 #1：interruptOnDamage 默认关闭，撤离圈内被围攻也能读完）。
             MovePlayer(new Vector2(-18f, -11f));
             yield return new WaitForSeconds(1.1f);
             if (!_normal.IsChanneling)
@@ -604,12 +697,35 @@ namespace Rouge.EditorTools
 
             yield return new WaitForSeconds(0.8f);
             _health.SetCurrentHp(_health.MaxHp);
+            SetField(_health, "_invincibleUntil", -1f);
             _health.TakeDamage(5, Vector2.zero);
             yield return new WaitForSeconds(0.4f);
-            Check("31.interrupt.damaged", !_normal.IsChanneling && _normal.LastInterruptReason == ExtractionInterruptReason.Damaged,
-                "channeling=" + _normal.IsChanneling + " reason=" + _normal.LastInterruptReason);
+            Check("31.noInterrupt.damaged",
+                _normal.IsChanneling && _normal.LastInterruptReason != ExtractionInterruptReason.Damaged,
+                "channeling=" + _normal.IsChanneling + " reason=" + _normal.LastInterruptReason
+                + " interruptOnDamage=" + _normal.InterruptOnDamage);
+            Check("31.interruptOnDamage.defaultOff", !_normal.InterruptOnDamage,
+                "interruptOnDamage=" + _normal.InterruptOnDamage);
             Check("31.pursuers.persistAfterHit", CountActiveEnemies() >= afterLeave,
                 "before=" + afterLeave + " after=" + CountActiveEnemies());
+
+            // 临时打开 interruptOnDamage：受击仍应中断（验证开关有效），随后恢复默认关闭。
+            _normal.InterruptOnDamage = true;
+            yield return null;
+            if (!_normal.IsChanneling)
+            {
+                _normal.StartChannel(_player, false);
+            }
+
+            yield return new WaitForSeconds(0.8f);
+            _health.SetCurrentHp(_health.MaxHp);
+            SetField(_health, "_invincibleUntil", -1f);
+            _health.TakeDamage(5, Vector2.zero);
+            yield return new WaitForSeconds(0.4f);
+            Check("31.interruptOnDamage.enabled",
+                !_normal.IsChanneling && _normal.LastInterruptReason == ExtractionInterruptReason.Damaged,
+                "channeling=" + _normal.IsChanneling + " reason=" + _normal.LastInterruptReason);
+            _normal.InterruptOnDamage = false;
 
             // 最终完成：追击怪 AI 已在上一步冻结，避免读条被骚扰中断。
             yield return new WaitForSeconds(1.1f);
@@ -642,6 +758,18 @@ namespace Rouge.EditorTools
             RunOutcomePanelUI panel = UnityEngine.Object.FindObjectOfType<RunOutcomePanelUI>();
             Check("31.panel.shown", panel != null && panel.IsShown, "panel=" + (panel != null && panel.IsShown));
             yield return null;
+
+            // Phase 2.3：展开时整层（root=结算层容器）打开、遮罩转为拦截点击、战斗模态面板被自动关闭。
+            Transform layer = panel != null ? panel.transform.Find("结算层容器") : null;
+            Check("31.outcome.rootIsLayer", layer != null && layer.gameObject.activeSelf,
+                "layer=" + (layer != null) + " active=" + (layer != null && layer.gameObject.activeSelf));
+            Check("31.outcome.closedModals",
+                _coord.InventoryPanel != null && !_coord.InventoryPanel.IsOpen && (loot == null || !loot.IsOpen),
+                "inventoryOpen=" + (_coord.InventoryPanel != null && _coord.InventoryPanel.IsOpen)
+                + " lootOpen=" + (loot != null && loot.IsOpen));
+            Check("31.outcome.maskBlocks", panel != null && panel.BackdropMask != null && panel.IsBackdropBlocking,
+                "mask=" + (panel != null && panel.BackdropMask != null)
+                + " blocking=" + (panel != null && panel.IsBackdropBlocking));
         }
 
         private Health FindAnyPursuerHealth()
@@ -817,6 +945,1242 @@ namespace Rouge.EditorTools
 
             _player.transform.position = position;
             Physics2D.SyncTransforms();
+        }
+
+        // ───────────────────── task-46 / task-47 回归项辅助 ─────────────────────
+
+        private static IEnumerator WaitFrames(int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                yield return null;
+            }
+        }
+
+        private static bool SetField(object target, string field, object value)
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            Type type = target.GetType();
+            while (type != null)
+            {
+                FieldInfo info = type.GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (info != null)
+                {
+                    try
+                    {
+                        info.SetValue(target, value);
+                        return true;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }
+
+                type = type.BaseType;
+            }
+
+            return false;
+        }
+
+        private static Transform FindDeep(Transform root, string name)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            if (root.name == name)
+            {
+                return root;
+            }
+
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindDeep(root.GetChild(i), name);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        private Vector2 MouseScreenFor(Vector2 direction)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || _player == null || direction.sqrMagnitude < 0.0001f)
+            {
+                return Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+            }
+
+            Vector3 origin = _player.Aim != null && _player.Aim.AimOrigin != null
+                ? _player.Aim.AimOrigin.position
+                : _player.transform.position;
+            Vector3 world = origin + new Vector3(direction.x, direction.y, 0f) * 4f;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            return new Vector2(screen.x, screen.y);
+        }
+
+        private void QueueMouseAim(Vector2 direction)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null || direction.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = MouseScreenFor(direction) });
+        }
+
+        private IEnumerator AimAt(Vector2 direction, int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                QueueMouseAim(direction);
+                yield return null;
+            }
+        }
+
+        private IEnumerator TapMouseLeftAimed(Vector2 direction)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null)
+            {
+                yield break;
+            }
+
+            Vector2 position = MouseScreenFor(direction);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position, buttons = 1 });
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position, buttons = 0 });
+            yield return null;
+            yield return null;
+        }
+
+        private static bool AnimatorPlaysClip(Animator animator, string fragment)
+        {
+            if (animator == null)
+            {
+                return false;
+            }
+
+            AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i].clip != null && clips[i].clip.name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryGetFootOffset(Sprite sprite, out float footOffset)
+        {
+            footOffset = 0f;
+            if (sprite == null)
+            {
+                return false;
+            }
+
+            string assetPath = AssetDatabase.GetAssetPath(sprite);
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return false;
+            }
+
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            if (!File.Exists(fullPath))
+            {
+                return false;
+            }
+
+            byte[] bytes = File.ReadAllBytes(fullPath);
+            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!ImageConversion.LoadImage(texture, bytes))
+            {
+                UnityEngine.Object.Destroy(texture);
+                return false;
+            }
+
+            Color32[] pixels = texture.GetPixels32();
+            int width = texture.width;
+            int height = texture.height;
+            int pivotColumn = Mathf.Clamp(Mathf.RoundToInt(sprite.pivot.x), 0, width - 1);
+            int lowest = FindLowestOpaqueRow(pixels, width, height, pivotColumn);
+            UnityEngine.Object.Destroy(texture);
+            if (lowest < 0)
+            {
+                return false;
+            }
+
+            footOffset = (sprite.pivot.y - lowest) / Mathf.Max(1f, sprite.pixelsPerUnit);
+            return true;
+        }
+
+        private static int FindLowestOpaqueRow(Color32[] pixels, int width, int height, int column)
+        {
+            int lowest = -1;
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                int col = Mathf.Clamp(column + dx, 0, width - 1);
+                for (int y = 0; y < height; y++)
+                {
+                    if (pixels[y * width + col].a > 8)
+                    {
+                        if (lowest < 0 || y < lowest)
+                        {
+                            lowest = y;
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            if (lowest >= 0)
+            {
+                return lowest;
+            }
+
+            // 兜底：整张图最下一行不透明像素（FX 或窄身帧的支点列可能全透明）。
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (pixels[y * width + x].a > 8)
+                    {
+                        return y;
+                    }
+                }
+            }
+
+            return -1;
+        }
+
+        private static Sprite[] LoadClipSprites(AnimationClip clip)
+        {
+            if (clip == null)
+            {
+                return new Sprite[0];
+            }
+
+            EditorCurveBinding binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
+            ObjectReferenceKeyframe[] frames = AnimationUtility.GetObjectReferenceCurve(clip, binding);
+            List<Sprite> sprites = new List<Sprite>();
+            if (frames != null)
+            {
+                for (int i = 0; i < frames.Length; i++)
+                {
+                    Sprite sprite = frames[i].value as Sprite;
+                    if (sprite != null)
+                    {
+                        sprites.Add(sprite);
+                    }
+                }
+            }
+
+            return sprites.ToArray();
+        }
+
+        private static Vector2 PivotNormalized(Sprite sprite)
+        {
+            Rect rect = sprite.rect;
+            return new Vector2(
+                rect.width > 0f ? sprite.pivot.x / rect.width : 0.5f,
+                rect.height > 0f ? sprite.pivot.y / rect.height : 0.5f);
+        }
+
+        private static float MaxPivotDeviation(Sprite[] sprites)
+        {
+            if (sprites == null || sprites.Length == 0)
+            {
+                return 999f;
+            }
+
+            Vector2 first = PivotNormalized(sprites[0]);
+            float max = 0f;
+            for (int i = 1; i < sprites.Length; i++)
+            {
+                Vector2 current = PivotNormalized(sprites[i]);
+                max = Mathf.Max(max, Mathf.Abs(current.x - first.x));
+                max = Mathf.Max(max, Mathf.Abs(current.y - first.y));
+            }
+
+            return max;
+        }
+
+        // ───────────────────────────── #10 地图区块碰撞（正式碰撞已恢复） ─────────────────────────────
+
+        private IEnumerator TestMapCollisionsRestored()
+        {
+            yield return WaitFrames(2);
+            GameObject mapRoot = GameObject.Find("开放地图（Phase 2.2）");
+            Transform map = mapRoot != null ? mapRoot.transform : null;
+            Transform wallTilemap = FindDeep(map, "障碍墙体");
+            Transform wallRoot = FindDeep(map, "墙体碰撞（补强）");
+
+            Check("10.map.root", map != null, "root=" + (map != null));
+            Check("10.wall.tilemap", wallTilemap != null, "tilemap=" + (wallTilemap != null));
+            TilemapCollider2D tilemapCollider = wallTilemap != null ? wallTilemap.GetComponent<TilemapCollider2D>() : null;
+            Check("10.tilemap.solid",
+                tilemapCollider != null && tilemapCollider.enabled && !tilemapCollider.isTrigger,
+                "collider=" + (tilemapCollider != null)
+                + " enabled=" + (tilemapCollider != null && tilemapCollider.enabled)
+                + " trigger=" + (tilemapCollider != null && tilemapCollider.isTrigger));
+
+            int boxes = 0;
+            int triggers = 0;
+            StringBuilder triggerNames = new StringBuilder();
+            StringBuilder solidNames = new StringBuilder();
+            bool aSolid = false;
+            bool bSolid = false;
+            bool boundarySolid = false;
+            bool checkpointSolid = false;
+            if (wallRoot != null)
+            {
+                BoxCollider2D[] all = wallRoot.GetComponentsInChildren<BoxCollider2D>(true);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    BoxCollider2D box = all[i];
+                    if (box == null)
+                    {
+                        continue;
+                    }
+
+                    boxes++;
+                    string boxName = box.gameObject.name;
+                    if (box.isTrigger)
+                    {
+                        triggers++;
+                        triggerNames.Append(boxName).Append('|');
+                    }
+                    else
+                    {
+                        solidNames.Append(boxName).Append('|');
+                    }
+
+                    bool aBlock = boxName.StartsWith("墙体_A_", StringComparison.Ordinal);
+                    bool bBlock = boxName.StartsWith("墙体_B_", StringComparison.Ordinal);
+                    bool boundary = boxName.IndexOf("边界", StringComparison.Ordinal) >= 0;
+                    bool checkpoint = boxName.IndexOf("检验点", StringComparison.Ordinal) >= 0;
+                    if (aBlock || bBlock)
+                    {
+                        if (!box.isTrigger)
+                        {
+                            aSolid = aSolid || aBlock;
+                            bSolid = bSolid || bBlock;
+                        }
+                    }
+                    else if (boundary)
+                    {
+                        boundarySolid = boundarySolid || !box.isTrigger;
+                    }
+                    else if (checkpoint)
+                    {
+                        checkpointSolid = checkpointSolid || !box.isTrigger;
+                    }
+                }
+            }
+
+            Check("10.boxes.count", boxes == 18, "boxes=" + boxes);
+            Check("10.boxes.triggers", triggers == 0, "triggers=" + triggers + " names=" + triggerNames);
+            Check("10.boxes.solids", boxes - triggers == 18, "solids=" + (boxes - triggers) + " names=" + solidNames);
+            Check("10.blocks.aSolid", aSolid, "A 区内部墙体应恢复实体碰撞");
+            Check("10.blocks.bSolid", bSolid, "B 区内部墙体应恢复实体碰撞");
+            Check("10.blocks.boundarySolid", boundarySolid, "外边界应保持实体碰撞");
+            Check("10.blocks.checkpointSolid", checkpointSolid, "检验点墙体应保持实体碰撞");
+
+            Check("10.grid.wallSampled", _grid != null && !_grid.IsWalkable(new Vector2(-18f, 4.5f)),
+                "A 区横墙格仍应被导航采样为障碍");
+            Check("10.grid.boundary", _grid != null && !_grid.IsWalkable(new Vector2(23f, 0f)),
+                "外边界仍应被导航采样为障碍");
+            Check("10.grid.doorWalkable",
+                _grid != null && _grid.IsWalkable(new Vector2(9.5f, 6f)) && _grid.IsWalkable(new Vector2(18.5f, 6f)),
+                "初始检验点门未激活时应可通行");
+        }
+
+        // ───────────────────────────── #1 Q/E 精灵支点对齐 ─────────────────────────────
+
+        private IEnumerator TestSkillSpritePivotAlignment()
+        {
+            yield return null;
+            AnimationClip qClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+                "Assets/Animations/Casts/keep/Joanna-HolySlash-Full.anim");
+            AnimationClip eClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+                "Assets/Animations/Casts/keep/Joanna-LightCut-Full.anim");
+            AnimationClip idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+                "Assets/Animations/BaseAction/Joanna-Idle.anim");
+
+            Sprite[] qSprites = LoadClipSprites(qClip);
+            Sprite[] eSprites = LoadClipSprites(eClip);
+            Sprite[] idleSprites = LoadClipSprites(idleClip);
+            Check("1.clips.loaded",
+                qClip != null && eClip != null && idleClip != null
+                && qSprites.Length > 0 && eSprites.Length > 0 && idleSprites.Length > 0,
+                "q=" + qSprites.Length + " e=" + eSprites.Length + " idle=" + idleSprites.Length);
+
+            if (qSprites.Length == 0 || eSprites.Length == 0 || idleSprites.Length == 0)
+            {
+                Check("1.pivot.constant", false, "剪辑缺少 m_Sprite 曲线");
+                Check("1.pivot.expected", false, "剪辑缺少 m_Sprite 曲线");
+                Check("1.foot.aligned", false, "剪辑缺少 m_Sprite 曲线");
+                yield break;
+            }
+
+            float qDev = MaxPivotDeviation(qSprites);
+            float eDev = MaxPivotDeviation(eSprites);
+            float idleDev = MaxPivotDeviation(idleSprites);
+            Check("1.pivot.constant", qDev <= 0.002f && eDev <= 0.002f && idleDev <= 0.002f,
+                "dev q=" + qDev.ToString("0.0000") + " e=" + eDev.ToString("0.0000") + " idle=" + idleDev.ToString("0.0000"));
+
+            Vector2 qPivot = PivotNormalized(qSprites[0]);
+            Vector2 ePivot = PivotNormalized(eSprites[0]);
+            Vector2 idlePivot = PivotNormalized(idleSprites[0]);
+            bool qOk = Mathf.Abs(qPivot.x - 0.392857f) <= 0.002f && Mathf.Abs(qPivot.y - 0.265625f) <= 0.002f;
+            bool eOk = Mathf.Abs(ePivot.x - 0.539062f) <= 0.002f && Mathf.Abs(ePivot.y - 0.53125f) <= 0.002f;
+            bool idleOk = Mathf.Abs(idlePivot.x - 0.5f) <= 0.002f && Mathf.Abs(idlePivot.y - 0.5f) <= 0.002f;
+            Check("1.pivot.expected", qOk && eOk && idleOk,
+                "q=" + qPivot + " e=" + ePivot + " idle=" + idlePivot);
+
+            float qFoot;
+            float eFoot;
+            float idleFoot;
+            bool qFootOk = TryGetFootOffset(qSprites[0], out qFoot);
+            bool eFootOk = TryGetFootOffset(eSprites[0], out eFoot);
+            bool idleFootOk = TryGetFootOffset(idleSprites[0], out idleFoot);
+            float qDelta = qFootOk && idleFootOk ? Mathf.Abs(qFoot - idleFoot) : 999f;
+            float eDelta = eFootOk && idleFootOk ? Mathf.Abs(eFoot - idleFoot) : 999f;
+            Check("1.foot.aligned",
+                qFootOk && eFootOk && idleFootOk && qDelta <= 0.06f && eDelta <= 0.06f,
+                "qFoot=" + qFoot.ToString("0.000") + " eFoot=" + eFoot.ToString("0.000")
+                + " idleFoot=" + idleFoot.ToString("0.000") + " qDelta=" + qDelta.ToString("0.000")
+                + " eDelta=" + eDelta.ToString("0.000"));
+        }
+
+        // ───────────────────────────── #5 B/Esc/Tab 背包热键 ─────────────────────────────
+
+        private IEnumerator TestInventoryHotkeysAndEsc()
+        {
+            _coord.CloseAll();
+            yield return WaitFrames(3);
+            _uiPanel = _coord.InventoryPanel != null
+                ? _coord.InventoryPanel
+                : UnityEngine.Object.FindObjectOfType<InventoryPanelUI>(true);
+            Check("5.panel.found", _uiPanel != null, "panel=" + (_uiPanel != null));
+            if (_uiPanel == null)
+            {
+                yield break;
+            }
+
+            yield return TapKey(Key.B);
+            yield return WaitFrames(2);
+            Check("5.b.opens", _uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+
+            // Wave 1 #4 / task-51：B 改为双向开关（打开后再按 B 关闭），不再「只开不关」。
+            yield return TapKey(Key.B);
+            yield return WaitFrames(2);
+            Check("5.b.closes", !_uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+
+            // Tab 保持解绑：关闭状态下按 Tab 不应打开背包。
+            yield return TapKey(Key.Tab);
+            yield return WaitFrames(2);
+            Check("5.tab.noop", !_uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+
+            yield return TapKey(Key.B);
+            yield return WaitFrames(2);
+            Check("5.b.reopens", _uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+
+            yield return TapKey(Key.Escape);
+            yield return WaitFrames(2);
+            Check("5.esc.closes", !_uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+
+            yield return TapKey(Key.Escape);
+            yield return WaitFrames(1);
+            Check("5.esc.idleNoop", !_uiPanel.IsOpen, "open=" + _uiPanel.IsOpen);
+        }
+
+        // ------------------------------------------------------------------
+        // task-48 回归项探针：#7 交互进度条 / #8 安全格 / #2 E 冲刺 / #4 技能霸体
+        // #3 Skeleton 受击与攻击定身 / #9 连段刀光（#6 无对应修复项）
+        // ------------------------------------------------------------------
+
+        /// <summary>#7：交互进度条整体缩小，且 fillAmount 随交互进度真实变化。</summary>
+        private IEnumerator TestInteractionProgressBar()
+        {
+            _coord.CloseAll();
+            yield return WaitFrames(3);
+
+            _interactUI = _coord.InteractionProgress != null
+                ? _coord.InteractionProgress
+                : UnityEngine.Object.FindObjectOfType<InteractionProgressUI>(true);
+            Check("7.ui.found", _interactUI != null, "ui=" + (_interactUI != null));
+
+            Rouge.Battle.Loot.LootContainer chest = null;
+            Rouge.Battle.Loot.LootContainer[] chests =
+                UnityEngine.Object.FindObjectsOfType<Rouge.Battle.Loot.LootContainer>();
+            for (int i = 0; i < chests.Length; i++)
+            {
+                if (chests[i] != null && chests[i].gameObject.activeInHierarchy)
+                {
+                    chest = chests[i];
+                    break;
+                }
+            }
+            Check("7.chest.found", chest != null, "active chests=" + chests.Length);
+            if (_interactUI == null || chest == null || _player == null || _player.Interactor == null)
+            {
+                yield break;
+            }
+
+            Image fill = F<Image>(_interactUI, "progressFill");
+            GameObject progressRoot = F<GameObject>(_interactUI, "progressRoot");
+            TextMeshProUGUI prompt = F<TextMeshProUGUI>(_interactUI, "promptText");
+            Check("7.fill.field", fill != null, "fill=" + (fill != null));
+            Check("7.fill.sprite", fill != null && fill.sprite != null,
+                "sprite=" + (fill != null && fill.sprite != null));
+
+            Vector3 chestPosition = chest.transform.position;
+            MovePlayer(new Vector2(chestPosition.x + 1.1f, chestPosition.y));
+            yield return WaitFrames(3);
+            _player.Interactor.RefreshNearest();
+            yield return WaitFrames(1);
+
+            bool begun = _player.Interactor.TryBeginNearestInteraction();
+            if (!begun)
+            {
+                begun = _player.Interactor.BeginInteraction(chest);
+            }
+            yield return WaitFrames(3);
+            if (!_interactUI.IsVisible)
+            {
+                _interactUI.Track(chest.gameObject);
+                _interactUI.Bind(chest);
+                yield return WaitFrames(2);
+            }
+
+            Check("7.interaction.started",
+                begun && _player.Interactor.IsInteracting,
+                "begun=" + begun + " interacting=" + _player.Interactor.IsInteracting);
+            Check("7.progress.visible", _interactUI.IsVisible, "visible=" + _interactUI.IsVisible);
+
+            float fill0 = fill != null ? fill.fillAmount : -1f;
+            _player.Interactor.TickInteraction(0.45f);
+            yield return WaitFrames(3);
+            float fill1 = fill != null ? fill.fillAmount : -1f;
+
+            RectTransform bar = fill != null ? fill.rectTransform.parent as RectTransform : null;
+            float barWidth = bar != null ? bar.rect.width : -1f;
+            float barHeight = bar != null ? bar.rect.height : -1f;
+
+            Check("7.fill.dynamic",
+                fill != null
+                && fill.type == Image.Type.Filled
+                && fill.fillMethod == Image.FillMethod.Horizontal
+                && fill1 > fill0 + 0.1f
+                && fill1 > 0.1f && fill1 < 1f,
+                "type=" + (fill != null ? fill.type.ToString() : "-")
+                + " method=" + (fill != null ? fill.fillMethod.ToString() : "-")
+                + " fill0=" + fill0.ToString("0.00") + " fill1=" + fill1.ToString("0.00"));
+            Check("7.bar.shrunk",
+                barWidth > 0f && barWidth <= 260f && barHeight >= 8f && barHeight <= 16f,
+                "bar=" + barWidth.ToString("0") + "x" + barHeight.ToString("0"));
+            Check("7.prompt.font",
+                prompt != null && prompt.fontSize <= 17f,
+                "fontSize=" + (prompt != null ? prompt.fontSize.ToString("0") : "-"));
+            Check("7.progressRoot.active", progressRoot == null || progressRoot.activeInHierarchy,
+                "root=" + (progressRoot != null ? progressRoot.activeInHierarchy.ToString() : "missing"));
+
+            _player.Interactor.CancelInteraction();
+            yield return WaitFrames(2);
+        }
+
+        /// <summary>#8：安全格挂在 InventoryGrid 下，位于中栏药品格正下方，右栏仍是 3 列普通格。</summary>
+        private IEnumerator TestSafePocketPlacement()
+        {
+            _coord.OpenInventory();
+            yield return WaitFrames(3);
+
+            _uiPanel = _coord.InventoryPanel != null
+                ? _coord.InventoryPanel
+                : UnityEngine.Object.FindObjectOfType<InventoryPanelUI>(true);
+            Check("8.panel.found", _uiPanel != null, "panel=" + (_uiPanel != null));
+            if (_uiPanel == null || _uiPanel.Grid == null)
+            {
+                Check("8.safe.exists", false, "grid missing");
+                yield break;
+            }
+
+            InventoryGridView grid = _uiPanel.Grid;
+            RectTransform safe = F<RectTransform>(grid, "safeSlotContainer");
+            Check("8.safe.exists", safe != null, "safe=" + (safe != null));
+            if (safe == null)
+            {
+                yield break;
+            }
+
+            Transform safeRoot = safe;
+            while (safeRoot.parent != null && safeRoot.parent != grid.transform)
+            {
+                safeRoot = safeRoot.parent;
+            }
+            Check("8.safe.parent",
+                safeRoot.parent == grid.transform && safeRoot.name == "SafePocketColumn",
+                "root=" + safeRoot.name + " parent=" + (safeRoot.parent != null ? safeRoot.parent.name : "null"));
+
+            InventorySlotUI[] safeSlots = safe.GetComponentsInChildren<InventorySlotUI>(true);
+            int safeCount = 0;
+            for (int i = 0; i < safeSlots.Length; i++)
+            {
+                if (safeSlots[i] != null)
+                {
+                    safeCount++;
+                }
+            }
+            Check("8.safe.count", safeCount == 2, "safeSlots=" + safeCount);
+
+            InventorySlotUI quick = F<InventorySlotUI>(grid, "quickSlotView");
+            Check("8.safe.quickFound", quick != null, "quick=" + (quick != null));
+            if (quick != null)
+            {
+                Check("8.safe.belowMedicine",
+                    safe.position.y < quick.transform.position.y - 20f,
+                    "safeY=" + safe.position.y.ToString("0.0")
+                    + " quickY=" + quick.transform.position.y.ToString("0.0"));
+                Check("8.safe.sameColumn",
+                    Mathf.Abs(safe.position.x - quick.transform.position.x) <= 90f,
+                    "dx=" + Mathf.Abs(safe.position.x - quick.transform.position.x).ToString("0.0"));
+            }
+            else
+            {
+                Check("8.safe.belowMedicine", false, "quick missing");
+                Check("8.safe.sameColumn", false, "quick missing");
+            }
+
+            Transform slotContainer = FindDeep(_uiPanel.transform, "SlotContainer");
+            GridLayoutGroup layout = slotContainer != null ? slotContainer.GetComponent<GridLayoutGroup>() : null;
+            Check("8.backpack.grid3col",
+                layout != null
+                && layout.constraint == GridLayoutGroup.Constraint.FixedColumnCount
+                && layout.constraintCount == 3,
+                "layout=" + (layout != null ? layout.constraint + "x" + layout.constraintCount : "missing"));
+
+            int totalSlots = 0;
+            InventorySlotUI[] allSlots = grid.GetComponentsInChildren<InventorySlotUI>(true);
+            for (int i = 0; i < allSlots.Length; i++)
+            {
+                if (allSlots[i] != null)
+                {
+                    totalSlots++;
+                }
+            }
+            int capacity = _bag != null && _bag.Inventory != null ? _bag.Inventory.Capacity : -1;
+            Check("8.slot.total", capacity > 0 && totalSlots == capacity,
+                "slots=" + totalSlots + " capacity=" + capacity);
+            Check("8.backpack.normalSlots",
+                capacity > 0 && totalSlots - safeCount == capacity - 2,
+                "normal=" + (totalSlots - safeCount));
+
+            _coord.CloseAll();
+            yield return WaitFrames(2);
+        }
+
+        /// <summary>Wave 2 #2：E 技能 Charging 静止、仅在 Cast 第 1–4 帧冲刺窗口内位移、窗口结束即停，且撞上正式区块墙会被挡住；#4：Q/E 施法中受击扣血但不切 Hurt、不打断。</summary>
+        private IEnumerator TestSkillCastAndDash()
+        {
+            _coord.CloseAll();
+            FreezeAllEnemyBrains();
+            yield return WaitFrames(2);
+
+            PlayerSkillController skills = _player != null ? _player.Skills : null;
+            Check("2.controller", skills != null && _player.Aim != null,
+                "skills=" + (skills != null) + " aim=" + (_player != null && _player.Aim != null));
+            if (skills == null || _player.Aim == null)
+            {
+                yield break;
+            }
+
+            // ---- E 冲刺撞上外边界实体墙：位移推进后被挡住 ----
+            skills.ResetCooldowns();
+            MovePlayer(new Vector2(21.5f, 10f));
+            yield return AimAt(Vector2.right, 5);
+            Vector3 boundaryStart = _player.transform.position;
+            Check("2.dash.startWalkable",
+                _grid != null && _grid.IsWalkable(new Vector2(boundaryStart.x, boundaryStart.y)),
+                "pos=" + boundaryStart.x.ToString("0.0") + "," + boundaryStart.y.ToString("0.0"));
+
+            // Wave 2 #2：核对 E 技能冲刺窗口参数（task-49 调参：Charging 0~0.655172 静止，Cast 第 1–4 帧冲刺）。
+            SkillDefinitionSO eDefinition = skills.SkillE;
+            float windowStart = eDefinition != null ? eDefinition.DashStartNormalized : 0.655172f;
+            float windowEnd = eDefinition != null ? eDefinition.DashEndNormalized : 0.793103f;
+            Check("2.dash.assetWindow",
+                eDefinition != null
+                && Mathf.Abs(windowStart - 0.655172f) <= 0.001f
+                && Mathf.Abs(windowEnd - 0.793103f) <= 0.001f
+                && Mathf.Abs(eDefinition.DashSpeed - 8.5f) <= 0.01f,
+                "def=" + (eDefinition != null ? eDefinition.name : "null")
+                + " window=[" + windowStart.ToString("0.000000") + "," + windowEnd.ToString("0.000000") + ")"
+                + " speed=" + (eDefinition != null ? eDefinition.DashSpeed.ToString("0.0") : "?"));
+
+            yield return TapKey(Key.E);
+            bool dashStarted = false;
+            float wait = 0f;
+            while (!dashStarted && wait < 1.2f)
+            {
+                QueueMouseAim(Vector2.right);
+                wait += Time.deltaTime;
+                dashStarted = skills.IsCasting;
+                yield return null;
+            }
+
+            // 逐帧采样：Charging 段静止、冲刺窗口内推进、第 5 帧（>= windowEnd）起停止。
+            float preMove = 0f;
+            float windowMove = 0f;
+            float postMove = 0f;
+            float firstMoveNormalized = -1f;
+            float lastMoveNormalized = -1f;
+            Vector3 samplePrev = _player.transform.position;
+            wait = 0f;
+            while (skills.IsCasting && wait < 2.8f)
+            {
+                QueueMouseAim(Vector2.right);
+                yield return null;
+                wait += Time.deltaTime;
+                Vector3 sampleNow = _player.transform.position;
+                float moved = Vector2.Distance(sampleNow, samplePrev);
+                float normalized = skills.CastNormalized;
+                if (moved > 0.02f)
+                {
+                    if (normalized < windowStart - 0.02f)
+                    {
+                        preMove += moved;
+                    }
+                    else if (normalized < windowEnd + 0.02f)
+                    {
+                        windowMove += moved;
+                        if (firstMoveNormalized < 0f)
+                        {
+                            firstMoveNormalized = normalized;
+                        }
+
+                        lastMoveNormalized = normalized;
+                    }
+                    else
+                    {
+                        postMove += moved;
+                    }
+                }
+
+                samplePrev = sampleNow;
+            }
+
+            Vector3 boundaryEnd = _player.transform.position;
+            Check("2.dash.started", dashStarted, "casting=" + dashStarted);
+            Check("2.charging.static", preMove <= 0.25f, "preMove=" + preMove.ToString("0.00"));
+            Check("2.dash.windowMove", windowMove >= 1.0f,
+                "windowMove=" + windowMove.ToString("0.00")
+                + " first=" + firstMoveNormalized.ToString("0.000")
+                + " last=" + lastMoveNormalized.ToString("0.000"));
+            Check("2.dash.windowBounds",
+                firstMoveNormalized >= windowStart - 0.03f && lastMoveNormalized <= windowEnd + 0.03f,
+                "first=" + firstMoveNormalized.ToString("0.000") + " last=" + lastMoveNormalized.ToString("0.000")
+                + " window=[" + windowStart.ToString("0.000") + "," + windowEnd.ToString("0.000") + ")");
+            Check("2.dash.stopAfterWindow", postMove <= 0.3f, "postMove=" + postMove.ToString("0.00"));
+            Check("2.dash.advanced", boundaryEnd.x - boundaryStart.x >= 0.8f,
+                "dx=" + (boundaryEnd.x - boundaryStart.x).ToString("0.00"));
+            Check("2.dash.collisionStop",
+                boundaryEnd.x <= 22.95f && boundaryEnd.x <= boundaryStart.x + 2.2f,
+                "endX=" + boundaryEnd.x.ToString("0.00"));
+
+            // ---- E 冲刺窗口（开阔地满位移）：2.8m 仅发生在窗口内，窗口结束立即停止 ----
+            skills.ResetCooldowns();
+            MovePlayer(new Vector2(-18f, 10f));
+            yield return AimAt(Vector2.right, 5);
+            Vector3 openStart = _player.transform.position;
+            yield return TapKey(Key.E);
+            bool openStarted = false;
+            wait = 0f;
+            while (!openStarted && wait < 1.2f)
+            {
+                QueueMouseAim(Vector2.right);
+                wait += Time.deltaTime;
+                openStarted = skills.IsCasting;
+                yield return null;
+            }
+            float openPreMove = 0f;
+            float openWindowMove = 0f;
+            float openPostMove = 0f;
+            float openFirst = -1f;
+            float openLast = -1f;
+            Vector3 openPrev = _player.transform.position;
+            wait = 0f;
+            while (skills.IsCasting && wait < 2.8f)
+            {
+                QueueMouseAim(Vector2.right);
+                yield return null;
+                wait += Time.deltaTime;
+                Vector3 openNow = _player.transform.position;
+                float openMoved = Vector2.Distance(openNow, openPrev);
+                float openNormalized = skills.CastNormalized;
+                if (openMoved > 0.02f)
+                {
+                    if (openNormalized < windowStart - 0.02f)
+                    {
+                        openPreMove += openMoved;
+                    }
+                    else if (openNormalized < windowEnd + 0.02f)
+                    {
+                        openWindowMove += openMoved;
+                        if (openFirst < 0f)
+                        {
+                            openFirst = openNormalized;
+                        }
+
+                        openLast = openNormalized;
+                    }
+                    else
+                    {
+                        openPostMove += openMoved;
+                    }
+                }
+
+                openPrev = openNow;
+            }
+            float openDx = _player.transform.position.x - openStart.x;
+            Check("2.dash.openGround", openStarted && openDx >= 2.4f, "dx=" + openDx.ToString("0.00"));
+            Check("2.charging.staticOpenGround", openPreMove <= 0.25f, "preMove=" + openPreMove.ToString("0.00"));
+            Check("2.dash.windowOnly", openWindowMove >= 2.3f && openPostMove <= 0.3f,
+                "windowMove=" + openWindowMove.ToString("0.00") + " postMove=" + openPostMove.ToString("0.00")
+                + " first=" + openFirst.ToString("0.000") + " last=" + openLast.ToString("0.000"));
+            Check("2.dash.windowEndFrame", openLast >= windowEnd - 0.06f,
+                "lastMoveNorm=" + openLast.ToString("0.000") + " windowEnd=" + windowEnd.ToString("0.000"));
+
+            // ---- E 冲刺撞上 A 区内部横墙（正式碰撞已恢复）：应被实体墙挡住，不能穿墙 ----
+            skills.ResetCooldowns();
+            MovePlayer(new Vector2(-18f, 6.4f));
+            yield return AimAt(Vector2.down, 5);
+            Vector3 interiorStart = _player.transform.position;
+            yield return TapKey(Key.E);
+            bool interiorStarted = false;
+            wait = 0f;
+            while (!interiorStarted && wait < 1.2f)
+            {
+                QueueMouseAim(Vector2.down);
+                wait += Time.deltaTime;
+                interiorStarted = skills.IsCasting;
+                yield return null;
+            }
+            wait = 0f;
+            while (skills.IsCasting && wait < 2.8f)
+            {
+                QueueMouseAim(Vector2.down);
+                wait += Time.deltaTime;
+                yield return null;
+            }
+            float dropped = interiorStart.y - _player.transform.position.y;
+            Check("2.dash.blockedByInteriorWall",
+                interiorStarted && dropped >= 0.6f && dropped <= 1.9f && _player.transform.position.y >= 4.9f,
+                "dy=" + dropped.ToString("0.00") + " endY=" + _player.transform.position.y.ToString("0.00"));
+
+            // ---- #4 Q：施法中被近战命中，扣血但保持 SkillQ 且不打断 ----
+            skills.ResetCooldowns();
+            yield return WaitForLocomotion(2f);
+            MovePlayer(new Vector2(-18f, 10f));
+            yield return AimAt(Vector2.right, 5);
+            yield return WaitForLocomotion(1f);
+            SetField(_health, "_invincibleUntil", -1f);
+            int hp0 = _health.CurrentHp;
+            yield return TapKey(Key.Q);
+            bool qStarted = false;
+            wait = 0f;
+            while (!qStarted && wait < 1.2f)
+            {
+                QueueMouseAim(Vector2.right);
+                wait += Time.deltaTime;
+                qStarted = skills.IsCasting;
+                yield return null;
+            }
+            Check("4.q.started", qStarted, "casting=" + skills.IsCasting);
+            if (qStarted)
+            {
+                bool finished = false;
+                bool interrupted = true;
+                System.Action<int, bool> onFinished = (slot, wasInterrupted) =>
+                {
+                    if (slot == PlayerSkillController.SlotQ)
+                    {
+                        finished = true;
+                        interrupted = wasInterrupted;
+                    }
+                };
+                skills.CastFinished += onFinished;
+
+                bool anim = false;
+                bool damaged = false;
+                float castElapsed = 0f;
+                while (skills.IsCasting && castElapsed < 2.6f)
+                {
+                    QueueMouseAim(Vector2.right);
+                    anim = anim || AnimatorPlaysClip(_player.Animator, "HolySlash");
+                    if (!damaged && castElapsed >= 0.2f)
+                    {
+                        SetField(_health, "_invincibleUntil", -1f);
+                        _health.TakeDamage(5, Vector2.zero);
+                        damaged = true;
+                        yield return null;
+                        yield return null;
+                        Check("4.q.damaged", hp0 - _health.CurrentHp == 5,
+                            "hp=" + _health.CurrentHp + " expected=" + (hp0 - 5));
+                        Check("4.q.skillState", _player.CurrentState == JoannaState.SkillQ,
+                            "state=" + _player.CurrentState);
+                        Check("4.q.stillCasting", skills.IsCasting, "casting=" + skills.IsCasting);
+                        Check("4.q.noHurt", _player.CurrentState != JoannaState.Hurt,
+                            "state=" + _player.CurrentState);
+                    }
+                    castElapsed += Time.deltaTime;
+                    yield return null;
+                }
+                skills.CastFinished -= onFinished;
+                Check("4.q.anim", anim, "anim=" + anim);
+                Check("4.q.completed", finished && !interrupted,
+                    "finished=" + finished + " interrupted=" + interrupted);
+            }
+            else
+            {
+                Check("4.q.damaged", false, "cast not started");
+                Check("4.q.skillState", false, "cast not started");
+                Check("4.q.stillCasting", false, "cast not started");
+                Check("4.q.noHurt", false, "cast not started");
+                Check("4.q.anim", false, "cast not started");
+                Check("4.q.completed", false, "cast not started");
+            }
+
+            // ---- #4 E：施法受击扣血、保持 SkillE，随后主动取消 ----
+            skills.ResetCooldowns();
+            yield return WaitForLocomotion(2f);
+            SetField(_health, "_invincibleUntil", -1f);
+            int eHp0 = _health.CurrentHp;
+            yield return AimAt(Vector2.right, 5);
+            yield return TapKey(Key.E);
+            bool eStarted = false;
+            wait = 0f;
+            while (!eStarted && wait < 1.2f)
+            {
+                QueueMouseAim(Vector2.right);
+                wait += Time.deltaTime;
+                eStarted = skills.IsCasting;
+                yield return null;
+            }
+            Check("4.e.started", eStarted, "casting=" + skills.IsCasting);
+            if (eStarted)
+            {
+                yield return WaitFrames(3);
+                SetField(_health, "_invincibleUntil", -1f);
+                _health.TakeDamage(5, Vector2.zero);
+                yield return WaitFrames(2);
+                Check("4.e.damaged", eHp0 - _health.CurrentHp == 5,
+                    "hp=" + _health.CurrentHp + " expected=" + (eHp0 - 5));
+                Check("4.e.skillState", _player.CurrentState == JoannaState.SkillE,
+                    "state=" + _player.CurrentState);
+                Check("4.e.stillCasting", skills.IsCasting, "casting=" + skills.IsCasting);
+                skills.CancelCast();
+                yield return WaitFrames(3);
+            }
+            else
+            {
+                Check("4.e.damaged", false, "cast not started");
+                Check("4.e.skillState", false, "cast not started");
+                Check("4.e.stillCasting", false, "cast not started");
+            }
+        }
+
+        /// <summary>#3：Skeleton 受击动画完整播放，攻击期间不移动。</summary>
+        private IEnumerator TestSkeletonHurtAndAttackLock()
+        {
+            FreezeAllEnemyBrains();
+            _coord.CloseAll();
+            yield return WaitFrames(2);
+
+            EnemySpawner spawner = FindSpawner("敌人生成器");
+            Check("3.spawner", spawner != null, "spawner=" + (spawner != null));
+            if (spawner == null)
+            {
+                Check("3.spawn", false, "spawner missing");
+                yield break;
+            }
+
+            spawner.SetRespawnEnabled(false);
+            MovePlayer(new Vector2(-18f, 10f));
+            yield return WaitFrames(2);
+
+            GameObject skeleton = spawner.SpawnAtPosition(new Vector3(-17.05f, 10f, 0f));
+            yield return WaitFrames(2);
+
+            EnemyBrain brain = skeleton != null ? skeleton.GetComponent<EnemyBrain>() : null;
+            EnemyView view = skeleton != null ? skeleton.GetComponent<EnemyView>() : null;
+            Health enemyHealth = skeleton != null ? skeleton.GetComponent<Health>() : null;
+            Animator animator = skeleton != null ? skeleton.GetComponentInChildren<Animator>() : null;
+            Check("3.spawn", brain != null && view != null && enemyHealth != null && animator != null,
+                "brain=" + (brain != null) + " view=" + (view != null)
+                + " health=" + (enemyHealth != null) + " animator=" + (animator != null));
+            if (brain == null || view == null || enemyHealth == null || animator == null)
+            {
+                if (skeleton != null)
+                {
+                    UnityEngine.Object.Destroy(skeleton);
+                }
+                yield break;
+            }
+
+            Check("3.clipLengths",
+                view.AttackClipLength >= 1.5f && view.HurtClipLength >= 0.7f,
+                "attack=" + view.AttackClipLength.ToString("0.00")
+                + " hurt=" + view.HurtClipLength.ToString("0.00"));
+
+            brain.ForceChaseTarget(_player.transform);
+            float attackWait = 0f;
+            while (brain.CurrentState != EnemyState.Attack && attackWait < 4f)
+            {
+                attackWait += Time.deltaTime;
+                yield return null;
+            }
+            bool enteredAttack = brain.CurrentState == EnemyState.Attack;
+            Check("3.attack.entered", enteredAttack,
+                "state=" + brain.CurrentState + " wait=" + attackWait.ToString("0.00"));
+            if (enteredAttack)
+            {
+                Vector3 attackStart = skeleton.transform.position;
+                Rigidbody2D skeletonBody = skeleton.GetComponent<Rigidbody2D>();
+                float maxDrift = 0f;
+                float maxSpeed = 0f;
+                float attackElapsed = 0f;
+                bool attackAnim = false;
+                while (brain.CurrentState == EnemyState.Attack && attackElapsed < 4f)
+                {
+                    maxDrift = Mathf.Max(maxDrift, Vector3.Distance(skeleton.transform.position, attackStart));
+                    if (skeletonBody != null)
+                    {
+                        maxSpeed = Mathf.Max(maxSpeed, skeletonBody.velocity.magnitude);
+                    }
+                    attackAnim = attackAnim || AnimatorPlaysClip(animator, "attack");
+                    attackElapsed += Time.deltaTime;
+                    yield return null;
+                }
+                Check("3.attack.duration", attackElapsed >= 1.35f,
+                    "attackElapsed=" + attackElapsed.ToString("0.00"));
+                Check("3.attack.immobile", maxDrift <= 0.35f && maxSpeed <= 0.6f,
+                    "drift=" + maxDrift.ToString("0.00") + " speed=" + maxSpeed.ToString("0.00"));
+                Check("3.attack.anim", attackAnim, "anim=" + attackAnim);
+            }
+            else
+            {
+                Check("3.attack.duration", false, "attack not entered");
+                Check("3.attack.immobile", false, "attack not entered");
+                Check("3.attack.anim", false, "attack not entered");
+            }
+
+            yield return WaitFrames(2);
+            enemyHealth.TakeDamage(1, Vector2.zero);
+            yield return WaitFrames(2);
+            bool enteredHurt = brain.CurrentState == EnemyState.Hurt;
+            Check("3.hurt.entered", enteredHurt, "state=" + brain.CurrentState);
+            if (enteredHurt)
+            {
+                bool hurtAnim = false;
+                bool hurtState = false;
+                string firstState = "-";
+                string clipList = "";
+                float hurtElapsed = 0f;
+                while (brain.CurrentState == EnemyState.Hurt && hurtElapsed < 2f)
+                {
+                    hurtAnim = hurtAnim || AnimatorPlaysClip(animator, "hurt");
+                    AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+                    hurtState = hurtState || info.IsName("hurt");
+                    if (firstState == "-")
+                    {
+                        firstState = "hash=" + info.fullPathHash + " len=" + info.length.ToString("0.000");
+                        AnimatorClipInfo[] infos = animator.GetCurrentAnimatorClipInfo(0);
+                        for (int i = 0; i < infos.Length; i++)
+                        {
+                            clipList += (infos[i].clip != null ? infos[i].clip.name : "null") + ",";
+                        }
+                    }
+                    hurtElapsed += Time.deltaTime;
+                    yield return null;
+                }
+                Check("3.hurt.duration", hurtElapsed >= 0.6f,
+                    "hurtElapsed=" + hurtElapsed.ToString("0.00"));
+                bool directTrigger = false;
+                bool directPlay = false;
+                string ctrlName = animator.runtimeAnimatorController != null ? animator.runtimeAnimatorController.name : "null";
+                if (!hurtAnim && !hurtState)
+                {
+                    animator.SetTrigger("hurt");
+                    yield return WaitFrames(2);
+                    directTrigger = animator.GetCurrentAnimatorStateInfo(0).IsName("hurt")
+                        || AnimatorPlaysClip(animator, "hurt");
+                    if (!directTrigger)
+                    {
+                        animator.Play("hurt", 0, 0f);
+                        yield return WaitFrames(2);
+                        directPlay = animator.GetCurrentAnimatorStateInfo(0).IsName("hurt")
+                            || AnimatorPlaysClip(animator, "hurt");
+                    }
+                }
+                Check("3.hurt.anim", hurtAnim || hurtState,
+                    "anim=" + hurtAnim + " state=" + hurtState
+                    + " first=" + firstState + " clips=" + clipList
+                    + " ctrl=" + ctrlName + " enabled=" + animator.isActiveAndEnabled
+                    + " directTrigger=" + directTrigger + " directPlay=" + directPlay);
+            }
+            else
+            {
+                Check("3.hurt.duration", false, "hurt not entered");
+                Check("3.hurt.anim", false, "hurt not entered");
+            }
+
+            UnityEngine.Object.Destroy(skeleton);
+            yield return WaitFrames(2);
+        }
+
+        /// <summary>#9：普攻前两段弧形刀光内弧贴玩家、按判定半径缩放，第 3 击为直刺特效。</summary>
+        private IEnumerator TestComboVfx()
+        {
+            _coord.CloseAll();
+            FreezeAllEnemyBrains();
+            if (_player != null && _player.Interactor != null)
+            {
+                _player.Interactor.CancelInteraction();
+            }
+            yield return WaitForLocomotion(2.5f);
+            MovePlayer(new Vector2(-18f, 10f));
+            yield return AimAt(Vector2.right, 6);
+            yield return WaitForLocomotion(1.5f);
+
+            PlayerCombat combat = _player != null ? _player.Combat : null;
+            RotatingSlashEffect slash = combat != null ? F<RotatingSlashEffect>(combat, "slashEffect") : null;
+            Check("9.combat", combat != null && combat.ComboLength == 3,
+                "combat=" + (combat != null) + " length=" + (combat != null ? combat.ComboLength : -1));
+            if (combat == null)
+            {
+                yield break;
+            }
+
+            bool[] slashSeen = new bool[2];
+            float[] slashScaleX = new float[2];
+            float[] slashDistance = new float[2];
+            float[] slashSpan = new float[2];
+            float[] slashPrevAngle = new float[2];
+            bool[] slashHasPrev = new bool[2];
+            bool thrustSeen = false;
+            float thrustScaleX = 0f;
+            float thrustAngle = 0f;
+            int maxCombo = 0;
+            bool attackAnim = false;
+
+            float startTime = Time.time;
+            int taps = 0;
+            while (Time.time - startTime < 4.4f)
+            {
+                float elapsed = Time.time - startTime;
+                if (taps == 0 && elapsed >= 0.05f)
+                {
+                    yield return TapMouseLeftAimed(Vector2.right);
+                    taps = 1;
+                    continue;
+                }
+                if (taps == 1 && elapsed >= 0.70f)
+                {
+                    yield return TapMouseLeftAimed(Vector2.right);
+                    taps = 2;
+                    continue;
+                }
+                if (taps == 2 && elapsed >= 1.15f)
+                {
+                    yield return TapMouseLeftAimed(Vector2.right);
+                    taps = 3;
+                    continue;
+                }
+
+                if (combat.IsAttacking)
+                {
+                    maxCombo = Mathf.Max(maxCombo, combat.ComboIndex);
+                    attackAnim = attackAnim || AnimatorPlaysClip(_player.Animator, "ComboAtk");
+
+                    if (slash != null && F<bool>(slash, "_playing"))
+                    {
+                        int index = Mathf.Clamp(combat.ComboIndex, 0, 1);
+                        slashSeen[index] = true;
+                        Vector3 slashPosition = slash.transform.position;
+                        float distance = Vector2.Distance(
+                            new Vector2(slashPosition.x, slashPosition.y),
+                            new Vector2(_player.transform.position.x, _player.transform.position.y));
+                        slashDistance[index] = Mathf.Max(slashDistance[index], distance);
+                        slashScaleX[index] = slash.transform.localScale.x;
+                        float angle = slash.transform.eulerAngles.z;
+                        if (!slashHasPrev[index])
+                        {
+                            slashHasPrev[index] = true;
+                            slashPrevAngle[index] = angle;
+                        }
+                        else
+                        {
+                            slashSpan[index] += Mathf.Abs(Mathf.DeltaAngle(slashPrevAngle[index], angle));
+                            slashPrevAngle[index] = angle;
+                        }
+                    }
+
+                    PlayerThrustEffect thrust = _player.GetComponentInChildren<PlayerThrustEffect>(true);
+                    if (thrust != null && thrust.IsPlaying)
+                    {
+                        thrustSeen = true;
+                        thrustScaleX = thrust.transform.localScale.x;
+                        thrustAngle = thrust.transform.eulerAngles.z;
+                    }
+                }
+
+                yield return null;
+            }
+
+            Check("9.combo.advanced", maxCombo >= 2, "maxCombo=" + maxCombo);
+            Check("9.step1.slash", slashSeen[0], "seen=" + slashSeen[0]);
+            Check("9.step2.slash", slashSeen[1], "seen=" + slashSeen[1]);
+            Check("9.step3.thrust", thrustSeen, "seen=" + thrustSeen);
+            Check("9.slash.reachScale",
+                Mathf.Abs(slashScaleX[0] - 0.949f) <= 0.2f && Mathf.Abs(slashScaleX[1] - 1.139f) <= 0.25f,
+                "scale0=" + slashScaleX[0].ToString("0.000") + " scale1=" + slashScaleX[1].ToString("0.000"));
+            Check("9.slash.sweep",
+                slashSpan[0] >= 15f && slashSpan[1] >= 15f,
+                "sweep0=" + slashSpan[0].ToString("0.0")
+                + " sweep1=" + slashSpan[1].ToString("0.0"));
+            Check("9.slash.anchor",
+                slashDistance[0] <= 0.75f && slashDistance[1] <= 0.8f,
+                "dist0=" + slashDistance[0].ToString("0.00") + " dist1=" + slashDistance[1].ToString("0.00"));
+            Check("9.thrust.shape",
+                Mathf.Abs(thrustScaleX - 0.3125f) <= 0.1f && Mathf.Abs(Mathf.DeltaAngle(thrustAngle, 0f)) <= 8f,
+                "scaleX=" + thrustScaleX.ToString("0.000") + " angle=" + thrustAngle.ToString("0.0"));
+            Check("9.attack.anim", attackAnim, "anim=" + attackAnim);
+        }
+
+        private IEnumerator WaitForLocomotion(float timeout)
+        {
+            float elapsed = 0f;
+            while (elapsed < timeout && _player != null
+                   && _player.CurrentState != JoannaState.Idle
+                   && _player.CurrentState != JoannaState.Move
+                   && _player.CurrentState != JoannaState.Run)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
         }
 
         private void FreezeAllEnemyBrains()

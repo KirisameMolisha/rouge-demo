@@ -80,6 +80,7 @@ namespace Rouge.Battle.EnemySystem
         private float _nextPlayerSearch;
         private float _nextAttackTime;
         private float _attackStart;
+        private float _attackEnd;
         private bool _attackHit;
 
         // 听觉侦查：记录最近一次声响来源，供 Investigate 状态使用。
@@ -624,6 +625,12 @@ namespace Rouge.Battle.EnemySystem
 
             ClearPath();
             _attackStart = Time.time;
+
+            // 攻击动作总时长取「配置的起手 + 收招」与「攻击剪辑实际时长」的较大值：
+            // 否则 AI 会先于动画离场，出现“一边播攻击动画一边走路”的滑步。
+            float configuredAttack = stats.attackWindup + stats.attackRecovery;
+            float clipLength = view != null ? view.AttackClipLength : 0f;
+            _attackEnd = Time.time + Mathf.Max(0.05f, Mathf.Max(configuredAttack, clipLength));
             _attackHit = false;
             _nextAttackTime = Time.time + Mathf.Max(0.2f, stats.attackCooldown);
 
@@ -651,6 +658,13 @@ namespace Rouge.Battle.EnemySystem
             direction.Normalize();
             float elapsed = Time.time - _attackStart;
 
+            // 整个攻击动作期间禁止位移：本状态不发起追击移动，这里再压一次刚体速度，
+            // 防止上一状态（追击）的残余速度把敌人带出攻击判定与动画位置。
+            if (motor != null)
+            {
+                motor.Stop();
+            }
+
             if (!_attackHit && elapsed >= stats.attackWindup)
             {
                 if (hitResolver != null)
@@ -669,11 +683,10 @@ namespace Rouge.Battle.EnemySystem
                 _attackHit = true;
             }
 
-            if (elapsed >= stats.attackWindup + stats.attackRecovery)
+            if (Time.time >= _attackEnd)
             {
                 _fsm.RequestStateChange(ResolvePostCombatState(), true);
-            }
-        }
+            }        }
 
         private void ExitAttack()
         {
@@ -688,7 +701,13 @@ namespace Rouge.Battle.EnemySystem
             if (motor != null) motor.Stop();
             if (view != null) view.SetMoving(false);
             ClearPath();
-            _stateUntil = Time.time + Mathf.Max(0.05f, stats.hurtDuration);
+
+            // 受击停留时长必须覆盖动画剪辑本身：只按 stats.hurtDuration（0.25s）离场会让
+            // 大脑在 hurt 剪辑（0.667s）播完前就切回 Chase/Attack，随后立刻 PlayAttack 把受击打断，
+            // 表现上就是“受击动画不触发 / 一闪而过”。
+            float configuredHurt = stats.hurtDuration;
+            float clipLength = view != null ? view.HurtClipLength : 0f;
+            _stateUntil = Time.time + Mathf.Max(0.05f, Mathf.Max(configuredHurt, clipLength));
         }
 
         private void TickHurt()

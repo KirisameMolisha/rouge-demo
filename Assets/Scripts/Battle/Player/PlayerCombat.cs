@@ -27,6 +27,7 @@ namespace Rouge.Battle.Player
         [Header("引用")]
         [SerializeField] private HitResolver hitResolver;
         [SerializeField] private RotatingSlashEffect slashEffect;
+        [SerializeField] private PlayerThrustEffect thrustEffect;
         [SerializeField] private AimController aimController;
 
         [Header("三连击")]
@@ -69,6 +70,11 @@ namespace Rouge.Battle.Player
             if (slashEffect == null)
             {
                 slashEffect = GetComponentInChildren<RotatingSlashEffect>(true);
+            }
+
+            if (thrustEffect == null)
+            {
+                thrustEffect = GetComponentInChildren<PlayerThrustEffect>(true);
             }
 
             if (aimController == null)
@@ -228,13 +234,52 @@ namespace Rouge.Battle.Player
 
             hitResolver.Resolve(step.Shape, damage, direction);
 
-            if (slashEffect != null)
+            // 表现分派：1/2 段是弧形刀光（外弧贴扇形半径），第 3 段是 Box 直刺，改用直刺光刃，
+            // 不再套弧形刀光，避免“直刺判定配横扫特效”的方向错位。
+            if (step.Shape.Shape == HitShape.ShapeType.Box)
             {
-                float radius = step.Shape.Shape == HitShape.ShapeType.Sector
-                    ? step.Shape.Radius
-                    : Mathf.Max(step.Shape.BoxSize.x, step.Shape.BoxSize.y) * 0.5f;
-                slashEffect.Play(direction, radius, step.SweepDegrees);
+                EnsureThrustEffect();
+                if (thrustEffect != null)
+                {
+                    Vector2 boxSize = step.Shape.BoxSize;
+                    float reach = Mathf.Max(0.2f, step.Shape.ForwardOffset + boxSize.x * 0.5f);
+                    thrustEffect.Play(direction, reach, boxSize.y);
+                }
             }
+            else if (slashEffect != null)
+            {
+                slashEffect.Play(direction, step.Shape.Radius, step.SweepDegrees);
+            }
+        }
+
+        /// <summary>
+        /// 直刺光刃（PlayerThrustEffect）在预制体上可以不挂：运行时按 SlashFX 的排序层级
+        /// 现建一个子物体，保证第三段直刺始终有对应表现，且不需要改预制体结构。
+        /// </summary>
+        private void EnsureThrustEffect()
+        {
+            if (thrustEffect != null)
+            {
+                return;
+            }
+
+            SpriteRenderer reference = slashEffect != null ? slashEffect.GetComponent<SpriteRenderer>() : null;
+            Transform parent = slashEffect != null ? slashEffect.transform.parent : transform;
+
+            GameObject effectObject = new GameObject("ThrustFX");
+            effectObject.transform.SetParent(parent, false);
+
+            SpriteRenderer bladeRenderer = effectObject.AddComponent<SpriteRenderer>();
+            if (reference != null)
+            {
+                bladeRenderer.sortingLayerID = reference.sortingLayerID;
+                bladeRenderer.sortingOrder = reference.sortingOrder + 1;
+                bladeRenderer.sharedMaterial = reference.sharedMaterial;
+                bladeRenderer.color = reference.color;
+            }
+
+            thrustEffect = effectObject.AddComponent<PlayerThrustEffect>();
+            thrustEffect.Configure(bladeRenderer, transform);
         }
 
         private void OnDisable()

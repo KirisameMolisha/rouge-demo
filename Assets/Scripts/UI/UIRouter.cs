@@ -101,10 +101,15 @@ namespace Rouge.UI
 
         /// <summary>
         /// 打开面板。已打开的面板会被提到栈顶，不重复入栈。
+        /// 面板若属于某个互斥分组（<see cref="UIPanelGroup"/>），先把同组其它已打开面板关掉，
+        /// 保证「设置 / 存档槽」「背包 / 搜刮」这类全屏模态永远只有一层。
         /// </summary>
         public void Open(UIPanel panel)
         {
             if (panel == null) return;
+
+            panel.EnsureInitialized();
+            CloseGroupExcept(panel);
 
             if (!panel.IsOpen)
             {
@@ -118,6 +123,23 @@ namespace Rouge.UI
             {
                 stack.Remove(panel);
                 stack.Add(panel);
+            }
+        }
+
+        /// <summary>关闭同分组里除 opening 以外的全部已打开面板。</summary>
+        private void CloseGroupExcept(UIPanel opening)
+        {
+            UIPanelGroup group = opening.PanelGroup;
+            if (group == UIPanelGroup.None) return;
+
+            // 倒序遍历：Close 会从 stack 里移除元素，倒序删除不会打乱尚未访问的下标。
+            for (int i = stack.Count - 1; i >= 0; i--)
+            {
+                UIPanel other = stack[i];
+                if (other == null || ReferenceEquals(other, opening)) continue;
+                if (other.PanelGroup != group) continue;
+
+                Close(other);
             }
         }
 

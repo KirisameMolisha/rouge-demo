@@ -5797,6 +5797,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c699a41c8c6b66a469264d1962eb7607, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  panelId: 0
+  panelGroup: 1
+  closeOnEscape: 1
   closeButton: {fileID: 185527558}
   saveButton: {fileID: 1832999526}
   resetButton: {fileID: 492129314}
@@ -6231,7 +6234,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7506a74a053cea644bda4ef04153c2c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  panelId: 0
+  panelGroup: 1
+  closeOnEscape: 1
   closeButton: {fileID: 0}
+  slotList: {fileID: 0}
+  confirmPopup: {fileID: 0}
+  toastText: {fileID: 0}
+  toastDuration: 1.4
 --- !u!114 &835154053
 MonoBehaviour:
   m_ObjectHideFlags: 0

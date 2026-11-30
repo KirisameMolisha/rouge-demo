@@ -15,6 +15,10 @@ namespace Rouge.UI
     public abstract class UIPanel : MonoBehaviour
     {
         [SerializeField] private UIPanelId panelId = UIPanelId.None;
+
+        [Tooltip("互斥分组：同组面板只有最后一个能打开（None = 不参与互斥）。")]
+        [SerializeField] private UIPanelGroup panelGroup = UIPanelGroup.None;
+
         [SerializeField] private bool closeOnEscape = true;
 
         private CanvasGroup canvasGroup;
@@ -29,6 +33,15 @@ namespace Rouge.UI
 
         /// <summary>子类给出的默认面板标识，避免改场景序列化字段。</summary>
         protected virtual UIPanelId DefaultPanelId { get { return UIPanelId.None; } }
+
+        /// <summary>互斥分组；场景里未显式配置时使用子类给出的默认分组。</summary>
+        public UIPanelGroup PanelGroup
+        {
+            get { return panelGroup == UIPanelGroup.None ? DefaultPanelGroup : panelGroup; }
+        }
+
+        /// <summary>子类给出的默认互斥分组，避免逐个改场景序列化字段。</summary>
+        protected virtual UIPanelGroup DefaultPanelGroup { get { return UIPanelGroup.None; } }
 
         /// <summary>所属路由（由 UIRouter.Register 注入）。</summary>
         public UIRouter Router { get; internal set; }
@@ -181,7 +194,24 @@ namespace Rouge.UI
         protected virtual void Update()
         {
             if (!closeOnEscape || !IsOpen) return;
-            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+
+            // 兼容新旧输入后端：新 Input System（PlayMode 探针 / 新设备）与旧 Input Manager
+            // （历史 Input.GetKeyDown 绑定）任一按下 Esc 都算一次「返回」。
+            bool escapePressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                escapePressed = true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                escapePressed = true;
+            }
+#endif
+            if (!escapePressed) return;
 
             if (Router != null)
             {

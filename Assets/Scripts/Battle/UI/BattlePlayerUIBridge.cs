@@ -74,6 +74,53 @@ namespace Rouge.Battle.UI
             RestorePlayer();
         }
 
+        /// <summary>
+        /// 背包「B 关闭」的兜底：模态打开期间 <see cref="suspendPlayerWhenModalOpen"/> 会禁用玩家控制器，
+        /// JoannaPlayer 的背包热键随之停止运行，因此这里在暂停期间补一次 B 轮询。
+        /// 打开仍由玩家控制器广播；关闭同样走协调器的 ToggleInventory（它按帧去重，避免同帧被开/关两次）。
+        /// </summary>
+        private void Update()
+        {
+            if (!playerSuspended || coordinator == null)
+            {
+                return;
+            }
+
+            InventoryPanelUI panel = coordinator.InventoryPanel;
+            if (panel == null || !panel.IsOpen)
+            {
+                return;
+            }
+
+            if (IsBagKeyPressedThisFrame())
+            {
+                coordinator.ToggleInventory();
+            }
+        }
+
+        /// <summary>
+        /// 读取背包热键（B）。双后端写法与 UIPanel 的 Esc 处理一致：
+        /// 优先新 Input System，同时兼容旧 Input Manager 项目设置。
+        /// </summary>
+        private static bool IsBagKeyPressedThisFrame()
+        {
+            bool pressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.bKey.wasPressedThisFrame)
+            {
+                pressed = true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.B))
+            {
+                pressed = true;
+            }
+#endif
+            return pressed;
+        }
+
         /// <summary>手动绑定（测试或场景加载较晚时调用）。</summary>
         public void BindAll()
         {
@@ -170,6 +217,10 @@ namespace Rouge.Battle.UI
             }
         }
 
+        /// <summary>
+        /// 背包热键（B 双向开关）：没开就打开，已打开就关掉。
+        /// Esc 与右上角关闭按钮仍然可以关闭背包；Tab 保持不注册，避免和页签按键混淆。
+        /// </summary>
         private void HandleInventoryToggleRequested()
         {
             if (coordinator != null)

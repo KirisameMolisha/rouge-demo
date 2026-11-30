@@ -34,6 +34,11 @@ namespace Rouge.Battle.Player
         private bool _controlEnabled = true;
         private bool _isRunning;
 
+        /// <summary>技能冲刺（Q/E 前冲）状态：由 PlayerSkillController 在施法窗口内开启，物理帧强制速度。</summary>
+        private Vector2 _skillDashDirection;
+        private float _skillDashSpeed;
+        private bool _isSkillDashing;
+
         /// <summary>
         /// 背包负重带来的移动速度倍率（1 = 不减速，0.85 = 降速 15%）。
         /// 由 PlayerInventory 通过 <see cref="SetWeightSpeedMultiplier"/> 注入，不参与预制体序列化。
@@ -41,6 +46,7 @@ namespace Rouge.Battle.Player
         private float _weightSpeedMultiplier = 1f;
 
         public bool IsDodging { get { return _isDodging; } }
+        public bool IsSkillDashing { get { return _isSkillDashing; } }
         public bool IsHurtLocked { get { return Time.time < _hurtUntil; } }
         public bool CanDodge { get { return _controlEnabled && !_isDodging && Time.time >= _dodgeReadyTime; } }
         public bool IsMoving { get { return _moveInput.sqrMagnitude > 0.0001f; } }
@@ -165,6 +171,47 @@ namespace Rouge.Battle.Player
             }
         }
 
+        /// <summary>
+        /// 开始技能冲刺：方向已归一化，本帧起每个 FixedUpdate 把刚体速度压成
+        /// 「方向 × 速度」，位移由物理引擎结算，因此撞墙会被碰撞体阻挡而不会穿墙。
+        /// 调用方（PlayerSkillController）负责在施法窗口结束时调用 <see cref="StopSkillDash"/>。
+        /// </summary>
+        public void StartSkillDash(Vector2 direction, float speed)
+        {
+            if (speed <= 0f || direction.sqrMagnitude <= 0.0001f)
+            {
+                StopSkillDash();
+                return;
+            }
+
+            _skillDashDirection = direction.normalized;
+            _skillDashSpeed = speed;
+            _isSkillDashing = true;
+
+            if (body != null)
+            {
+                body.velocity = _skillDashDirection * _skillDashSpeed;
+            }
+        }
+
+        /// <summary>结束技能冲刺；停止瞬间把速度清零，避免残余惯性把角色带出技能判定范围。</summary>
+        public void StopSkillDash()
+        {
+            if (!_isSkillDashing)
+            {
+                return;
+            }
+
+            _isSkillDashing = false;
+            _skillDashDirection = Vector2.zero;
+            _skillDashSpeed = 0f;
+
+            if (body != null)
+            {
+                body.velocity = Vector2.zero;
+            }
+        }
+
         public void ResetForSpawn()
         {
             CancelDodge();
@@ -173,6 +220,9 @@ namespace Rouge.Battle.Player
             _dodgeReadyTime = 0f;
             _controlEnabled = true;
             _isRunning = false;
+            _isSkillDashing = false;
+            _skillDashDirection = Vector2.zero;
+            _skillDashSpeed = 0f;
             SetDamageColliders(true);
             Stop();
         }
@@ -192,6 +242,14 @@ namespace Rouge.Battle.Player
             if (_isDodging)
             {
                 body.velocity = _dodgeDirection * dodgeSpeed;
+                return;
+            }
+
+            // 技能冲刺优先于「禁止操控 / 受击锁」：Q/E 施法期间控制被关闭，
+            // 但冲刺必须继续推进，否则 E 技能就没有前冲位移。
+            if (_isSkillDashing)
+            {
+                body.velocity = _skillDashDirection * _skillDashSpeed;
                 return;
             }
 
@@ -251,6 +309,9 @@ namespace Rouge.Battle.Player
                 _isDodging = false;
                 SetDamageColliders(true);
             }
+
+            _isSkillDashing = false;
+            _skillDashSpeed = 0f;
         }
     }
 }

@@ -187,6 +187,7 @@ GameObject:
   - component: {fileID: 2208586502862453176}
   - component: {fileID: 503481908087638752}
   - component: {fileID: 68767343894446386}
+  - component: {fileID: 134192958853768655}
   m_Layer: 8
   m_Name: Joanna
   m_TagString: Player
@@ -534,8 +535,7 @@ MonoBehaviour:
   playerInventory: {fileID: 0}
   interactor: {fileID: 0}
   hurtDuration: 0.28
-  skillCooldown: 1.2
-  skillDuration: 0.28
+  skillController: {fileID: 134192958853768655}
 --- !u!95 &2208586502862453176
 Animator:
   serializedVersion: 5
@@ -585,3 +585,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactRadius: 1.8
   logInteraction: 0
+--- !u!114 &134192958853768655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8181044807098260605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31c67c2e828edcb4bbc9109dabc706b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hitResolver: {fileID: 3706846295544661895}
+  slashEffect: {fileID: 8516983088511477372}
+  aimController: {fileID: 5244200454085062132}
+  skillQ: {fileID: 11400000, guid: ed200c25a67f9094f88049d4c522a59f, type: 2}
+  skillE: {fileID: 11400000, guid: a0bb2ca3f5e040348af80b94879487f6, type: 2}
+  baseDamage: 12
