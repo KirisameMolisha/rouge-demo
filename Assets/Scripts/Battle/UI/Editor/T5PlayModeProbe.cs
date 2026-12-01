@@ -19,6 +19,7 @@ using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
 using Rouge.Battle.Player;
+using Rouge.Battle.Run;
 using Rouge.Battle.UI;
 using Rouge.Core.Data;
 
@@ -55,6 +56,7 @@ namespace Rouge.EditorTools
         private InventoryModel _inv;
         private InventoryGridView _grid;
         private LootPanelUI _lootPanel;
+        private BuildCatalogSO _catalogActiveBackup;
 
         private void Check(string id, bool ok, string detail)
         {
@@ -74,6 +76,7 @@ namespace Rouge.EditorTools
             _out.AppendLine("# T5 PlayMode probe " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             yield return null; yield return null;
             yield return RunGuarded();
+            BuildCatalogSO.SetActive(_catalogActiveBackup);
             _out.AppendLine("# SUMMARY pass=" + _pass + " fail=" + _fail);
             File.WriteAllText(ResultPath, _out.ToString());
             Debug.Log("[T5Probe] DONE pass=" + _pass + " fail=" + _fail);
@@ -118,6 +121,28 @@ namespace Rouge.EditorTools
             _inv = _bag != null ? _bag.Inventory : null;
             _grid = _coord.InventoryPanel != null ? _coord.InventoryPanel.Grid : null;
             _lootPanel = _coord.LootPanel;
+
+            // 0. 建立确定性基线：
+            //    - 存档腐化可能已 ≥85%，进战斗场景会自动弹出深渊三选一面板并冻结时间（Freeze 模式），
+            //      探针里的 WaitForSeconds 会随之永不返回。这里先收起面板（Hide 会释放时间锁），
+            //      再把腐化压回 0，避免任何后续轴变化再次触发 85% 阈值把时间锁回去。
+            //    - 注意不要用 CorruptionErosionDriver.ResetRunState()：它会清空已触发阈值，
+            //      导致下一次 EvaluateNow 又当成「首次触发 85%」重新弹面板。
+            AbyssMutationPanelUI openingAbyss = FindScene<AbyssMutationPanelUI>();
+            if (openingAbyss != null && openingAbyss.IsShown) openingAbyss.Hide();
+
+            RunAxesController openingAxes = FindScene<RunAxesController>();
+            if (openingAxes != null && openingAxes.Corruption > RunAxesController.AxisMin)
+            {
+                openingAxes.AddCorruption(RunAxesController.AxisMin - openingAxes.Corruption);
+            }
+
+            BattleTimeScaleLock.ResetAll();
+            Time.timeScale = 1f;
+
+            _catalogActiveBackup = BuildCatalogSO.Active;
+            BuildCatalogSO.SetActive(null);
+
             Check("refs", _bag != null && _inv != null && bridge != null && _lootPanel != null,
                 "bridge=" + (bridge != null) + " bag=" + (_bag != null) + " inv=" + (_inv != null) + " lootPanel=" + (_lootPanel != null));
 
@@ -263,7 +288,19 @@ namespace Rouge.EditorTools
                 "A=" + cA.transform.position + " B=" + cB.transform.position + " H=" + cH.transform.position);
             Check("chest.autoCollectOff", F<bool>(cA, "autoCollectOnOpen") == false && F<GameObject>(cA, "worldLootPrefab") != null,
                 "auto=" + F<bool>(cA, "autoCollectOnOpen") + " worldPrefab=" + (F<GameObject>(cA, "worldLootPrefab") != null));
-            Check("chest.hiddenRevealed", cH.IsRevealed, "revealed=" + cH.IsRevealed + " type=" + cH.Type);
+            // Phase 2.4：隐藏容器改为「低理智显形」机制（LootContainerConfigSO.ShouldRevealAtSanity：
+            // sanity < sanityRevealThreshold 时才显形）。开局理智为满值时容器保持隐蔽是正确表现，
+            // 因此这里不再硬断言「一定显形」，而是校验显隐状态与当前理智/阈值规则一致；
+            // 真正的「低理智可显形并可搜刮」在下面第 9 段压低理智后再验证。
+            var hiddenAxes = FindScene<RunAxesController>();
+            float hiddenSanity = hiddenAxes != null ? hiddenAxes.Sanity : RunAxesController.DefaultSanity;
+            LootContainerConfigSO sceneHiddenCfg = cH.Config;
+            float hiddenRevealThreshold = sceneHiddenCfg != null ? sceneHiddenCfg.SanityRevealThreshold : 60f;
+            bool hiddenGateOn = sceneHiddenCfg != null && sceneHiddenCfg.RequireSanityForInteraction;
+            bool hiddenExpectRevealed = !hiddenGateOn || hiddenSanity < hiddenRevealThreshold;
+            Check("chest.hiddenRevealed", cH.IsRevealed == hiddenExpectRevealed,
+                "revealed=" + cH.IsRevealed + " expect=" + hiddenExpectRevealed + " sanity=" + hiddenSanity
+                + " gate=" + hiddenGateOn + " threshold=" + hiddenRevealThreshold + " type=" + cH.Type);
 
             var boxA = cA.GetComponent<BoxCollider2D>();
             var boxB = cB.GetComponent<BoxCollider2D>();
@@ -660,6 +697,17 @@ namespace Rouge.EditorTools
                 _bag.SetBuildCatalog(catalog);
             }
             yield return null;
+            // 低理智显形：把理智压到阈值以下，等理智显隐驱动（SanityRevealDriver）分发一帧。
+            if (hiddenAxes != null && hiddenAxes.Sanity >= hiddenRevealThreshold)
+            {
+                hiddenAxes.AddSanity(Mathf.RoundToInt(hiddenRevealThreshold) - 1 - hiddenAxes.Sanity);
+                yield return null;
+                yield return null;
+            }
+            Check("hidden.revealedLowSanity",
+                cH.IsRevealed && hiddenAxes != null && hiddenAxes.Sanity < hiddenRevealThreshold,
+                "revealed=" + cH.IsRevealed + " sanity=" + (hiddenAxes != null ? hiddenAxes.Sanity : -1)
+                + " threshold=" + hiddenRevealThreshold);
             SetPlayerAt(cH.transform.position + new Vector3(0f, -1.5f, 0f));
             yield return null;
             _player.Interactor.RefreshNearest();
@@ -900,8 +948,88 @@ namespace Rouge.EditorTools
                 + " facing=" + (facingComp != null ? facingComp.FacingSign : 0)
                 + " fallback=" + q5FallbackClickWins);
 
+            // 13.5 E 技能冲刺方向锁存（task-76）：冲刺窗口首帧锁存指针方向，
+            // 冲过鼠标世界点后「角色 → 指针」会反向 180°，位移方向必须保持锁存值，不能逐帧重采样。
+            var skillCtrl = _player != null ? _player.Skills : null;
+            Check("e.dash.wired", skillCtrl != null && _player.Aim != null && _player.Motor != null,
+                "skills=" + (skillCtrl != null) + " aim=" + (_player.Aim != null) + " motor=" + (_player.Motor != null));
+            if (skillCtrl != null && _player.Aim != null && _player.Motor != null)
+            {
+                skillCtrl.ResetCooldowns();
+                _player.Aim.SetAimDirection(Vector2.right);
+                bool eBegan = skillCtrl.TryBeginCast(PlayerSkillController.SlotE);
+                Note("e.dash.begin", "began=" + eBegan + " casting=" + skillCtrl.IsCasting);
+                if (eBegan)
+                {
+                    // 起手（前摇）阶段不应锁存方向。
+                    Check("e.dash.preWindowNoLatch", !skillCtrl.HasLatchedDashDirection,
+                        "latched=" + skillCtrl.HasLatchedDashDirection + " casting=" + skillCtrl.IsCasting);
+
+                    // 等冲刺窗口首帧锁存。E 的冲刺窗口在施法进度 65.5%~79.3%（CastDuration≈2.4s，约 1.58s 处），
+                    // 探针直接调 TryBeginCast 绕过了 JoannaPlayer 状态机，施法进度需由 TickCast 手动推进。
+                    float castWait = 0f;
+                    while (!skillCtrl.HasLatchedDashDirection && skillCtrl.IsCasting && castWait < 4f)
+                    {
+                        skillCtrl.TickCast(Time.deltaTime);
+                        castWait += Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Vector2 latchedAtStart = skillCtrl.LatchedDashDirection;
+                    Check("e.dash.latchAtWindowStart",
+                        skillCtrl.HasLatchedDashDirection && Vector2.Dot(latchedAtStart, Vector2.right) > 0.9f,
+                        "hasLatch=" + skillCtrl.HasLatchedDashDirection + " latched=" + latchedAtStart
+                        + " casting=" + skillCtrl.IsCasting
+                        + " elapsed=" + skillCtrl.CastElapsed.ToString("F3") + "/" + skillCtrl.CastDuration.ToString("F3")
+                        + " timeScale=" + Time.timeScale + " dt=" + Time.deltaTime.ToString("F4"));
+
+                    // 模拟「已冲过指针世界点」：指针反向 180°。锁存向量与位移方向都不得翻转。
+                    _player.Aim.SetAimDirection(Vector2.left);
+                    bool stillLatched = true;
+                    bool directionHeld = true;
+                    for (int f = 0; f < 4; f++)
+                    {
+                        skillCtrl.TickCast(Time.deltaTime);
+                        yield return null;
+                        if (!skillCtrl.HasLatchedDashDirection)
+                        {
+                            stillLatched = false;
+                            break;
+                        }
+
+                        directionHeld &= Vector2.Dot(skillCtrl.LatchedDashDirection, Vector2.right) > 0.9f;
+                    }
+
+                    Check("e.dash.lockHoldsAfterCrossing",
+                        stillLatched && directionHeld && Vector2.Dot(skillCtrl.LatchedDashDirection, Vector2.right) > 0.9f,
+                        "stillLatched=" + stillLatched + " latched=" + skillCtrl.LatchedDashDirection
+                        + " dashing=" + _player.Motor.IsSkillDashing + " held=" + directionHeld);
+
+                    // 收尾：等施法结束，方向锁存必须清空，避免影响后续用例。
+                    float clearWait = 0f;
+                    while ((skillCtrl.IsCasting || skillCtrl.HasLatchedDashDirection) && clearWait < 5f)
+                    {
+                        skillCtrl.TickCast(Time.deltaTime);
+                        clearWait += Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Check("e.dash.latchCleared", !skillCtrl.HasLatchedDashDirection,
+                        "casting=" + skillCtrl.IsCasting + " latched=" + skillCtrl.HasLatchedDashDirection);
+                    _player.Aim.SetAimDirection(Vector2.right);
+                }
+                else
+                {
+                    Check("e.dash.begin", false, "E 技能未装配或仍在冷却，TryBeginCast 返回 false");
+                }
+            }
+            else
+            {
+                Check("e.dash.skip", false, "缺少 PlayerSkillController / AimController / PlayerMotor");
+            }
+
             // ————————————————————————————————————————————————————————————————
-            // 阶段二新增：全屏三栏背包 / 三栏搜刮 / u4·u5 页签切换 / HUD 占位条 / 九宫格
+            // 阶段二新增：全屏三栏背包 / 三栏搜刮 / u4·u5 页签切换 / HUD 双轴实时条 / 九宫格
             // ————————————————————————————————————————————————————————————————
             SetPlayerAt(new Vector3(0f, 14f, 0f));
             _coord.CloseAll();
@@ -924,24 +1052,44 @@ namespace Rouge.EditorTools
                 + " u3=" + (colU3 != null ? colU3.sizeDelta + "@" + colU3.anchoredPosition : "null"));
 
             var invPortrait = invPanel != null ? F<Image>(invPanel, "portraitImage") : null;
-            var invStatText = invPanel != null ? F<TextMeshProUGUI>(invPanel, "statText") : null;
             var invSanityStat = invPanel != null ? F<TextMeshProUGUI>(invPanel, "sanityStatText") : null;
             var invCorruptionStat = invPanel != null ? F<TextMeshProUGUI>(invPanel, "corruptionStatText") : null;
             var invSanityFill = invPanel != null ? F<Image>(invPanel, "sanityStatFill") : null;
             var invCorruptionFill = invPanel != null ? F<Image>(invPanel, "corruptionStatFill") : null;
-            Check("ui.inv.leftColumn", invPortrait != null && invStatText != null
-                && invStatText.text.Contains("生命") && invStatText.text.Contains("攻击") && invStatText.text.Contains("移速") && invStatText.text.Contains("当前总重")
-                && invSanityStat != null && invSanityStat.text.Contains("理智") && invSanityStat.text.Contains("占位")
-                && invCorruptionStat != null && invCorruptionStat.text.Contains("腐化") && invCorruptionStat.text.Contains("占位"),
-                "portrait=" + (invPortrait != null) + " stat=" + (invStatText != null ? invStatText.text.Replace("\n", " | ") : "null"));
+            var invAxes = FindScene<RunAxesController>();
 
+            // u1 左栏常驻 6 项基础属性行（生命 / 攻击 / 移速 / 技能冷却 / 防御 / 负重）。
+            string[] u1Titles = { "生命", "攻击", "移速", "技能冷却", "防御", "负重" };
+            bool u1RowsOk = true;
+            string u1Dump = "";
+            for (int i = 0; i < u1Titles.Length; i++)
+            {
+                RectTransform rowRect = colU1 != null ? FindDeep(colU1, "StatRow" + (i + 1)) : null;
+                CharacterPanelRow row = rowRect != null ? rowRect.GetComponent<CharacterPanelRow>() : null;
+                string rowTitle = row != null ? row.Title : null;
+                bool ok = row != null && !string.IsNullOrEmpty(rowTitle) && rowTitle.Contains(u1Titles[i]);
+                u1RowsOk &= ok;
+                u1Dump += (i > 0 ? " | " : "") + u1Titles[i] + "=" + (rowTitle ?? "null")
+                    + (row != null && !string.IsNullOrEmpty(row.Badge) ? ":" + row.Badge : "");
+            }
+
+            Check("ui.inv.leftColumn", invPortrait != null && u1RowsOk
+                && invSanityStat != null && invSanityStat.text.Contains("理智") && !invSanityStat.text.Contains("占位")
+                && invCorruptionStat != null && invCorruptionStat.text.Contains("腐化") && !invCorruptionStat.text.Contains("占位"),
+                "portrait=" + (invPortrait != null) + " rows=" + u1Dump);
+
+            // Phase 2.4：背包左栏双轴已接 RunAxesController，不再是固定比例占位条。
+            float invExpectedSanity = invAxes != null ? Mathf.Clamp01(invAxes.Sanity / (float)RunAxesController.AxisMax) : -1f;
+            float invExpectedCorruption = invAxes != null ? Mathf.Clamp01(invAxes.Corruption / (float)RunAxesController.AxisMax) : -1f;
             Check("ui.inv.placeholderBars", invSanityFill != null && invSanityFill.type == Image.Type.Filled
                 && invSanityFill.fillMethod == Image.FillMethod.Horizontal
                 && invCorruptionFill != null && invCorruptionFill.type == Image.Type.Filled
                 && invCorruptionFill.fillMethod == Image.FillMethod.Horizontal
-                && invSanityFill.fillAmount > 0.99f && invCorruptionFill.fillAmount < 0.01f,
+                && (invAxes == null || (Mathf.Abs(invSanityFill.fillAmount - invExpectedSanity) < 0.02f
+                    && Mathf.Abs(invCorruptionFill.fillAmount - invExpectedCorruption) < 0.02f)),
                 "sanity=" + (invSanityFill != null ? invSanityFill.fillAmount : -1f)
-                + " corruption=" + (invCorruptionFill != null ? invCorruptionFill.fillAmount : -1f));
+                + " corruption=" + (invCorruptionFill != null ? invCorruptionFill.fillAmount : -1f)
+                + " axes=" + (invAxes != null ? invAxes.Sanity + "/" + invAxes.Corruption : "null"));
 
             var invQuickContainer = invPanel != null && invPanel.Grid != null ? F<RectTransform>(invPanel.Grid, "quickSlotContainer") : null;
             var invReserved2 = FindDeep(invRoot, "QuickSlotReserved2");
@@ -952,6 +1100,24 @@ namespace Rouge.EditorTools
                 + " parent=" + (invQuickContainer != null && invQuickContainer.parent != null ? invQuickContainer.parent.name : "null")
                 + " reserved=" + (invReserved2 != null) + " active=" + (invReserved2 != null && invReserved2.gameObject.activeSelf));
 
+            // 安全格竖向两格：容器约束 1 列 + 纵向排布，两格同 x、y 分离。
+            var invSafeContainer = FindDeep(invRoot, "SafePocketContainer");
+            var invSafeLayout = invSafeContainer != null ? invSafeContainer.GetComponent<GridLayoutGroup>() : null;
+            var invSafeSlot0 = invSafeContainer != null && invSafeContainer.childCount > 0 ? invSafeContainer.GetChild(0) as RectTransform : null;
+            var invSafeSlot1 = invSafeContainer != null && invSafeContainer.childCount > 1 ? invSafeContainer.GetChild(1) as RectTransform : null;
+            bool safeVertical = invSafeLayout != null
+                && invSafeLayout.constraint == GridLayoutGroup.Constraint.FixedColumnCount
+                && invSafeLayout.constraintCount == 1
+                && invSafeLayout.startAxis == GridLayoutGroup.Axis.Vertical
+                && invSafeSlot0 != null && invSafeSlot1 != null
+                && Mathf.Abs(invSafeSlot0.anchoredPosition.x - invSafeSlot1.anchoredPosition.x) < 1f
+                && Mathf.Abs(invSafeSlot0.anchoredPosition.y - invSafeSlot1.anchoredPosition.y) >= 40f;
+            Check("ui.inv.safePocketVertical", safeVertical,
+                invSafeLayout == null ? "no SafePocketContainer/GridLayoutGroup"
+                : "cols=" + invSafeLayout.constraintCount + " axis=" + invSafeLayout.startAxis
+                + " s0=" + (invSafeSlot0 != null ? invSafeSlot0.anchoredPosition.ToString() : "null")
+                + " s1=" + (invSafeSlot1 != null ? invSafeSlot1.anchoredPosition.ToString() : "null"));
+
             var invSlotContainer = FindDeep(invRoot, "SlotContainer");
             var invLayout = invSlotContainer != null ? invSlotContainer.GetComponent<GridLayoutGroup>() : null;
             Check("ui.inv.grid3col", invLayout != null
@@ -960,10 +1126,14 @@ namespace Rouge.EditorTools
                 invLayout == null ? "no grid layout" : "cols=" + invLayout.constraintCount + " cell=" + invLayout.cellSize);
 
             var tabRail = invPanel != null ? invPanel.TabRail : null;
+            // M3：三页签并列（背包 / 技能树 / 角色详情）。角色详情页是原先独立弹窗合并进来的内容视图。
             Check("ui.inv.tabs", tabRail != null && tabRail.BackpackButton != null && tabRail.SkillTreeButton != null
-                && tabRail.BackpackLabel == "背包" && tabRail.SkillTreeLabel == "技能树",
+                && tabRail.CharacterButton != null
+                && tabRail.BackpackLabel == "背包" && tabRail.SkillTreeLabel == "技能树"
+                && tabRail.CharacterLabel == "角色详情",
                 "rail=" + (tabRail != null) + " backpack=" + (tabRail != null ? tabRail.BackpackLabel : "null")
-                + " skill=" + (tabRail != null ? tabRail.SkillTreeLabel : "null"));
+                + " skill=" + (tabRail != null ? tabRail.SkillTreeLabel : "null")
+                + " character=" + (tabRail != null ? tabRail.CharacterLabel : "null"));
 
             var invBackpackPage = invPanel != null ? invPanel.BackpackPage : null;
             var invSkillPage = invPanel != null ? invPanel.SkillTreePage : null;
@@ -996,6 +1166,22 @@ namespace Rouge.EditorTools
                 "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
                 + " title=" + (invTitle != null ? invTitle.text : "null"));
 
+            // 中栏 u2 只在「背包」页签显示：切到技能树 / 角色详情时必须隐藏，避免遮挡加宽后的页面。
+            Check("ui.inv.u2HiddenOnSkillTree", colU2 != null && !colU2.gameObject.activeSelf,
+                "u2Active=" + (colU2 != null && colU2.gameObject.activeSelf));
+
+            // 技能树页拉宽：左缘对齐 u2 左缘、右缘对齐 u3 右缘、高度与三栏一致。
+            var invTreePageRect = invSkillPage != null ? invSkillPage.transform as RectTransform : null;
+            bool treeAligned = invTreePageRect != null && colU2 != null && colU3 != null
+                && Mathf.Abs((invTreePageRect.anchoredPosition.x - invTreePageRect.sizeDelta.x * 0.5f)
+                    - (colU2.anchoredPosition.x - colU2.sizeDelta.x * 0.5f)) < 1f
+                && Mathf.Abs((invTreePageRect.anchoredPosition.x + invTreePageRect.sizeDelta.x * 0.5f)
+                    - (colU3.anchoredPosition.x + colU3.sizeDelta.x * 0.5f)) < 1f
+                && Mathf.Abs(invTreePageRect.sizeDelta.y - 870f) < 1f;
+            Check("ui.inv.skillTreeAligned", treeAligned,
+                invTreePageRect == null ? "no tree page"
+                : "rect=" + invTreePageRect.sizeDelta + "@" + invTreePageRect.anchoredPosition);
+
             bool treeStructure = invSkillPage != null && invSkillPage.NodeCount == 6 && invSkillPage.AddPointButton != null
                 && invSkillPage.PointsLabel.Contains("剩余技能点") && invSkillPage.NoticeLabel.Contains("占位")
                 && !string.IsNullOrEmpty(invSkillPage.CurrentNodeName) && !string.IsNullOrEmpty(invSkillPage.CurrentNodeDescription);
@@ -1010,6 +1196,33 @@ namespace Rouge.EditorTools
                 && invSkillPage.PointsLabel.Contains("0"),
                 invSkillPage == null ? "null" : "points=" + invSkillPage.PointsLabel + " notice=" + invSkillPage.NoticeLabel);
 
+            if (tabRail != null && tabRail.CharacterButton != null) tabRail.CharacterButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            var invCharPage = invPanel != null ? invPanel.CharacterPage : null;
+            Check("ui.inv.tabCharacter", invPanel != null && invPanel.ActiveTab == InventoryTab.Character
+                && invCharPage != null && invCharPage.IsPageVisible
+                && invBackpackPage != null && !invBackpackPage.activeSelf
+                && invSkillPage != null && !invSkillPage.gameObject.activeSelf
+                && invTitle != null && invTitle.text == "角色详情",
+                "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
+                + " page=" + (invCharPage != null) + " visible=" + (invCharPage != null && invCharPage.IsPageVisible)
+                + " title=" + (invTitle != null ? invTitle.text : "null"));
+
+            Check("ui.inv.u2HiddenOnCharacter", colU2 != null && !colU2.gameObject.activeSelf,
+                "u2Active=" + (colU2 != null && colU2.gameObject.activeSelf));
+
+            // 角色详情页拉宽：与 u2 左缘 / u3 右缘对齐，高度 870。
+            var invCharRect = invCharPage != null ? invCharPage.transform as RectTransform : null;
+            bool charAligned = invCharRect != null && colU2 != null && colU3 != null
+                && Mathf.Abs((invCharRect.anchoredPosition.x - invCharRect.sizeDelta.x * 0.5f)
+                    - (colU2.anchoredPosition.x - colU2.sizeDelta.x * 0.5f)) < 1f
+                && Mathf.Abs((invCharRect.anchoredPosition.x + invCharRect.sizeDelta.x * 0.5f)
+                    - (colU3.anchoredPosition.x + colU3.sizeDelta.x * 0.5f)) < 1f
+                && Mathf.Abs(invCharRect.sizeDelta.y - 870f) < 1f;
+            Check("ui.inv.characterPageAligned", charAligned,
+                invCharRect == null ? "no character page"
+                : "rect=" + invCharRect.sizeDelta + "@" + invCharRect.anchoredPosition);
+
             if (tabRail != null && tabRail.BackpackButton != null) tabRail.BackpackButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.1f);
             Check("ui.inv.tabBack", invPanel != null && invPanel.ActiveTab == InventoryTab.Backpack
@@ -1018,6 +1231,9 @@ namespace Rouge.EditorTools
                 && invTitle != null && invTitle.text == "背包",
                 "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
                 + " title=" + (invTitle != null ? invTitle.text : "null"));
+
+            Check("ui.inv.u2BackOnBackpack", colU2 != null && colU2.gameObject.activeSelf,
+                "u2Active=" + (colU2 != null && colU2.gameObject.activeSelf));
 
             var invClose = FindDeep(invRoot, "XSmallIconButton");
             var lootRoot = _lootPanel != null ? _lootPanel.transform : null;
@@ -1050,13 +1266,21 @@ namespace Rouge.EditorTools
             var hudSanityText = hud != null ? F<TextMeshProUGUI>(hud, "sanityText") : null;
             var hudCorruptionFill = hud != null ? F<Image>(hud, "corruptionFill") : null;
             var hudCorruptionText = hud != null ? F<TextMeshProUGUI>(hud, "corruptionText") : null;
+            var hudAxes = FindScene<RunAxesController>();
+            float hudExpectedSanity = hudAxes != null ? Mathf.Clamp01(hudAxes.Sanity / (float)RunAxesController.AxisMax) : -1f;
+            float hudExpectedCorruption = hudAxes != null ? Mathf.Clamp01(hudAxes.Corruption / (float)RunAxesController.AxisMax) : -1f;
             Check("ui.hud.placeholderBars", hudSanityFill != null && hudSanityFill.type == Image.Type.Filled
                 && hudSanityFill.fillMethod == Image.FillMethod.Horizontal
                 && hudCorruptionFill != null && hudCorruptionFill.type == Image.Type.Filled
-                && hudSanityText != null && hudSanityText.text.Contains("理智") && hudSanityText.text.Contains("占位")
-                && hudCorruptionText != null && hudCorruptionText.text.Contains("腐化") && hudCorruptionText.text.Contains("占位"),
+                && hudSanityText != null && hudSanityText.text.Contains("理智") && !hudSanityText.text.Contains("占位")
+                && hudCorruptionText != null && hudCorruptionText.text.Contains("腐化") && !hudCorruptionText.text.Contains("占位")
+                && (hudAxes == null || (Mathf.Abs(hudSanityFill.fillAmount - hudExpectedSanity) < 0.02f
+                    && Mathf.Abs(hudCorruptionFill.fillAmount - hudExpectedCorruption) < 0.02f)),
                 "sanity=" + (hudSanityText != null ? hudSanityText.text : "null")
-                + " corruption=" + (hudCorruptionText != null ? hudCorruptionText.text : "null"));
+                + " corruption=" + (hudCorruptionText != null ? hudCorruptionText.text : "null")
+                + " fill=" + (hudSanityFill != null ? hudSanityFill.fillAmount : -1f)
+                + "/" + (hudCorruptionFill != null ? hudCorruptionFill.fillAmount : -1f)
+                + " axes=" + (hudAxes != null ? hudAxes.Sanity + "/" + hudAxes.Corruption : "null"));
 
             var hudQKey = hud != null ? F<TextMeshProUGUI>(hud, "abilityQKeyText") : null;
             var hudEKey = hud != null ? F<TextMeshProUGUI>(hud, "abilityEKeyText") : null;

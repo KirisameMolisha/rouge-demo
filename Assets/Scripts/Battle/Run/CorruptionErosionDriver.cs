@@ -145,12 +145,24 @@ namespace Rouge.Battle.Run
             get { return _pendingOffer; }
         }
 
+        /// <summary>
+        /// 层叠 / 回响窗口使用的「战斗时钟」。
+        /// 刻意用 <see cref="Time.time"/> 而不是 <see cref="Time.unscaledTime"/>：时间缩放被
+        /// <see cref="BattleTimeScaleLock"/> 冻到 0 时 Time.time 一并停住，于是赐福 / 深渊突变 /
+        /// 结算弹窗挂起期间层叠不会在后台偷偷过期（旧写法用 unscaledTime，玩家关掉面板时
+        /// 层数往往已经掉光，等于白叠）。游戏恢复正常速度后窗口按剩余时间继续走。
+        /// </summary>
+        private static float BattleClock
+        {
+            get { return Time.time; }
+        }
+
         /// <summary>裂界当前叠加层数（调试 / HUD 用）。</summary>
         public int DamageStackCount
         {
             get
             {
-                return Time.unscaledTime <= _damageStackExpire ? _damageStacks : 0;
+                return BattleClock <= _damageStackExpire ? _damageStacks : 0;
             }
         }
 
@@ -343,7 +355,7 @@ namespace Rouge.Battle.Run
         /// <summary>槽位冷却倍率（含回响临时缩短；供 HUD / 后续系统查询）。</summary>
         public float GetCooldownMultiplier(int slot)
         {
-            if (slot < 0 || slot >= SlotCount || Time.unscaledTime > _echoExpire[slot])
+            if (slot < 0 || slot >= SlotCount || BattleClock > _echoExpire[slot])
             {
                 return 1f;
             }
@@ -819,7 +831,8 @@ namespace Rouge.Battle.Run
                 return;
             }
 
-            float now = Time.unscaledTime;
+            // 与 BattleClock 一致：窗口按战斗时间计，弹窗冻结期间不计时、不丢层。
+            float now = BattleClock;
             for (int i = 0; i < _appliedMutations.Count; i++)
             {
                 AbyssMutationSO mutation = _appliedMutations[i];

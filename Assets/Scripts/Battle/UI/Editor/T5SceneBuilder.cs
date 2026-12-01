@@ -32,6 +32,7 @@ namespace Rouge.EditorTools
         public const string SpawnPoint3Name = "刷怪点_3（上方）";
         public const string InteractionHolderName = "交互提示与读条";
         public const string InventoryPanelName = "背包面板";
+        public const string CharacterDetailPageName = "角色详情页（三页签内容区）";
         public const string LootPanelName = "双栏搜刮面板";
         public const string TooltipName = "物品详情浮窗";
         public const string PlayerHudName = "玩家状态栏（血条与补给）";
@@ -71,6 +72,9 @@ namespace Rouge.EditorTools
             LootPanelUI lootPanel = BuildLootPanel(root.transform);
             ItemTooltipUI tooltip = BuildTooltip(root.transform);
 
+            // Phase 2.4：底部区域提示条（原「战斗文本浮窗」悬停说明已整体移除）。
+            BuildZoneHint(root.transform, playerHud);
+
             AssignTooltipToGrids(inventoryPanel, lootPanel, tooltip);
 
             // Phase 2.3：撤离覆盖 UI（读条 / 中断提示 / 双轴数值）并入主画布，作为最后一个子节点，
@@ -101,6 +105,7 @@ namespace Rouge.EditorTools
             SerializedObject bridgeSo = new SerializedObject(bridge);
             T5Util.SetObject(bridgeSo, "playerHud", playerHud);
             T5Util.SetObject(bridgeSo, "coordinator", coordinator);
+            T5Util.SetObject(bridgeSo, "characterPanel", inventoryPanel.CharacterPage);
             T5Util.Apply(bridgeSo);
 
             GameObject prefab = T5Util.SavePrefab(root, T5AssetBuilder.PrefabRoot + "/UI/BattleLootCanvas.prefab");
@@ -187,19 +192,19 @@ namespace Rouge.EditorTools
             hpFill.fillOrigin = 0;
             hpFill.fillAmount = 1f;
 
-            // ——— 理智 / 腐化占位条（无数值来源，固定比例 + “占位”文案）———
+            // ——— 理智 / 腐化双轴（Phase 2.4：由 RunAxesController / CorruptionErosionDriver 实时驱动）———
             Image sanityBg = T5Util.NewImage("SanityBarBackground", go.transform, Color.white, new Vector2(112f, 12f), new Vector2(-144f, 4f));
             T5NineSlice.ApplySliced(sanityBg, "HP_MP_little_frame.png");
             Image sanityFill = T5Util.NewImage("SanityFill", go.transform, Color.white, new Vector2(104f, 7f), new Vector2(-144f, 4f));
             T5NineSlice.ApplySimple(sanityFill, "Hp_blue.png");
-            TextMeshProUGUI sanityText = T5Util.NewText("SanityText", go.transform, "理智 100%（占位）", 10f, TextColor,
+            TextMeshProUGUI sanityText = T5Util.NewText("SanityText", go.transform, "理智 100%", 10f, TextColor,
                 new Vector2(116f, 14f), new Vector2(-144f, 4f));
 
             Image corruptionBg = T5Util.NewImage("CorruptionBarBackground", go.transform, Color.white, new Vector2(112f, 12f), new Vector2(-28f, 4f));
             T5NineSlice.ApplySliced(corruptionBg, "HP_MP_little_frame.png");
             Image corruptionFill = T5Util.NewImage("CorruptionFill", go.transform, Color.white, new Vector2(104f, 7f), new Vector2(-28f, 4f));
             T5NineSlice.ApplySimple(corruptionFill, "Hp_orange.png");
-            TextMeshProUGUI corruptionText = T5Util.NewText("CorruptionText", go.transform, "腐化 0%（占位）", 10f, TextColor,
+            TextMeshProUGUI corruptionText = T5Util.NewText("CorruptionText", go.transform, "腐化 0%", 10f, TextColor,
                 new Vector2(116f, 14f), new Vector2(-28f, 4f));
 
             // ——— [R] 随身补给槽 ———
@@ -232,6 +237,38 @@ namespace Rouge.EditorTools
             TextMeshProUGUI toast = T5Util.NewText("ToastText", go.transform, string.Empty, 16f, new Color(1f, 0.9f, 0.55f, 1f),
                 new Vector2(230f, 22f), new Vector2(-90f, -14f), TextAlignmentOptions.Left);
 
+            // ——— 腐化阈值刻度 30 / 60 / 85（挂在腐化条底板上，按条宽归一化定位）———
+            Image corruptionTick30 = CreateCorruptionTick(corruptionBg.transform, 0.3f, "CorruptionTick30");
+            Image corruptionTick60 = CreateCorruptionTick(corruptionBg.transform, 0.6f, "CorruptionTick60");
+            Image corruptionTick85 = CreateCorruptionTick(corruptionBg.transform, 0.85f, "CorruptionTick85");
+
+            // ——— Q / E 冷却扇形遮罩 + 倒计时文本（与运行时自建节点同名，便于互相识别）———
+            Image qCooldownMask = CreateCooldownMask(qIcon, "AbilityQCooldownMask");
+            TextMeshProUGUI qCooldownText = CreateCooldownLabel(qIcon, "AbilityQCooldownText");
+            Image eCooldownMask = CreateCooldownMask(eIcon, "AbilityECooldownMask");
+            TextMeshProUGUI eCooldownText = CreateCooldownLabel(eIcon, "AbilityECooldownText");
+
+            // ——— 负重预警（>=70% 黄字 / 100% 红字，节点在 HUD 下缘外侧）———
+            Image weightWarningBackground = T5Util.NewImage(
+                "WeightWarningBackground", go.transform, new Color(0.05f, 0.06f, 0.09f, 0.86f),
+                new Vector2(244f, 20f), new Vector2(-90f, -78f));
+            TextMeshProUGUI weightWarningText = T5Util.NewText(
+                "WeightWarningText", go.transform, string.Empty, 13f, new Color(1f, 0.83f, 0.32f, 1f),
+                new Vector2(240f, 18f), new Vector2(-90f, -78f), TextAlignmentOptions.Left);
+            weightWarningBackground.gameObject.SetActive(false);
+            weightWarningText.gameObject.SetActive(false);
+
+            // ——— 头像按钮（点击打开角色详情；C 键是键盘等价入口）———
+            Image portraitFrame = T5Util.NewImage(
+                "PortraitButton", go.transform, Color.white, new Vector2(28f, 28f), new Vector2(196f, -38f), true);
+            T5NineSlice.ApplySliced(portraitFrame, "Icon_Frame.png");
+            Button portraitButton = portraitFrame.gameObject.AddComponent<Button>();
+            portraitButton.targetGraphic = portraitFrame;
+            Image portraitIcon = T5Util.NewImage(
+                "PortraitIcon", portraitFrame.transform, Color.white, new Vector2(22f, 22f), Vector2.zero);
+            T5NineSlice.ApplySimple(portraitIcon, "Avatar_ref.png", true);
+            portraitIcon.transform.SetAsFirstSibling();
+
             PlayerHudUI hud = go.AddComponent<PlayerHudUI>();
             SerializedObject so = new SerializedObject(hud);
             T5Util.SetObject(so, "hpFill", hpFill);
@@ -248,6 +285,22 @@ namespace Rouge.EditorTools
             T5Util.SetObject(so, "abilityQKeyText", qKey);
             T5Util.SetObject(so, "abilityEIcon", eIcon);
             T5Util.SetObject(so, "abilityEKeyText", eKey);
+
+            // Phase 2.4 新增字段：阈值刻度 / 冷却遮罩与倒计时 / 堕化边框 / 负重预警 / 头像。
+            T5Util.SetObject(so, "corruptionTick30", corruptionTick30);
+            T5Util.SetObject(so, "corruptionTick60", corruptionTick60);
+            T5Util.SetObject(so, "corruptionTick85", corruptionTick85);
+            T5Util.SetColor(so, "corruptionTickNormalColor", new Color(1f, 1f, 1f, 0.35f));
+            T5Util.SetColor(so, "corruptionTickFiredColor", new Color(1f, 0.34f, 0.42f, 1f));
+            T5Util.SetObject(so, "abilityQCooldownFill", qCooldownMask);
+            T5Util.SetObject(so, "abilityQCooldownText", qCooldownText);
+            T5Util.SetObject(so, "abilityECooldownFill", eCooldownMask);
+            T5Util.SetObject(so, "abilityECooldownText", eCooldownText);
+            T5Util.SetObject(so, "abilityQFrame", qFrame);
+            T5Util.SetObject(so, "abilityEFrame", eFrame);
+            T5Util.SetObject(so, "weightWarningBackground", weightWarningBackground);
+            T5Util.SetObject(so, "weightWarningText", weightWarningText);
+            T5Util.SetObject(so, "portraitButton", portraitButton);
             T5Util.SetFloat(so, "toastDuration", 2.5f);
             T5Util.SetFloat(so, "toastFadeDuration", 0.35f);
             T5Util.Apply(so);
@@ -255,6 +308,86 @@ namespace Rouge.EditorTools
             T5Util.Log("built player hud: " + PlayerHudName + " sanity=" + (sanityFill != null) +
                        " corruption=" + (corruptionFill != null) + " q/e=" + (qIcon != null) + "/" + (eIcon != null));
             return hud;
+        }
+
+        /// <summary>腐化阈值刻度：挂在腐化条底板上，按条宽归一化（0.3 / 0.6 / 0.85）。</summary>
+        private static Image CreateCorruptionTick(Transform barRoot, float normalizedPosition, string nodeName)
+        {
+            RectTransform rect = T5Util.NewRect(nodeName, barRoot, new Vector2(2f, 2f), Vector2.zero);
+            rect.anchorMin = new Vector2(normalizedPosition, 0f);
+            rect.anchorMax = new Vector2(normalizedPosition, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+
+            Image tick = rect.gameObject.AddComponent<Image>();
+            tick.color = new Color(1f, 1f, 1f, 0.35f);
+            tick.raycastTarget = false;
+            return tick;
+        }
+
+        /// <summary>Q/E 冷却扇形遮罩：与图标同尺寸、盖在图标上方，Filled / Radial360 / 0 填充。</summary>
+        private static Image CreateCooldownMask(Image icon, string nodeName)
+        {
+            RectTransform rect = T5Util.NewRect(nodeName, icon.transform, icon.rectTransform.sizeDelta, Vector2.zero);
+            Stretch(rect);
+
+            Image mask = rect.gameObject.AddComponent<Image>();
+            mask.sprite = icon.sprite;
+            mask.color = new Color(0f, 0f, 0f, 0.66f);
+            mask.type = Image.Type.Filled;
+            mask.fillMethod = Image.FillMethod.Radial360;
+            mask.fillOrigin = (int)Image.Origin360.Top;
+            mask.fillClockwise = false;
+            mask.fillAmount = 0f;
+            mask.raycastTarget = false;
+            mask.enabled = false;
+            return mask;
+        }
+
+        /// <summary>Q/E 冷却倒计时文本（13 号居中，默认隐藏）。</summary>
+        private static TextMeshProUGUI CreateCooldownLabel(Image icon, string nodeName)
+        {
+            TextMeshProUGUI label = T5Util.NewText(
+                nodeName, icon.transform, string.Empty, 13f, Color.white, icon.rectTransform.sizeDelta, Vector2.zero);
+            Stretch(label.rectTransform);
+            label.gameObject.SetActive(false);
+            return label;
+        }
+
+        /// <summary>底部区域提示条（污染区 / 存档点），由 PlayerHudUI 控制淡入淡出。</summary>
+        private static void BuildZoneHint(Transform parent, PlayerHudUI hud)
+        {
+            GameObject go = new GameObject("区域提示条", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, 156f);
+            rt.sizeDelta = new Vector2(520f, 40f);
+
+            Image bg = go.GetComponent<Image>();
+            bg.color = new Color(0.05f, 0.06f, 0.09f, 0.86f);
+            bg.raycastTarget = false;
+
+            CanvasGroup group = go.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            TextMeshProUGUI label = T5Util.NewText(
+                "Label", go.transform, string.Empty, 16f, Color.white, new Vector2(500f, 32f), Vector2.zero);
+            Stretch(label.rectTransform);
+
+            if (hud != null)
+            {
+                SerializedObject hudSo = new SerializedObject(hud);
+                T5Util.SetObject(hudSo, "zoneHintRoot", rt);
+                T5Util.SetObject(hudSo, "zoneHintText", label);
+                T5Util.SetObject(hudSo, "zoneHintBackground", bg);
+                T5Util.SetObject(hudSo, "zoneHintCanvasGroup", group);
+                T5Util.Apply(hudSo);
+            }
         }
 
         // ————————————————————————————————————————————————————————————————
@@ -266,10 +399,18 @@ namespace Rouge.EditorTools
         private static readonly Vector2 U3Position = new Vector2(445.5f, 0f);
         private static readonly Vector2 U4Position = new Vector2(875.5f, 392.5f);
         private static readonly Vector2 U5Position = new Vector2(875.5f, 307.5f);
+        private static readonly Vector2 U6Position = new Vector2(875.5f, 222.5f);
         private static readonly Vector2 U1Size = new Vector2(680f, 870f);
         private static readonly Vector2 U2Size = new Vector2(162f, 870f);
         private static readonly Vector2 U3Size = new Vector2(691f, 870f);
         private static readonly Vector2 UTabSize = new Vector2(169f, 85f);
+
+        // 角色详情页 / 技能树页（第三页签内容区）：左上下角对齐 u2 的左上下角，右边缘铺到 u3 右侧。
+        // u2 实际左边缘 -81、u3 右边缘 791 → 宽 872、中心 x = 355；与三栏同高 870。
+        private static readonly Vector2 DetailPagePosition = new Vector2(355f, 0f);
+        private static readonly Vector2 DetailPageSize = new Vector2(872f, 870f);
+        private const float DetailColumnWidth = 260f;
+        private const float DetailColumnSpacing = 276f;
 
         private static InventoryPanelUI BuildInventoryPanel(Transform parent)
         {
@@ -292,42 +433,59 @@ namespace Rouge.EditorTools
 
             T5Util.NewText("CharacterName", u1, "乔安娜", 26f, TextColor,
                 new Vector2(300f, 34f), new Vector2(-50f, 322f), TextAlignmentOptions.Left);
-            T5Util.NewText("CharacterSubtitle", u1, "基础属性（攻击 / 移速待接入）", 14f, MutedColor,
+            T5Util.NewText("CharacterSubtitle", u1, "基础属性 · 双轴状态（实时）", 14f, MutedColor,
                 new Vector2(320f, 22f), new Vector2(-40f, 292f), TextAlignmentOptions.Left);
 
             BuildDivider(u1, "TopDivider", new Vector2(600f, 3f), new Vector2(0f, 240f));
 
-            TextMeshProUGUI statText = T5Util.NewText("StatText", u1,
-                "生命：— / —\n攻击：待接入\n移速：待接入\n当前总重：0 / 0（0%）", 19f, TextColor,
-                new Vector2(600f, 140f), new Vector2(0f, 168f), TextAlignmentOptions.TopLeft);
+            // ——— 6 项基础属性（真实数值）：由角色详情页的 CharacterPanelUI 每帧写进这些行。
+            // 放在常驻的左栏 u1 里，切到「技能树 / 角色详情」页签时也不会被页面盖住。
+            string[] statTitles = { "生命", "攻击", "移速", "技能冷却", "防御", "负重" };
+            Color[] statAccents =
+            {
+                new Color(0.95f, 0.42f, 0.42f, 1f),
+                new Color(0.95f, 0.63f, 0.28f, 1f),
+                new Color(0.42f, 0.85f, 0.55f, 1f),
+                new Color(0.55f, 0.72f, 0.98f, 1f),
+                new Color(0.82f, 0.82f, 0.88f, 1f),
+                new Color(0.90f, 0.78f, 0.42f, 1f)
+            };
 
-            BuildDivider(u1, "MidDivider", new Vector2(600f, 3f), new Vector2(0f, 84f));
+            CharacterPanelRow[] statRows = new CharacterPanelRow[6];
+            TMP_Text[] statValues = new TMP_Text[6];
+            for (int i = 0; i < statRows.Length; i++)
+            {
+                statRows[i] = BuildCompactStatRow(u1, "StatRow" + (i + 1), statTitles[i], statAccents[i],
+                    new Vector2(0f, 205f - i * 48f), out statValues[i]);
+            }
 
-            TextMeshProUGUI sanityStatText = T5Util.NewText("SanityStatText", u1, "理智 100%（占位）", 16f, TextColor,
-                new Vector2(600f, 22f), new Vector2(0f, 52f), TextAlignmentOptions.Left);
-            Image sanityStatBg = T5Util.NewImage("SanityStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, 28f));
+            BuildDivider(u1, "MidDivider", new Vector2(600f, 3f), new Vector2(0f, -66f));
+
+            TextMeshProUGUI sanityStatText = T5Util.NewText("SanityStatText", u1, "理智 100%", 16f, TextColor,
+                new Vector2(600f, 22f), new Vector2(0f, -88f), TextAlignmentOptions.Left);
+            Image sanityStatBg = T5Util.NewImage("SanityStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, -110f));
             T5NineSlice.ApplySliced(sanityStatBg, "HP_MP_little_frame.png");
-            Image sanityStatFill = T5Util.NewImage("SanityStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, 28f));
+            Image sanityStatFill = T5Util.NewImage("SanityStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, -110f));
             T5NineSlice.ApplySimple(sanityStatFill, "Hp_blue.png");
 
-            TextMeshProUGUI corruptionStatText = T5Util.NewText("CorruptionStatText", u1, "腐化 0%（占位）", 16f, TextColor,
-                new Vector2(600f, 22f), new Vector2(0f, -10f), TextAlignmentOptions.Left);
-            Image corruptionStatBg = T5Util.NewImage("CorruptionStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, -34f));
+            TextMeshProUGUI corruptionStatText = T5Util.NewText("CorruptionStatText", u1, "腐化 0%", 16f, TextColor,
+                new Vector2(600f, 22f), new Vector2(0f, -136f), TextAlignmentOptions.Left);
+            Image corruptionStatBg = T5Util.NewImage("CorruptionStatBarBackground", u1, Color.white, new Vector2(600f, 16f), new Vector2(0f, -158f));
             T5NineSlice.ApplySliced(corruptionStatBg, "HP_MP_little_frame.png");
-            Image corruptionStatFill = T5Util.NewImage("CorruptionStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, -34f));
+            Image corruptionStatFill = T5Util.NewImage("CorruptionStatFill", u1, Color.white, new Vector2(588f, 8f), new Vector2(0f, -158f));
             T5NineSlice.ApplySimple(corruptionStatFill, "Hp_orange.png");
 
-            T5Util.NewText("PlaceholderNote", u1, "理智 / 腐化目前只是进度条占位，数值与规则待后续阶段接入。",
-                13f, MutedColor, new Vector2(600f, 44f), new Vector2(0f, -92f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+            T5Util.NewText("PlaceholderNote", u1, "理智 / 腐化由本局双轴实时驱动：腐化 30 / 60 触发侵蚀，85 触发深渊突变。",
+                13f, MutedColor, new Vector2(600f, 44f), new Vector2(0f, -196f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
 
-            BuildDivider(u1, "BottomDivider", new Vector2(600f, 3f), new Vector2(0f, -150f));
+            BuildDivider(u1, "BottomDivider", new Vector2(600f, 3f), new Vector2(0f, -232f));
 
             T5Util.NewText("WeightRuleNote", u1, "负重 > 70% 时移动速度下降；达到 100% 无法继续拾取。",
-                14f, TextColor, new Vector2(600f, 44f), new Vector2(0f, -190f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
+                14f, TextColor, new Vector2(600f, 44f), new Vector2(0f, -262f), TextAlignmentOptions.TopLeft).enableWordWrapping = true;
             T5Util.NewText("EquipmentNote", u1, "装备系统：本阶段不做（待后续阶段）。", 13f, MutedColor,
-                new Vector2(600f, 26f), new Vector2(0f, -250f), TextAlignmentOptions.TopLeft);
-            T5Util.NewText("EscNote", u1, "Esc / 右上角 × 关闭；B 键开关背包（不设 Tab）。", 13f, MutedColor,
-                new Vector2(600f, 26f), new Vector2(0f, -300f), TextAlignmentOptions.TopLeft);
+                new Vector2(600f, 26f), new Vector2(0f, -318f), TextAlignmentOptions.TopLeft);
+            T5Util.NewText("EscNote", u1, "Esc 关面板；B 开关背包页；C 打开角色详情页；右侧页签三选一。", 13f, MutedColor,
+                new Vector2(600f, 26f), new Vector2(0f, -352f), TextAlignmentOptions.TopLeft);
 
             // ——— 中栏 u2：随身补给槽 + 下方安全格（#8）———
             RectTransform safeContainer;
@@ -354,21 +512,27 @@ namespace Rouge.EditorTools
             T5Util.SetObject(gridSo, "hintText", hint);
             T5Util.Apply(gridSo);
 
-            // ——— 右轨 u4 / u5 页签：背包（默认激活）/ 技能树占位 ———
+            // ——— 右轨 u4 / u5 / u6 页签：背包（默认激活）/ 技能树占位 / 角色详情 ———
+            // 三页签互斥切换，纵向等距排布：轨道中心取 u4 与 u6 的中点，按钮间距正好 85。
+            float railCenterY = (U4Position.y + U6Position.y) * 0.5f;
             GameObject railGo = new GameObject("TabRail", typeof(RectTransform));
             railGo.transform.SetParent(go.transform, false);
             RectTransform railRt = (RectTransform)railGo.transform;
-            railRt.sizeDelta = new Vector2(UTabSize.x, UTabSize.y * 2f + 20f);
-            railRt.anchoredPosition = new Vector2(U4Position.x, (U4Position.y + U5Position.y) * 0.5f);
+            railRt.sizeDelta = new Vector2(UTabSize.x, UTabSize.y * 3f + 20f * 2f);
+            railRt.anchoredPosition = new Vector2(U4Position.x, railCenterY);
 
             Image u4Highlight;
             TextMeshProUGUI u4Label;
-            Button u4 = BuildTabButton(railGo.transform, "Tab_Backpack", "背包", new Vector2(0f, U4Position.y - (U4Position.y + U5Position.y) * 0.5f),
+            Button u4 = BuildTabButton(railGo.transform, "Tab_Backpack", "背包", new Vector2(0f, U4Position.y - railCenterY),
                 out u4Highlight, out u4Label);
             Image u5Highlight;
             TextMeshProUGUI u5Label;
-            Button u5 = BuildTabButton(railGo.transform, "Tab_SkillTree", "技能树", new Vector2(0f, U5Position.y - (U4Position.y + U5Position.y) * 0.5f),
+            Button u5 = BuildTabButton(railGo.transform, "Tab_SkillTree", "技能树", new Vector2(0f, U5Position.y - railCenterY),
                 out u5Highlight, out u5Label);
+            Image u6Highlight;
+            TextMeshProUGUI u6Label;
+            Button u6 = BuildTabButton(railGo.transform, "Tab_Character", "角色详情", new Vector2(0f, U6Position.y - railCenterY),
+                out u6Highlight, out u6Label);
 
             InventoryTabRailUI rail = railGo.AddComponent<InventoryTabRailUI>();
             SerializedObject railSo = new SerializedObject(rail);
@@ -378,10 +542,16 @@ namespace Rouge.EditorTools
             T5Util.SetObject(railSo, "skillTreeTab", u5);
             T5Util.SetObject(railSo, "skillTreeHighlight", u5Highlight);
             T5Util.SetObject(railSo, "skillTreeLabel", u5Label);
+            T5Util.SetObject(railSo, "characterTab", u6);
+            T5Util.SetObject(railSo, "characterHighlight", u6Highlight);
+            T5Util.SetObject(railSo, "characterLabel", u6Label);
             T5Util.Apply(railSo);
 
-            // ——— 技能树占位页（与主背包网格同区，u5 显示）———
-            SkillTreePlaceholderUI skillTree = BuildSkillTreePage(u3);
+            // ——— 技能树占位页：与角色详情页同区（u2 左边 → u3 右边），只遮住中栏与右栏 ———
+            SkillTreePlaceholderUI skillTree = BuildSkillTreePage((RectTransform)go.transform);
+
+            // ——— 角色详情页（第三页签内容区，遮住 u2 + u3，由 CanvasGroup 控制显隐）———
+            CharacterPanelUI characterPage = BuildCharacterDetailPage(go.transform, statRows, statValues);
 
             InventoryPanelUI panel = go.AddComponent<InventoryPanelUI>();
             SerializedObject so = new SerializedObject(panel);
@@ -390,18 +560,212 @@ namespace Rouge.EditorTools
             T5Util.SetObject(so, "titleText", title);
             T5Util.SetObject(so, "tabRail", rail);
             T5Util.SetObject(so, "portraitImage", portrait);
-            T5Util.SetObject(so, "statText", statText);
+            T5Util.SetObject(so, "quickColumn", u2 != null ? u2.gameObject : null);
             T5Util.SetObject(so, "sanityStatFill", sanityStatFill);
             T5Util.SetObject(so, "sanityStatText", sanityStatText);
             T5Util.SetObject(so, "corruptionStatFill", corruptionStatFill);
             T5Util.SetObject(so, "corruptionStatText", corruptionStatText);
             T5Util.SetObject(so, "backpackPage", backpackPage);
             T5Util.SetObject(so, "skillTreePage", skillTree);
+            T5Util.SetObject(so, "characterPage", characterPage);
+            T5Util.SetObject(so, "characterPageRoot", characterPage != null ? characterPage.gameObject : null);
             T5Util.SetBool(so, "pauseBattleInputWhenOpen", true);
             T5Util.Apply(so);
 
             go.SetActive(false);
             return panel;
+        }
+
+        /// <summary>
+        /// 角色详情页：背包面板第三页签的整块内容区（872×870，左上下角对齐 u2 的左上下角，
+        /// 右边缘到 u3 右侧，正好遮住「中栏 + 右栏」）。
+        /// 基础属性 6 行已上移到常驻左栏 u1，本页只保留赐福 / 腐化词条 / 深渊突变三张实时列表，
+        /// 页面常驻激活，由 CharacterPanelUI.SetPageVisible 用 CanvasGroup 控制显隐。
+        /// </summary>
+        private static CharacterPanelUI BuildCharacterDetailPage(Transform parent, CharacterPanelRow[] statRows, TMP_Text[] statValues)
+        {
+            RectTransform page = T5Util.NewRect(CharacterDetailPageName, parent, new Vector2(DetailPageSize.x, DetailPageSize.y), DetailPagePosition);
+
+            // 不透明底板：左边缘 = u2 左边缘（-81），右边缘 = u3 右边缘（791），左栏 u1 完全露在外面。
+            T5Util.NewImage("Backdrop", page, PanelColor, new Vector2(DetailPageSize.x, DetailPageSize.y), Vector2.zero, true);
+
+            TMP_Text pageHint = T5Util.NewText("PageHint", page,
+                "Esc 关闭面板 · 右侧页签切换 · 基础属性已并入左栏（常驻显示）",
+                13f, MutedColor, new Vector2(820f, 24f), new Vector2(0f, 404f), TextAlignmentOptions.Center);
+
+            // ——— 三张实时列表：赐福 / 腐化词条 · 技能侵蚀 / 深渊突变 ———
+            Color dividerColor = new Color(0.55f, 0.52f, 0.42f, 0.30f);
+            T5Util.NewImage("Divider1", page, dividerColor, new Vector2(2f, 840f), new Vector2(-138f, 0f));
+            T5Util.NewImage("Divider2", page, dividerColor, new Vector2(2f, 840f), new Vector2(138f, 0f));
+
+            RectTransform blessingContainer;
+            CharacterPanelRow blessingTemplate;
+            TMP_Text blessingHeader;
+            TMP_Text blessingEmpty;
+            BuildCharacterListColumn(page, "BlessingColumn", "已接受赐福",
+                "尚未接受赐福（战斗段落结束后的三选一）", new Vector2(-276f, 0f), DetailColumnWidth,
+                out blessingContainer, out blessingTemplate, out blessingHeader, out blessingEmpty);
+
+            RectTransform erosionContainer;
+            CharacterPanelRow erosionTemplate;
+            TMP_Text erosionHeader;
+            TMP_Text erosionEmpty;
+            BuildCharacterListColumn(page, "ErosionColumn", "腐化词条 · 技能侵蚀",
+                "尚未发生技能侵蚀（腐化 30% / 60% 时触发）", new Vector2(0f, 0f), DetailColumnWidth,
+                out erosionContainer, out erosionTemplate, out erosionHeader, out erosionEmpty);
+
+            RectTransform mutationContainer;
+            CharacterPanelRow mutationTemplate;
+            TMP_Text mutationHeader;
+            TMP_Text mutationEmpty;
+            BuildCharacterListColumn(page, "MutationColumn", "深渊突变",
+                "尚未触发深渊突变（腐化 85% 时三选一）", new Vector2(276f, 0f), DetailColumnWidth,
+                out mutationContainer, out mutationTemplate, out mutationHeader, out mutationEmpty);
+
+            CharacterPanelUI view = page.gameObject.AddComponent<CharacterPanelUI>();
+
+            SerializedObject so = new SerializedObject(view);
+            T5Util.SetObject(so, "attributesPage", page.gameObject);
+            T5Util.SetObject(so, "pageHintText", pageHint);
+            if (statValues != null)
+            {
+                T5Util.SetObject(so, "hpValueText", StatValueAt(statValues, 0));
+                T5Util.SetObject(so, "attackValueText", StatValueAt(statValues, 1));
+                T5Util.SetObject(so, "moveSpeedValueText", StatValueAt(statValues, 2));
+                T5Util.SetObject(so, "cooldownValueText", StatValueAt(statValues, 3));
+                T5Util.SetObject(so, "defenseValueText", StatValueAt(statValues, 4));
+                T5Util.SetObject(so, "weightValueText", StatValueAt(statValues, 5));
+            }
+
+            T5Util.SetObject(so, "blessingContainer", blessingContainer);
+            T5Util.SetObject(so, "blessingRowTemplate", blessingTemplate);
+            T5Util.SetObject(so, "blessingHeaderText", blessingHeader);
+            T5Util.SetObject(so, "blessingEmptyText", blessingEmpty);
+            T5Util.SetObject(so, "erosionContainer", erosionContainer);
+            T5Util.SetObject(so, "erosionRowTemplate", erosionTemplate);
+            T5Util.SetObject(so, "erosionHeaderText", erosionHeader);
+            T5Util.SetObject(so, "erosionEmptyText", erosionEmpty);
+            T5Util.SetObject(so, "mutationContainer", mutationContainer);
+            T5Util.SetObject(so, "mutationRowTemplate", mutationTemplate);
+            T5Util.SetObject(so, "mutationHeaderText", mutationHeader);
+            T5Util.SetObject(so, "mutationEmptyText", mutationEmpty);
+            T5Util.SetObject(so, "affixPool",
+                AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/ScriptableObjects/Corruption/CorruptionAffixPool.asset"));
+            T5Util.SetBool(so, "autoRefreshWhileOpen", true);
+            T5Util.SetFloat(so, "refreshIntervalSeconds", 0.15f);
+            T5Util.SetColor(so, "rowNormalColor", new Color(1f, 1f, 1f, 0.06f));
+            T5Util.SetColor(so, "rowHoverColor", new Color(1f, 1f, 1f, 0.17f));
+
+            if (statRows != null)
+            {
+                SerializedProperty rowsProperty = so.FindProperty("statRows");
+                if (rowsProperty != null)
+                {
+                    rowsProperty.arraySize = statRows.Length;
+                    for (int i = 0; i < statRows.Length; i++)
+                    {
+                        rowsProperty.GetArrayElementAtIndex(i).objectReferenceValue = statRows[i];
+                    }
+                }
+            }
+
+            T5Util.Apply(so);
+            return view;
+        }
+
+        private static TMP_Text StatValueAt(TMP_Text[] values, int index)
+        {
+            return values != null && index >= 0 && index < values.Length ? values[index] : null;
+        }
+
+        /// <summary>左栏 u1 的紧凑属性行：左侧色条 + 标题 / 明细 + 右侧数值（600×44，竖向等距 48）。</summary>
+        private static CharacterPanelRow BuildCompactStatRow(Transform parent, string name, string title, Color accent,
+            Vector2 position, out TMP_Text valueText)
+        {
+            Image background = T5Util.NewImage(name, parent, new Color(1f, 1f, 1f, 0.06f),
+                new Vector2(600f, 44f), position, true);
+
+            Image accentBar = T5Util.NewImage("Accent", background.rectTransform, accent,
+                new Vector2(4f, 36f), new Vector2(-292f, 0f));
+            TMP_Text titleText = T5Util.NewText("Title", background.rectTransform, title, 16f, TextColor,
+                new Vector2(360f, 22f), new Vector2(-100f, 8f), TextAlignmentOptions.Left);
+            TMP_Text detailText = T5Util.NewText("Detail", background.rectTransform, "—", 11f, MutedColor,
+                new Vector2(360f, 18f), new Vector2(-100f, -10f), TextAlignmentOptions.Left);
+            valueText = T5Util.NewText("Value", background.rectTransform, "—", 15f, TextColor,
+                new Vector2(160f, 24f), new Vector2(212f, 0f), TextAlignmentOptions.Right);
+
+            CharacterPanelRow row = background.gameObject.AddComponent<CharacterPanelRow>();
+            SerializedObject so = new SerializedObject(row);
+            T5Util.SetObject(so, "background", background);
+            T5Util.SetObject(so, "accentBar", accentBar);
+            T5Util.SetObject(so, "titleText", titleText);
+            T5Util.SetObject(so, "detailText", detailText);
+            T5Util.SetObject(so, "badgeText", valueText);
+            T5Util.Apply(so);
+            return row;
+        }
+
+        /// <summary>
+        /// 角色详情页的单张列表列：表头 / VerticalLayoutGroup 容器 / 行模板 / 空态文案。
+        /// 行模板常驻容器内但默认隐藏，CharacterPanelUI.EnsureRowCapacity 会以它为样板克隆。
+        /// </summary>
+        private static void BuildCharacterListColumn(Transform page, string name, string header, string emptyMessage,
+            Vector2 position, float width, out RectTransform container, out CharacterPanelRow template,
+            out TMP_Text headerText, out TMP_Text emptyText)
+        {
+            RectTransform column = T5Util.NewRect(name, page, new Vector2(width, 800f), position);
+
+            headerText = T5Util.NewText(name + "HeaderText", column, header, 18f, TextColor,
+                new Vector2(width, 24f), new Vector2(0f, 386f), TextAlignmentOptions.Left);
+
+            container = T5Util.NewRect(name + "Container", column, new Vector2(width, 726f), new Vector2(0f, -5f));
+            VerticalLayoutGroup layout = container.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(0, 0, 0, 0);
+            layout.spacing = 6f;
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            template = BuildCharacterRowTemplate(container, width);
+
+            emptyText = T5Util.NewText(name + "EmptyText", column, emptyMessage, 13f, MutedColor,
+                new Vector2(width - 20f, 90f), new Vector2(0f, -20f), TextAlignmentOptions.Top);
+            emptyText.enableWordWrapping = true;
+            emptyText.gameObject.SetActive(false);
+        }
+
+        /// <summary>三张列表共用的行模板：左侧色条 / 标题 / 明细 / 右侧徽标。</summary>
+        private static CharacterPanelRow BuildCharacterRowTemplate(RectTransform container, float width)
+        {
+            Image background = T5Util.NewImage("RowTemplate", container, new Color(1f, 1f, 1f, 0.06f),
+                new Vector2(width, 52f), Vector2.zero, true);
+
+            Image accentBar = T5Util.NewImage("Accent", background.rectTransform, new Color(0.95f, 0.63f, 0.28f, 1f),
+                new Vector2(4f, 44f), new Vector2(-(width * 0.5f - 4f), 0f));
+            TMP_Text titleText = T5Util.NewText("Title", background.rectTransform, "标题", 15f, TextColor,
+                new Vector2(width - 100f, 24f), new Vector2(-(width * 0.5f - 56f), 10f), TextAlignmentOptions.Left);
+            TMP_Text detailText = T5Util.NewText("Detail", background.rectTransform, "说明", 12f, MutedColor,
+                new Vector2(width - 100f, 20f), new Vector2(-(width * 0.5f - 56f), -11f), TextAlignmentOptions.Left);
+            TMP_Text badgeText = T5Util.NewText("Badge", background.rectTransform, "—", 13f, TextColor,
+                new Vector2(80f, 22f), new Vector2(width * 0.5f - 46f, 0f), TextAlignmentOptions.Right);
+
+            CharacterPanelRow row = background.gameObject.AddComponent<CharacterPanelRow>();
+            SerializedObject so = new SerializedObject(row);
+            T5Util.SetObject(so, "background", background);
+            T5Util.SetObject(so, "accentBar", accentBar);
+            T5Util.SetObject(so, "titleText", titleText);
+            T5Util.SetObject(so, "detailText", detailText);
+            T5Util.SetObject(so, "badgeText", badgeText);
+            T5Util.Apply(so);
+
+            LayoutElement element = background.gameObject.AddComponent<LayoutElement>();
+            element.preferredWidth = width;
+            element.preferredHeight = 52f;
+
+            background.gameObject.SetActive(false);
+            return row;
         }
 
         private static LootPanelUI BuildLootPanel(Transform parent)
@@ -599,35 +963,35 @@ namespace Rouge.EditorTools
 
             BuildDivider(column, "QuickDivider", new Vector2(120f, 2f), new Vector2(0f, 226f));
 
-            // ——— 安全格（#8）：紧跟在随身药品槽正下方，金框标识 ———
-            RectTransform safeArea = T5Util.NewRect("SafePocketColumn", column, new Vector2(144f, 150f), new Vector2(0f, 143f));
+            // ——— 安全格（#8）：竖排两格，金框标识，紧跟在随身药品槽正下方 ———
+            RectTransform safeArea = T5Util.NewRect("SafePocketColumn", column, new Vector2(116f, 250f), new Vector2(0f, 78f));
             safePocketColumn = safeArea;
-            Image safeFrame = T5Util.NewImage("SafePocketFrame", safeArea, Color.white, new Vector2(144f, 150f), Vector2.zero);
+            Image safeFrame = T5Util.NewImage("SafePocketFrame", safeArea, Color.white, new Vector2(116f, 250f), Vector2.zero);
             T5NineSlice.ApplySliced(safeFrame, "Inventory_gold_frame.png");
             T5Util.NewText("SafePocketTitle", safeArea, "安全格 ×2", 14f, new Color(1f, 0.86f, 0.42f),
-                new Vector2(130f, 22f), new Vector2(0f, 58f));
-            safeSlotContainer = T5Util.NewRect("SafePocketContainer", safeArea, new Vector2(132f, 64f), new Vector2(0f, 8f));
+                new Vector2(106f, 22f), new Vector2(0f, 106f));
+            safeSlotContainer = T5Util.NewRect("SafePocketContainer", safeArea, new Vector2(84f, 168f), new Vector2(0f, -6f));
             GridLayoutGroup safeLayout = safeSlotContainer.gameObject.AddComponent<GridLayoutGroup>();
-            safeLayout.cellSize = new Vector2(62f, 62f);
-            safeLayout.spacing = new Vector2(8f, 0f);
+            safeLayout.cellSize = new Vector2(76f, 76f);
+            safeLayout.spacing = new Vector2(0f, 10f);
             safeLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            safeLayout.constraintCount = 2;
+            safeLayout.constraintCount = 1;
             safeLayout.childAlignment = TextAnchor.MiddleCenter;
             safeLayout.startCorner = GridLayoutGroup.Corner.UpperLeft;
-            safeLayout.startAxis = GridLayoutGroup.Axis.Horizontal;
+            safeLayout.startAxis = GridLayoutGroup.Axis.Vertical;
 
             T5Util.NewText("SafePocketNote", safeArea, "快速撤离只保留这两格", 11f, new Color(1f, 0.86f, 0.42f),
-                new Vector2(130f, 18f), new Vector2(0f, -52f)).enableWordWrapping = true;
+                new Vector2(106f, 30f), new Vector2(0f, -112f), TextAlignmentOptions.Top).enableWordWrapping = true;
 
-            BuildDivider(column, "SafeDivider", new Vector2(120f, 2f), new Vector2(0f, 52f));
-            T5Util.NewText("QuickRuleCaption", column, "随身槽规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, 22f));
+            BuildDivider(column, "SafeDivider", new Vector2(120f, 2f), new Vector2(0f, -62f));
+            T5Util.NewText("QuickRuleCaption", column, "随身槽规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, -92f));
             T5Util.NewText("QuickSlotRule", column, "仅可放占 1 格的消耗品。\n负重满 100% 无法拾取。", 12f, MutedColor,
-                new Vector2(132f, 60f), new Vector2(0f, -28f), TextAlignmentOptions.Top).enableWordWrapping = true;
+                new Vector2(132f, 60f), new Vector2(0f, -142f), TextAlignmentOptions.Top).enableWordWrapping = true;
 
-            BuildDivider(column, "EscapeDivider", new Vector2(120f, 2f), new Vector2(0f, -100f));
-            T5Util.NewText("EscapeCaption", column, "撤离规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, -132f));
+            BuildDivider(column, "EscapeDivider", new Vector2(120f, 2f), new Vector2(0f, -206f));
+            T5Util.NewText("EscapeCaption", column, "撤离规则", 13f, TextColor, new Vector2(132f, 20f), new Vector2(0f, -238f));
             T5Util.NewText("EscapeRule", column, "常规撤离：全部带出（含随身槽）。\n快速撤离：只保留安全格内物品。\n金框 = 安全格，可拖拽整理。",
-                12f, MutedColor, new Vector2(132f, 120f), new Vector2(0f, -210f), TextAlignmentOptions.Top).enableWordWrapping = true;
+                12f, MutedColor, new Vector2(132f, 120f), new Vector2(0f, -316f), TextAlignmentOptions.Top).enableWordWrapping = true;
 
             return container;
         }
@@ -639,7 +1003,7 @@ namespace Rouge.EditorTools
         /// 否则「重物占 0/1 两格」时的扩展格会统计不到（extCount = 0）。
         /// 平移量由锁定的三栏坐标推得，三栏位置由探针 ui.inv.threeColumns 校验，因此不会漂移：
         /// 网格中心在面板坐标 = U3Position + BackpackPage(0,10) + InventoryGrid(0,150) = (445.5,160)；
-        /// 安全格中心在面板坐标 = U2Position + (0,143) = (0,143)；偏移 = (-445.5,-17)。
+        /// 安全格中心在面板坐标 = U2Position + (0,78) = (0,78)；偏移 = (-445.5,-82)。
         /// 三栏都没有 Mask/RectMask2D，子物体越界不会被裁剪，所以视觉上仍显示在中栏。
         /// </summary>
         private static void AttachSafePocketToGrid(InventoryGridView grid, RectTransform safePocketColumn)
@@ -653,7 +1017,7 @@ namespace Rouge.EditorTools
 
             const float pageOffsetY = 10f;   // BuildBackpackPage：BackpackPage 在栏内的位置
             const float gridOffsetY = 150f;  // BuildBackpackPage：InventoryGrid 在页面内的位置
-            const float safeCenterY = 143f;  // BuildQuickSlotColumn：SafePocketColumn 在 u2 内的位置
+            const float safeCenterY = 78f;   // BuildQuickSlotColumn：SafePocketColumn 在 u2 内的位置（竖向两格）
 
             Vector2 gridCenterInPanel = new Vector2(U3Position.x, U3Position.y + pageOffsetY + gridOffsetY);
             Vector2 safeCenterInPanel = new Vector2(U2Position.x, U2Position.y + safeCenterY);
@@ -734,25 +1098,26 @@ namespace Rouge.EditorTools
         }
 
         /// <summary>局内技能树占位页：3 条职业分支 × 2 个节点骨架 + 描述检视区 + 技能点/加点占位。</summary>
-        private static SkillTreePlaceholderUI BuildSkillTreePage(RectTransform column)
+        private static SkillTreePlaceholderUI BuildSkillTreePage(RectTransform parent)
         {
-            RectTransform page = T5Util.NewRect("SkillTreePage", column, new Vector2(640f, 790f), new Vector2(0f, 10f));
+            RectTransform page = T5Util.NewRect("SkillTreePage", parent, new Vector2(DetailPageSize.x, DetailPageSize.y), DetailPagePosition);
+            T5Util.NewImage("Backdrop", page, PanelColor, new Vector2(DetailPageSize.x, DetailPageSize.y), Vector2.zero, true);
             SkillTreePlaceholderUI tree = page.gameObject.AddComponent<SkillTreePlaceholderUI>();
 
-            TextMeshProUGUI title = T5Util.NewText("Title", page, "技能树（占位）", 22f, TextColor,
-                new Vector2(560f, 30f), new Vector2(-30f, 320f), TextAlignmentOptions.Left);
+            TextMeshProUGUI title = T5Util.NewText("Title", page, "技能树（占位）", 24f, TextColor,
+                new Vector2(420f, 30f), new Vector2(-200f, 396f), TextAlignmentOptions.Left);
             TextMeshProUGUI points = T5Util.NewText("PointsText", page, "剩余技能点：0（占位）", 17f, new Color(1f, 0.86f, 0.4f),
-                new Vector2(280f, 24f), new Vector2(-180f, 285f), TextAlignmentOptions.Left);
+                new Vector2(320f, 24f), new Vector2(240f, 396f), TextAlignmentOptions.Left);
             TextMeshProUGUI pointsHint = T5Util.NewText("PointsHintText", page, "本阶段不结算技能点，加点按钮仅占位。", 13f, MutedColor,
-                new Vector2(320f, 24f), new Vector2(160f, 285f), TextAlignmentOptions.Left);
+                new Vector2(420f, 24f), new Vector2(-200f, 366f), TextAlignmentOptions.Left);
 
             string[] branchNames = { "铁卫", "游侠", "秘术" };
-            float[] columns = { -200f, 0f, 200f };
+            float[] columns = { -240f, 0f, 240f };
             for (int i = 0; i < branchNames.Length; i++)
             {
-                T5Util.NewText("Branch" + i, page, branchNames[i], 17f, TextColor, new Vector2(150f, 24f), new Vector2(columns[i], 232f));
+                T5Util.NewText("Branch" + i, page, branchNames[i], 18f, TextColor, new Vector2(180f, 24f), new Vector2(columns[i], 300f));
                 // 分支连线：上节点 → 下节点。
-                T5Util.NewImage("BranchLink" + i, page, new Color(0.55f, 0.5f, 0.35f, 0.5f), new Vector2(3f, 28f), new Vector2(columns[i], 110f));
+                T5Util.NewImage("BranchLink" + i, page, new Color(0.55f, 0.5f, 0.35f, 0.5f), new Vector2(3f, 60f), new Vector2(columns[i], 180f));
             }
 
             string[] nodeNames = { "铁卫 · 重击强化", "游侠 · 疾行", "秘术 · 腐化抗性", "铁卫 · 格挡精通", "游侠 · 弱点洞察", "秘术 · 理智回响" };
@@ -761,27 +1126,27 @@ namespace Rouge.EditorTools
             for (int i = 0; i < nodeNames.Length; i++)
             {
                 float x = columns[i % 3];
-                float y = i < 3 ? 150f : 70f;
+                float y = i < 3 ? 250f : 110f;
                 Button node = BuildSpriteButton(page, "Node" + i, nodeNames[i], "1_orange_button_s.png",
-                    new Vector2(160f, 54f), new Vector2(x, y), 13f);
+                    new Vector2(200f, 56f), new Vector2(x, y), 13f);
                 nodeButtons[i] = node;
                 nodeLabels[i] = node.transform.Find("Label") != null
                     ? node.transform.Find("Label").GetComponent<TextMeshProUGUI>()
                     : null;
             }
 
-            BuildDivider(page, "InspectorDivider", new Vector2(560f, 3f), new Vector2(0f, 20f));
+            BuildDivider(page, "InspectorDivider", new Vector2(800f, 3f), new Vector2(0f, 40f));
 
             TextMeshProUGUI descTitle = T5Util.NewText("DescriptionTitleText", page, "铁卫 · 重击强化", 18f, new Color(1f, 0.9f, 0.6f),
-                new Vector2(560f, 26f), new Vector2(-30f, -10f), TextAlignmentOptions.Left);
+                new Vector2(800f, 26f), new Vector2(0f, 10f), TextAlignmentOptions.Left);
             TextMeshProUGUI descText = T5Util.NewText("DescriptionText", page, string.Empty, 14f, TextColor,
-                new Vector2(560f, 110f), new Vector2(0f, -78f), TextAlignmentOptions.TopLeft);
+                new Vector2(800f, 110f), new Vector2(0f, -64f), TextAlignmentOptions.TopLeft);
             descText.enableWordWrapping = true;
             TextMeshProUGUI notice = T5Util.NewText("NoticeText", page, SkillTreePlaceholderUI.PlaceholderNotice, 13f, MutedColor,
-                new Vector2(560f, 22f), new Vector2(0f, -150f), TextAlignmentOptions.Left);
+                new Vector2(800f, 22f), new Vector2(0f, -140f), TextAlignmentOptions.Left);
 
             Button addPoint = BuildSpriteButton(page, "AddPointButton", "加点", "1_orange_button.png",
-                new Vector2(150f, 44f), new Vector2(-200f, -205f), 17f);
+                new Vector2(170f, 48f), new Vector2(-300f, -200f), 17f);
             TextMeshProUGUI addPointLabel = addPoint.transform.Find("Label") != null
                 ? addPoint.transform.Find("Label").GetComponent<TextMeshProUGUI>()
                 : null;

@@ -33,11 +33,26 @@ namespace Rouge.Battle.Combat
         public Vector2 AimWorldPoint { get; private set; }
         public bool HasAim { get; private set; }
         public bool AimEnabled { get { return aimEnabled; } }
-        public Transform AimOrigin { get { return aimOrigin; } }
+        public Transform AimOrigin
+        {
+            get
+            {
+                // EditMode 测试不会触发 Awake：属性访问时补齐默认锚点，保证测试与运行时行为一致。
+                if (aimOrigin == null)
+                {
+                    aimOrigin = transform;
+                }
+
+                return aimOrigin;
+            }
+        }
 
         public event Action<Vector2, float> AimChanged;
 
-        private void Awake()
+        /// <summary>
+        /// 幂等地补齐引用与地面平面。Awake 与 EditMode 测试（不触发 Awake）共用同一套初始化逻辑。
+        /// </summary>
+        public void EnsureInitialized()
         {
             if (aimCamera == null)
             {
@@ -49,9 +64,15 @@ namespace Rouge.Battle.Combat
                 aimOrigin = transform;
             }
 
+            _groundPlane = new Plane(Vector3.forward, aimOrigin.position);
+        }
+
+        private void Awake()
+        {
+            EnsureInitialized();
+
             AimDirection = Vector2.right;
             AimAngle = 0f;
-            _groundPlane = new Plane(Vector3.forward, aimOrigin.position);
         }
 
         private void Update()

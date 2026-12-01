@@ -94,6 +94,7 @@ namespace Rouge.EditorTools
             T5AssetBuilder.BuildAll();
             T5SceneBuilder.BuildAll();
             Phase23SceneBuilder.BuildAll();
+            Phase24SceneBuilder.BuildAll(false);
             stopwatch.Stop();
 
             Scene scene = SceneManager.GetActiveScene();
@@ -108,6 +109,8 @@ namespace Rouge.EditorTools
             bool blessingPanelPresent = panel != null;
             bool blessingPanelScaled = panel != null && panel.transform.localScale.x > 0.99f;
             bool coordinatorPanelLinked = coordinator != null && coordinator.Panel != null;
+            bool characterPanelPresent = UnityEngine.Object.FindObjectOfType<CharacterPanelUI>(true) != null;
+            bool pausePanelPresent = UnityEngine.Object.FindObjectOfType<PausePanelUI>(true) != null;
 
             string summary =
                 "[T5-MENU] scene=" + scene.path +
@@ -116,6 +119,8 @@ namespace Rouge.EditorTools
                 " blessingPanel=" + blessingPanelPresent +
                 " blessingScale=" + blessingPanelScaled +
                 " coordinatorPanel=" + coordinatorPanelLinked +
+                " characterPanel=" + characterPanelPresent +
+                " pausePanel=" + pausePanelPresent +
                 " itemsUntouched=" + itemsUntouched +
                 " saved=" + saved +
                 " elapsed=" + stopwatch.ElapsedMilliseconds + "ms";

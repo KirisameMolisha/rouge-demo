@@ -743,7 +743,8 @@ namespace Rouge.EditorTools
                 yield return null;
             }
 
-            yield return new WaitForSeconds(0.2f);
+            // Phase 2.4：终局结算会冻结时间（Time.timeScale=0），必须用真实时间等待，否则探针会永久挂起。
+            yield return new WaitForSecondsRealtime(0.2f);
             Check("31.complete", _normal.IsCompleted, "completed=" + _normal.IsCompleted + " wait=" + timeout.ToString("0.0"));
             Check("31.settled.normal", _arb.IsSettled && _arb.LastReport != null
                 && _arb.LastReport.Reason == RunEndReason.ExtractedNormal,
@@ -840,7 +841,8 @@ namespace Rouge.EditorTools
                 yield return null;
             }
 
-            yield return new WaitForSeconds(0.2f);
+            // Phase 2.4：终局结算会冻结时间（Time.timeScale=0），必须用真实时间等待，否则探针会永久挂起。
+            yield return new WaitForSecondsRealtime(0.2f);
             Check("32.settled.quick", _arb.IsSettled && _arb.LastReport != null
                 && _arb.LastReport.Reason == RunEndReason.ExtractedQuick,
                 "reason=" + (_arb.LastReport != null ? _arb.LastReport.Reason.ToString() : "null"));

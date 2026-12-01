@@ -17,7 +17,9 @@ namespace Rouge.Battle.UI
     ///   约束：
     ///     1. 不新建根画布——构建器把本节点追加到主画布 <c>战斗UI画布（背包与搜刮）</c> 的 LayerOverlay 同级；
     ///     2. <see cref="IsShown"/> 期间全屏遮罩接收射线，封锁其它 UI 点击；
-    ///     3. 引用留空时运行时自建（仅兜底，正式场景由构建器装配）。
+    ///     3. 引用留空时运行时自建（仅兜底，正式场景由构建器装配）；
+    ///     4. M3 #46：展示期间默认冻结战斗时间，且必须走 <see cref="BattleTimeScaleLock"/>（全局引用计数），
+    ///        禁止再自缓存 Time.timeScale——多模态叠开时自缓存会互相覆盖导致永久冻结。
     /// </summary>
     [AddComponentMenu("Rouge/UI/深渊突变面板")]
     [DisallowMultipleComponent]
@@ -60,7 +62,15 @@ namespace Rouge.Battle.UI
 
         [Header("表现")]
         [SerializeField]
-        [Tooltip("显示期间是否冻结时间（默认关闭：封锁点击已足够，避免与其它模态 / 结算时序冲突）。")]
+        [Tooltip("显示期间是否冻结战斗时间（默认开启；走 BattleTimeScaleLock 全局引用计数，可与赐福三选一等其它模态叠开）。")]
+        private bool freezeTimeWhileShown = true;
+
+        // 兼容字段：Phase23SceneBuilder.cs 仍会 SetSerialized(panel, "pauseTimeWhileShown", false)，
+        // 而该构建器不在本任务写域内；若删除或改名，构建器每次刷新都会打一条 "MISSING FIELD" 日志。
+        // 语义降级为「额外的强制冻结位」：任一为真即冻结（新开关默认真，因此实际恒冻结）。
+        [SerializeField]
+        [HideInInspector]
+        [Tooltip("（已废弃）旧版冻结开关，仅保留序列化兼容；冻结逻辑请看 freezeTimeWhileShown。")]
         private bool pauseTimeWhileShown;
 
         [SerializeField]
@@ -70,8 +80,7 @@ namespace Rouge.Battle.UI
         private readonly List<AbyssMutationSO> _currentOptions = new List<AbyssMutationSO>(OptionCount);
         private bool _built;
         private bool _listenersBound;
-        private bool _pausedTime;
-        private float _cachedTimeScale = 1f;
+        private bool _freezeHeld;
 
         /// <summary>玩家选定某个选项（下标 0 ~ 2）。</summary>
         public event Action<int> OptionSelected;
@@ -153,7 +162,7 @@ namespace Rouge.Battle.UI
             }
 
             IsShown = false;
-            RestoreTimeScale();
+            ReleaseTimeFreeze();
         }
 
         /// <summary>装配引用（构建器用；幂等）。</summary>
@@ -188,13 +197,13 @@ namespace Rouge.Battle.UI
 
         private void OnDisable()
         {
-            RestoreTimeScale();
+            ReleaseTimeFreeze();
         }
 
         private void OnDestroy()
         {
             UnbindListeners();
-            RestoreTimeScale();
+            ReleaseTimeFreeze();
         }
 
         private void Show()
@@ -208,11 +217,13 @@ namespace Rouge.Battle.UI
             rootObject.transform.SetAsLastSibling();
             IsShown = true;
 
-            if (pauseTimeWhileShown)
+            if (ShouldFreezeWhileShown())
             {
-                _cachedTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
-                Time.timeScale = 0f;
-                _pausedTime = true;
+                // M3 #46：改走全局 BattleTimeScaleLock，不再自缓存 _cachedTimeScale。
+                // 以前赐福三选一面板与突变面板各存一份 timeScale，在「邪神赐福触发 85% 突变」
+                // 的叠开场景会互相覆盖：先关的写回 1、后关的写回 0，最终永久冻结或带面板开打。
+                BattleTimeScaleLock.Acquire(this);
+                _freezeHeld = true;
             }
 
             if (hintText != null)
@@ -221,15 +232,25 @@ namespace Rouge.Battle.UI
             }
         }
 
-        private void RestoreTimeScale()
+        /// <summary>释放本面板持有的时间冻结（幂等；未持锁时什么都不做）。</summary>
+        private void ReleaseTimeFreeze()
         {
-            if (!_pausedTime)
+            if (!_freezeHeld)
             {
                 return;
             }
 
-            Time.timeScale = _cachedTimeScale > 0f ? _cachedTimeScale : 1f;
-            _pausedTime = false;
+            _freezeHeld = false;
+            BattleTimeScaleLock.Release(this);
+        }
+
+        /// <summary>
+        /// 展示期间是否冻结战斗时间：新开关默认开启；旧开关 pauseTimeWhileShown 降级为「强制开启位」，
+        /// 保证旧序列化数据 / 旧构建器写入的 false 不会把冻结关掉。
+        /// </summary>
+        private bool ShouldFreezeWhileShown()
+        {
+            return freezeTimeWhileShown || pauseTimeWhileShown;
         }
 
         private void RefreshLabels()

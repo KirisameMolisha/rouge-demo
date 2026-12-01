@@ -219,6 +219,48 @@ namespace Rouge.Battle.Run
             return true;
         }
 
+        /// <summary>
+        /// 由暂停菜单的「放弃撤离」调用：主动结束本局，按失败结算。
+        ///
+        /// 结算口径（与 <see cref="RunEndReason.Abandoned"/> 的注释一致）：
+        ///   · 随身补给槽 + 主背包全部物品计入 lost，不写入据点仓库
+        ///     —— 严禁保留普通背包物品，否则玩家可借“放弃撤离”变相撤离，形成 S/L 漏洞；
+        ///   · 佣兵保持 <see cref="MercenaryStatus.Available"/>，经验/等级回退到出战前 baseline，
+        ///     本局经验不结算（gainedExpApplied = 0）；
+        ///   · 当前腐化/理智写入存档，清空当局快照，随后触发 <see cref="RunEnded"/>。
+        ///
+        /// 同帧已有待决死亡或撤离请求时拒绝放弃：死亡优先级更高，已完成的撤离也应照常生效，
+        /// 避免玩家用「放弃撤离」覆盖一次本可成功的撤离。
+        /// </summary>
+        /// <param name="report">结算报告；未执行结算（已结算 / 有待决结局）时为 null。</param>
+        /// <returns>是否真的按“放弃撤离”完成了结算。</returns>
+        public bool NotifyAbandoned(out RunEndReport report)
+        {
+            report = null;
+
+            if (_settled || _settleInProgress)
+            {
+                report = _lastReport;
+                return false;
+            }
+
+            if (_pendingDeath || _pendingExtraction)
+            {
+                return false;
+            }
+
+            Settle(RunEndReason.Abandoned);
+            report = _lastReport;
+            return true;
+        }
+
+        /// <summary>无参重载：只关心是否结算成功时使用。</summary>
+        public bool NotifyAbandoned()
+        {
+            RunEndReport ignored;
+            return NotifyAbandoned(out ignored);
+        }
+
         /// <summary>在出战开始时快照佣兵的原始经验/等级，供疯狂/篡夺回退使用。</summary>
         public void CaptureSessionBaseline()
         {
@@ -773,6 +815,20 @@ namespace Rouge.Battle.Run
                         mercenary.corruption);
                     return gainedExp;
 
+                case RunEndReason.Abandoned:
+                    // 主动放弃：佣兵安全归队，但本局经验不结算（回到出战前 baseline）。
+                    mercenary.status = MercenaryStatus.Available;
+                    mercenary.experience = Mathf.Max(0, baselineExperience);
+                    mercenary.level = Mathf.Max(1, baselineLevel);
+                    mercenary.corruption = Mathf.Clamp(corruption, 0, 100);
+                    mercenary.sanity = Mathf.Clamp(sanity, 0, 100);
+                    mercenary.recoveryRunsRemaining = 0;
+                    mercenary.permanentCorruptionFloor = Mathf.Clamp(
+                        mercenary.permanentCorruptionFloor,
+                        0,
+                        mercenary.corruption);
+                    return 0;
+
                 case RunEndReason.TrueDeath:
                     mercenary.status = MercenaryStatus.Dead;
                     mercenary.experience = 0;
@@ -995,6 +1051,11 @@ namespace Rouge.Battle.Run
                     break;
                 case RunEndReason.Usurped:
                     body = string.Format("篡夺：腐化满值，永久腐化基底抬升，损失 {0} 件物品。", lostCount);
+                    break;
+                case RunEndReason.Abandoned:
+                    body = string.Format(
+                        "放弃撤离：主动结束本局，背包与随身补给中的 {0} 件物品全部丢失；佣兵已安全归队，本局经验不结算。",
+                        lostCount);
                     break;
                 default:
                     body = "本局已结束。";

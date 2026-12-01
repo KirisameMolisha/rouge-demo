@@ -1,7 +1,11 @@
+using Rouge.Battle.Blessing;
+using Rouge.Battle.Build;
 using Rouge.Battle.Combat;
+using Rouge.Battle.Encounter;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
 using Rouge.Battle.Player;
+using Rouge.Battle.Run;
 using UnityEngine;
 
 namespace Rouge.Battle.UI
@@ -22,6 +26,9 @@ namespace Rouge.Battle.UI
         [Tooltip("左上角常驻 HUD（生命条 / [R] 补给槽 / 提示），留空自动查找。")]
         [SerializeField] private PlayerHudUI playerHud;
 
+        [Tooltip("角色详情页视图（背包面板第三页签；C 键 / 点击 HUD 头像打开）；留空自动查找。")]
+        [SerializeField] private CharacterPanelUI characterPanel;
+
         [Tooltip("赐福三选一协调器；留空自动查找，并在弹窗打开期间轮询 1 / 2 / 3 / 0。")]
         [SerializeField] private BattleBlessingCoordinator blessingCoordinator;
 
@@ -39,16 +46,32 @@ namespace Rouge.Battle.UI
         [SerializeField] private bool extendAttackToLootLayer = true;
 
         private bool subscribed;
+        private bool hudSubscribed;
         private bool playerSuspended;
         private bool modalSuspended;
         private bool interactionSuspended;
+
+        // 战斗系统缓存（不落序列化：全部按 Active 静态实例 / 场景查找解析，局域网/测试场景换成员也不用重新绑 prefab）。
+        private RunAxesController runAxes;
+        private CorruptionErosionDriver erosionDriver;
+        private PlayerSkillController skillController;
 
         public JoannaPlayer Player { get { return player; } }
         public BattleLootUICoordinator Coordinator { get { return coordinator; } }
         public PlayerHudUI PlayerHud { get { return playerHud; } }
         public BattleBlessingCoordinator BlessingCoordinator { get { return blessingCoordinator; } }
+        public CharacterPanelUI CharacterPanel { get { return characterPanel; } }
         public bool IsPlayerSuspended { get { return playerSuspended; } }
         public bool IsInteractionSuspended { get { return interactionSuspended; } }
+
+        /// <summary>HUD 已接线的腐化 / 理智双轴（可能为空：场景里没有 RunAxesController）。</summary>
+        public RunAxesController RunAxes { get { return runAxes; } }
+
+        /// <summary>HUD 已接线的腐化侵蚀驱动（可能为空）。</summary>
+        public CorruptionErosionDriver ErosionDriver { get { return erosionDriver; } }
+
+        /// <summary>HUD 已接线的技能控制器（可能为空）。</summary>
+        public PlayerSkillController SkillController { get { return skillController; } }
 
         private void Awake()
         {
@@ -59,12 +82,14 @@ namespace Rouge.Battle.UI
         {
             ResolveReferences();
             SubscribePlayer();
+            SubscribeHud();
         }
 
         private void Start()
         {
             ResolveReferences();
             SubscribePlayer();
+            SubscribeHud();
 
             if (bindOnStart)
             {
@@ -75,12 +100,14 @@ namespace Rouge.Battle.UI
         private void OnDisable()
         {
             UnsubscribePlayer();
+            UnsubscribeHud();
             RestorePlayer();
         }
 
         private void OnDestroy()
         {
             UnsubscribePlayer();
+            UnsubscribeHud();
             RestorePlayer();
         }
 
@@ -102,20 +129,21 @@ namespace Rouge.Battle.UI
                 return;
             }
 
-            if (!playerSuspended || coordinator == null)
+            // C 键 / 头像按钮：打开背包面板并切到「角色详情」页签（已在角色详情页时关闭面板）。
+            // 面板打开后会登记战斗模态并禁用玩家，所以这里必须在 playerSuspended 判断之前处理。
+            if (IsCharacterKeyPressedThisFrame())
             {
-                return;
+                ToggleCharacterPanel();
             }
 
-            InventoryPanelUI panel = coordinator.InventoryPanel;
-            if (panel == null || !panel.IsOpen)
+            if (!playerSuspended || coordinator == null)
             {
                 return;
             }
 
             if (IsBagKeyPressedThisFrame())
             {
-                coordinator.ToggleInventory();
+                ToggleBackpackPanel();
             }
         }
 
@@ -140,6 +168,126 @@ namespace Rouge.Battle.UI
             }
 #endif
             return pressed;
+        }
+
+        /// <summary>角色详情热键（C）。双后端写法与 B 键一致。</summary>
+        private static bool IsCharacterKeyPressedThisFrame()
+        {
+            bool pressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.cKey.wasPressedThisFrame)
+            {
+                pressed = true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                pressed = true;
+            }
+#endif
+            return pressed;
+        }
+
+        /// <summary>
+        /// C 键 / 点击 HUD 头像：打开背包面板并切到「角色详情」页签。
+        /// 已经停在「角色详情」页签时再按一次关闭面板；停在「背包 / 技能树」时只切页签不关面板。
+        /// 暂停 / 战斗内设置 / 放弃确认属于 BattleSystemModal，优先级更高，它们打开时直接忽略。
+        /// </summary>
+        public void ToggleCharacterPanel()
+        {
+            ResolveReferences();
+
+            InventoryPanelUI panel = coordinator != null ? coordinator.InventoryPanel : null;
+            if (panel == null)
+            {
+                return;
+            }
+
+            if (IsBattleSystemModalOpen())
+            {
+                return;
+            }
+
+            if (panel.IsOpen && panel.ActiveTab == InventoryTab.Character)
+            {
+                panel.Close();
+                return;
+            }
+
+            if (!panel.IsOpen)
+            {
+                panel.ShowTab(InventoryTab.Character);
+                panel.Open();
+                return;
+            }
+
+            panel.ShowTab(InventoryTab.Character);
+        }
+
+        /// <summary>
+        /// B 键：打开背包面板并切到「背包」页签；已经停在「背包」页签时再按一次关闭面板。
+        /// 停在「技能树 / 角色详情」时只切回背包页，不关面板。
+        /// </summary>
+        public void ToggleBackpackPanel()
+        {
+            ResolveReferences();
+
+            InventoryPanelUI panel = coordinator != null ? coordinator.InventoryPanel : null;
+            if (panel == null)
+            {
+                return;
+            }
+
+            if (IsBattleSystemModalOpen())
+            {
+                return;
+            }
+
+            if (panel.IsOpen && panel.ActiveTab == InventoryTab.Backpack)
+            {
+                panel.Close();
+                return;
+            }
+
+            if (!panel.IsOpen)
+            {
+                panel.ShowTab(InventoryTab.Backpack);
+                panel.Open();
+                return;
+            }
+
+            panel.ShowTab(InventoryTab.Backpack);
+        }
+
+        /// <summary>当前是否有暂停 / 战斗内设置 / 放弃确认这类系统级模态挡住角色面板。</summary>
+        private bool IsBattleSystemModalOpen()
+        {
+            PausePanelUI pause = FindObjectOfType<PausePanelUI>(true);
+            if (pause != null && pause.IsOpen)
+            {
+                return true;
+            }
+
+            SettingsPanelUI settings = FindObjectOfType<SettingsPanelUI>(true);
+            if (settings != null && settings.IsOpen)
+            {
+                return true;
+            }
+
+            ConfirmDialogUI dialog = FindObjectOfType<ConfirmDialogUI>(true);
+            if (dialog != null && dialog.IsShowing)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private void HandlePortraitClicked()
+        {
+            ToggleCharacterPanel();
         }
 
         /// <summary>
@@ -239,11 +387,79 @@ namespace Rouge.Battle.UI
                 playerHud.Bind(player.GetComponent<Health>(), player.Inventory);
             }
 
+            // 双轴 / 侵蚀刻度 / 技能冷却与堕化 / 区域提示：能解析到就注入，解析不到就保持旧占位渲染，绝不报错。
+            BindHudBattleSystems();
+
             // 背包整备页左栏同样显示实时生命（BindHealth 内部可重复调用）。
             if (player != null && coordinator != null && coordinator.InventoryPanel != null)
             {
                 coordinator.InventoryPanel.BindHealth(player.GetComponent<Health>());
             }
+
+            // 角色详情面板（C / 头像）：注入玩家上下文、双轴、侵蚀、赐福与浮窗。
+            BindCharacterPanel();
+        }
+
+        /// <summary>
+        /// 把玩家上下文一次性注入背包面板的「角色详情」页视图。
+        /// 页视图自己在 EnsureInitialized 里也会用 Active 静态实例兜底解析，这里提前注入可避免
+        /// 首帧切到该页时出现「—（无数据源）」。页视图不是独立模态，无需登记 UIRouter / 模态通道。
+        /// </summary>
+        public void BindCharacterPanel()
+        {
+            ResolveReferences();
+
+            if (characterPanel == null && coordinator != null && coordinator.InventoryPanel != null)
+            {
+                characterPanel = coordinator.InventoryPanel.CharacterPage;
+            }
+
+            if (characterPanel == null)
+            {
+                return;
+            }
+
+            if (player == null)
+            {
+                return;
+            }
+
+            characterPanel.BindAll(
+                player.GetComponent<Health>(),
+                player.GetComponent<PlayerCombat>(),
+                player.Motor,
+                player.GetComponent<PlayerSkillController>(),
+                player.Inventory,
+                runAxes,
+                PlayerStatAggregator.Active,
+                erosionDriver,
+                BlessingRunState.Active);
+        }
+
+        /// <summary>
+        /// 把腐化 / 理智双轴、侵蚀驱动、技能控制器、污染区注入 HUD。
+        /// 与 <see cref="BindAll"/> 分开是为了让外部（测试 / 场景加载较晚）能单独刷新接线。
+        /// </summary>
+        public void BindHudBattleSystems()
+        {
+            ResolveReferences();
+
+            if (playerHud == null)
+            {
+                return;
+            }
+
+            if (runAxes != null)
+            {
+                playerHud.BindAxes(runAxes, erosionDriver);
+            }
+
+            if (skillController != null)
+            {
+                playerHud.BindSkills(skillController);
+            }
+
+            playerHud.BindPollutionZones(PollutionZone.ActiveZones);
         }
 
         /// <summary>测试 / 外部控制：暂停或恢复玩家控制器（模态面板通道）。</summary>
@@ -407,6 +623,16 @@ namespace Rouge.Battle.UI
                 playerHud = FindObjectOfType<PlayerHudUI>(true);
             }
 
+            if (characterPanel == null && coordinator != null && coordinator.InventoryPanel != null)
+            {
+                characterPanel = coordinator.InventoryPanel.CharacterPage;
+            }
+
+            if (characterPanel == null)
+            {
+                characterPanel = FindObjectOfType<CharacterPanelUI>(true);
+            }
+
             if (blessingCoordinator == null)
             {
                 blessingCoordinator = GetComponent<BattleBlessingCoordinator>();
@@ -415,6 +641,45 @@ namespace Rouge.Battle.UI
             if (blessingCoordinator == null)
             {
                 blessingCoordinator = FindObjectOfType<BattleBlessingCoordinator>(true);
+            }
+
+            ResolveBattleSystems();
+        }
+
+        /// <summary>
+        /// 解析 HUD 需要的战斗系统。优先用 <c>Active</c> 静态实例（系统自己会注册），
+        /// 静态实例尚未就绪（Awake 顺序晚于桥接）时退回场景查找，下一帧还能再补。
+        /// </summary>
+        private void ResolveBattleSystems()
+        {
+            if (runAxes == null)
+            {
+                runAxes = RunAxesController.Active;
+            }
+
+            if (runAxes == null)
+            {
+                runAxes = FindObjectOfType<RunAxesController>(true);
+            }
+
+            if (erosionDriver == null)
+            {
+                erosionDriver = CorruptionErosionDriver.Active;
+            }
+
+            if (erosionDriver == null)
+            {
+                erosionDriver = FindObjectOfType<CorruptionErosionDriver>(true);
+            }
+
+            if (skillController == null && player != null)
+            {
+                skillController = player.GetComponent<PlayerSkillController>();
+            }
+
+            if (skillController == null)
+            {
+                skillController = FindObjectOfType<PlayerSkillController>(true);
             }
         }
 
@@ -443,6 +708,33 @@ namespace Rouge.Battle.UI
             player.LootContainerOpened -= HandleLootContainerOpened;
             player.CorpseLootCompleted -= HandleCorpseLootCompleted;
             subscribed = false;
+        }
+
+        /// <summary>订阅 HUD 头像点击（C 键之外的第二个角色详情入口）。</summary>
+        private void SubscribeHud()
+        {
+            if (hudSubscribed || playerHud == null)
+            {
+                return;
+            }
+
+            playerHud.PortraitClicked += HandlePortraitClicked;
+            hudSubscribed = true;
+        }
+
+        private void UnsubscribeHud()
+        {
+            if (!hudSubscribed)
+            {
+                return;
+            }
+
+            if (playerHud != null)
+            {
+                playerHud.PortraitClicked -= HandlePortraitClicked;
+            }
+
+            hudSubscribed = false;
         }
 
         private void RestorePlayer()

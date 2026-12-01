@@ -66,6 +66,12 @@ public class SettingsPanelUI : UIPanel
     [Tooltip("提示文本停留秒数")]
     [SerializeField] private float toastDuration = 1.4f;
 
+    [Header("互斥分组")]
+    [Tooltip("覆盖面板默认分组；None = 使用默认（MainMenuModal）。\n" +
+             "战斗内设置由 Phase24SceneBuilder 在运行时设为 BattleSystemModal，\n" +
+             "与暂停菜单同组互斥，避免主菜单设置与战斗设置互相影响。")]
+    [SerializeField] private UIPanelGroup panelGroupOverride = UIPanelGroup.None;
+
     /// <summary>草稿/持久化逻辑。</summary>
     private SettingsPresenter presenter;
 
@@ -88,10 +94,34 @@ public class SettingsPanelUI : UIPanel
         get { return UIPanelId.Settings; }
     }
 
-    /// <summary>与存档槽面板同组互斥：打开设置会自动关掉存档槽，反之亦然。</summary>
+    /// <summary>
+    /// 与存档槽面板同组互斥：打开设置会自动关掉存档槽，反之亦然。
+    /// 战斗内由 <see cref="ConfigurePanelGroup"/> 覆盖为 BattleSystemModal。
+    /// </summary>
     protected override UIPanelGroup DefaultPanelGroup
     {
-        get { return UIPanelGroup.MainMenuModal; }
+        get
+        {
+            return panelGroupOverride != UIPanelGroup.None
+                ? panelGroupOverride
+                : UIPanelGroup.MainMenuModal;
+        }
+    }
+
+    /// <summary>当前生效的互斥分组（供探针/调试断言）。</summary>
+    public UIPanelGroup ActivePanelGroup
+    {
+        get { return PanelGroup; }
+    }
+
+    /// <summary>
+    /// 运行时/构建器覆盖互斥分组。
+    /// 战斗内设置面板由 Phase24SceneBuilder 在挂载后调用 <c>ConfigurePanelGroup(UIPanelGroup.BattleSystemModal)</c>，
+    /// 与暂停菜单同组，从而在打开设置时先关闭暂停、关闭设置后再由暂停面板回退重开。
+    /// </summary>
+    public void ConfigurePanelGroup(UIPanelGroup group)
+    {
+        panelGroupOverride = group;
     }
 
     protected override void OnInitialize()

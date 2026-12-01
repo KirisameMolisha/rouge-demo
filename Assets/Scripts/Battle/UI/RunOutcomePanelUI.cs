@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using Rouge.Battle.Player;
@@ -53,6 +54,20 @@ namespace Rouge.Battle.UI
         [Tooltip("「丢失物品」正文。")]
         [SerializeField] private TextMeshProUGUI lostListText;
 
+        [Header("物品清单滚动")]
+        [Tooltip("「带出物品」清单的滚动容器（可选）。留空时运行时会自动把清单文本包进 Viewport + ScrollRect + ContentSizeFitter；\n" +
+                 "场景构建器也可以直接绑一个带 Viewport / Content 的 ScrollRect，本组件会复用 Content 上的 TextMeshProUGUI。")]
+        [SerializeField] private ScrollRect extractedScrollRect;
+
+        [Tooltip("「丢失物品」清单的滚动容器（可选），规则同上。")]
+        [SerializeField] private ScrollRect lostScrollRect;
+
+        [Tooltip("清单文本没有绑定 ScrollRect 时，运行时自动补一层滚动容器（只在运行时加组件，不改场景 / 预制体资产）。")]
+        [SerializeField] private bool autoCreateListScroll = true;
+
+        [Tooltip("鼠标滚轮滚动灵敏度（像素 / 滚轮单位）。")]
+        [SerializeField] private float listScrollSensitivity = 32f;
+
         [Header("数值结算")]
         [Tooltip("腐化 / 理智 / 经验 / 佣兵 / 存档位汇总文本。")]
         [SerializeField] private TextMeshProUGUI statsText;
@@ -98,6 +113,9 @@ namespace Rouge.Battle.UI
         [Tooltip("存档失败色。")]
         [SerializeField] private Color saveFailColor = new Color(1f, 0.4f, 0.4f, 1f);
 
+        [Tooltip("主动放弃标题色（RunEndReason.Abandoned = 5，与 M3-T4 的枚举扩展对齐）。")]
+        [SerializeField] private Color abandonedColor = new Color(0.86f, 0.72f, 0.45f, 1f);
+
         // ───────────────────────────── 序列化：行为 ─────────────────────────────
 
         [Header("行为")]
@@ -107,8 +125,13 @@ namespace Rouge.Battle.UI
         [Tooltip("弹出时显示鼠标指针（本工程无其它代码改 Cursor，这里统一收口）。")]
         [SerializeField] private bool showCursorOnShow = true;
 
-        [Tooltip("弹出时冻结时间（Time.timeScale = 0）。默认关闭：留一帧让终局特效播完。")]
-        [SerializeField] private bool freezeTimeOnShow;
+        [Tooltip("弹出时冻结战斗时间（走 BattleTimeScaleLock 引用计数锁，可延迟 freezeDelayFrames 帧）。\n" +
+                 "终局面板是只读终局界面，默认冻结；旧场景把该字段序列化成 false（引入时间锁之前的默认值），" +
+                 "Awake 会把它升级为 true，否则新逻辑在既有关卡里永远不生效。")]
+        [SerializeField] private bool freezeTimeOnShow = true;
+
+        [Tooltip("冻结前等待的帧数：默认留 1 帧让终局特效 / 受击反馈收尾；0 = 弹出当帧立即冻结。")]
+        [SerializeField] private int freezeDelayFrames = 1;
 
         [Tooltip("弹出时顺带隐藏撤离覆盖 UI（避免两层 HUD 叠在一起）。")]
         [SerializeField] private ExtractionOverlayUI extractionOverlay;
@@ -141,6 +164,17 @@ namespace Rouge.Battle.UI
         private bool _buttonWired;
         private bool _built;
 
+        /// <summary>RunEndReason.Abandoned 的数值（M3-T4 落地该枚举前的兼容口，落地后仍等价）。</summary>
+        private const int AbandonedReasonValue = 5;
+
+        private readonly List<ScrollRect> _listScrolls = new List<ScrollRect>(2);
+        private bool _listsScrollEnsured;
+        private bool _loadedItemScanDone;
+        private Coroutine _scrollResetRoutine;
+        private bool _registeredAsModal;
+        private bool _timeFrozen;
+        private int _freezeAtFrame = -1;
+
         // ───────────────────────────── 公开属性 ─────────────────────────────
 
         /// <summary>结算面板是否正在显示。</summary>
@@ -166,10 +200,20 @@ namespace Rouge.Battle.UI
         /// <summary>遮罩当前是否会吃掉射线（正常开局应为 false）。</summary>
         public bool IsBackdropBlocking { get { return backdropMask != null && backdropMask.raycastTarget; } }
 
+        /// <summary>「带出物品」清单的滚动容器（场景绑定或运行时自动补齐，可能为 null）。</summary>
+        public ScrollRect ExtractedListScroll { get { return extractedScrollRect; } }
+
+        /// <summary>「丢失物品」清单的滚动容器（场景绑定或运行时自动补齐，可能为 null）。</summary>
+        public ScrollRect LostListScroll { get { return lostScrollRect; } }
+
+        /// <summary>本面板当前是否持有 BattleTimeScaleLock（供终局暂停探针断言）。</summary>
+        public bool IsTimeFrozen { get { return _timeFrozen; } }
+
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
         private void Awake()
         {
+            UpgradeLegacySerializedDefaults();
             BuildItemLookup();
 
             if (NeedsAutoBuild())
@@ -186,6 +230,7 @@ namespace Rouge.Battle.UI
                 }
             }
 
+            EnsureListScrolling();
             ApplyStaticText();
             WireButton();
             SetShown(false);
@@ -199,10 +244,33 @@ namespace Rouge.Battle.UI
         private void OnDisable()
         {
             UnbindArbitrator();
+            UnregisterAsBattleModal();
+            ReleaseTimeFreeze();
+        }
+
+        /// <summary>
+        /// 旧场景兼容：battle.unity / battle_test.unity 里 freezeTimeOnShow 序列化为 false，
+        /// 那是「终局不冻结」时代的默认值，不代表当前设计意图。M3-T6 把终局改为弹出即冻结后，
+        /// 只能在运行时把历史 false 升级为 true（任务写域禁止直接改场景资产）。
+        /// </summary>
+        private void UpgradeLegacySerializedDefaults()
+        {
+            if (freezeTimeOnShow)
+            {
+                return;
+            }
+
+            freezeTimeOnShow = true;
+            if (logOutcome)
+            {
+                Debug.LogWarning("[RunOutcomePanelUI] 旧场景的 freezeTimeOnShow=false 已按 M3-T6 新默认升级为 true：" + name);
+            }
         }
 
         private void Update()
         {
+            TickScheduledTimeFreeze();
+
             if (_boundArbitrator == null)
             {
                 BindArbitrator();
@@ -337,30 +405,36 @@ namespace Rouge.Battle.UI
             }
 
             titleText.text = DescribeReason(report.Reason);
-
-            switch (report.Reason)
-            {
-                case RunEndReason.ExtractedNormal:
-                case RunEndReason.ExtractedQuick:
-                    titleText.color = successColor;
-                    break;
-                case RunEndReason.TrueDeath:
-                    titleText.color = deathColor;
-                    break;
-                case RunEndReason.Insane:
-                    titleText.color = insaneColor;
-                    break;
-                case RunEndReason.Usurped:
-                    titleText.color = usurpedColor;
-                    break;
-                default:
-                    titleText.color = Color.white;
-                    break;
-            }
+            titleText.color = ResolveTitleColor(report.Reason);
 
             if (summaryText != null)
             {
                 summaryText.text = string.IsNullOrEmpty(report.SummaryText) ? string.Empty : report.SummaryText;
+            }
+        }
+
+        private Color ResolveTitleColor(RunEndReason reason)
+        {
+            // M3-T4 会给 RunEndReason 补 Abandoned = 5；这里按数值判断，
+            // 避免与尚未提交的枚举成员互相卡编译（枚举落地后该分支自动等价，无需再改）。
+            if ((int)reason == AbandonedReasonValue)
+            {
+                return abandonedColor;
+            }
+
+            switch (reason)
+            {
+                case RunEndReason.ExtractedNormal:
+                case RunEndReason.ExtractedQuick:
+                    return successColor;
+                case RunEndReason.TrueDeath:
+                    return deathColor;
+                case RunEndReason.Insane:
+                    return insaneColor;
+                case RunEndReason.Usurped:
+                    return usurpedColor;
+                default:
+                    return Color.white;
             }
         }
 
@@ -468,7 +542,64 @@ namespace Rouge.Battle.UI
                 return ItemDisplayUtility.GetDisplayName(definition);
             }
 
+            // 兜底：场景没绑定义表、或定义表条目不全时，从「已加载 / Resources 已持有」的 ItemDefinitionSO
+            // 里补一张索引（场景若序列化引用了这些资产，它们一定在内存里）。只补一次，避免逐件扫描。
+            ScanLoadedItemDefinitions();
+            if (_itemLookup.TryGetValue(itemId, out definition) && definition != null)
+            {
+                return ItemDisplayUtility.GetDisplayName(definition);
+            }
+
+            // 最后再放一次大小写不敏感匹配，兼容旧存档写进来的历史大小写。
+            foreach (KeyValuePair<string, ItemDefinitionSO> pair in _itemLookup)
+            {
+                if (pair.Value != null && string.Equals(pair.Key, itemId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return ItemDisplayUtility.GetDisplayName(pair.Value);
+                }
+            }
+
+            if (logOutcome)
+            {
+                Debug.LogWarning("[RunOutcomePanelUI] 物品名未命中（itemId=" + itemId + "），回退直接显示 id：" + name);
+            }
+
+            // 保底：宁可显示原始 id 也不显示「未知物品」，方便定位缺失的定义。
             return itemId;
+        }
+
+        /// <summary>扫描运行时已加载的 ItemDefinitionSO（含 Resources 与场景序列化引用），补齐 id / 资产名别名。</summary>
+        private void ScanLoadedItemDefinitions()
+        {
+            if (_loadedItemScanDone)
+            {
+                return;
+            }
+
+            _loadedItemScanDone = true;
+
+            ItemDefinitionSO[] loaded = Resources.FindObjectsOfTypeAll<ItemDefinitionSO>();
+            for (int i = 0; i < loaded.Length; i++)
+            {
+                ItemDefinitionSO definition = loaded[i];
+                if (definition == null || string.IsNullOrEmpty(definition.Id))
+                {
+                    continue;
+                }
+
+                AddItemAlias(definition.Id, definition);
+                AddItemAlias(definition.name, definition);
+            }
+        }
+
+        private void AddItemAlias(string key, ItemDefinitionSO definition)
+        {
+            if (string.IsNullOrEmpty(key) || definition == null || _itemLookup.ContainsKey(key))
+            {
+                return;
+            }
+
+            _itemLookup[key] = definition;
         }
 
         private static string DescribePlacement(ItemPlacement placement)
@@ -490,7 +621,7 @@ namespace Rouge.Battle.UI
             {
                 if (_suspendedPlayer == null)
                 {
-                    _suspendedPlayer = FindObjectOfType<JoannaPlayer>();
+                    _suspendedPlayer = FindObjectOfType<JoannaPlayer>(true);
                 }
 
                 if (_suspendedPlayer != null && _suspendedPlayer.enabled)
@@ -505,10 +636,8 @@ namespace Rouge.Battle.UI
                 Cursor.lockState = CursorLockMode.None;
             }
 
-            if (freezeTimeOnShow)
-            {
-                Time.timeScale = 0f;
-            }
+            // 时间冻结不在这里做：SetShown(true) 统一登记模态并排期 BattleTimeScaleLock，
+            // 保证「收起面板 / 切场景」时一定走 Release（见 ReleaseTimeFreeze / ReturnToMainMenu）。
 
             if (extractionOverlay == null)
             {
@@ -536,21 +665,378 @@ namespace Rouge.Battle.UI
             if (root != null && !ReferenceEquals(root, gameObject))
             {
                 root.SetActive(shown);
+            }
+            else
+            {
+                if (_canvasGroup == null)
+                {
+                    _canvasGroup = GetComponent<CanvasGroup>();
+                    if (_canvasGroup == null)
+                    {
+                        _canvasGroup = gameObject.AddComponent<CanvasGroup>();
+                    }
+                }
+
+                _canvasGroup.alpha = shown ? 1f : 0f;
+                _canvasGroup.interactable = shown;
+                _canvasGroup.blocksRaycasts = shown;
+            }
+
+            if (shown)
+            {
+                RegisterAsBattleModal();
+                ScheduleTimeFreeze();
+                ResetListScrollToTop();
+            }
+            else
+            {
+                UnregisterAsBattleModal();
+                ReleaseTimeFreeze();
+            }
+        }
+
+        // ───────────────────────────── 战斗模态登记 ─────────────────────────────
+
+        private void RegisterAsBattleModal()
+        {
+            if (_registeredAsModal)
+            {
                 return;
             }
 
-            if (_canvasGroup == null)
+            _registeredAsModal = true;
+            // 登记到全局模态计数：BattleUIModalTracker.AnyModalOpen 会挡住搜刮热键 / 玩家恢复。
+            // 玩家输入本身已由 PreparePlayerContext 的 JoannaPlayer.enabled=false 停掉
+            // （本工程所有游戏输入都只在 JoannaPlayer.Update 里读取）。
+            BattleUIModalTracker.Set(this, true);
+        }
+
+        private void UnregisterAsBattleModal()
+        {
+            if (!_registeredAsModal)
             {
-                _canvasGroup = GetComponent<CanvasGroup>();
-                if (_canvasGroup == null)
+                return;
+            }
+
+            _registeredAsModal = false;
+            BattleUIModalTracker.Set(this, false);
+        }
+
+        // ───────────────────────────── 时间锁（BattleTimeScaleLock） ─────────────────────────────
+
+        private void TickScheduledTimeFreeze()
+        {
+            if (_freezeAtFrame < 0 || Time.frameCount < _freezeAtFrame)
+            {
+                return;
+            }
+
+            ApplyTimeFreeze();
+        }
+
+        private void ScheduleTimeFreeze()
+        {
+            if (!freezeTimeOnShow || _timeFrozen || _freezeAtFrame >= 0)
+            {
+                return;
+            }
+
+            int delayFrames = Mathf.Max(0, freezeDelayFrames);
+            if (delayFrames == 0)
+            {
+                ApplyTimeFreeze();
+                return;
+            }
+
+            _freezeAtFrame = Time.frameCount + delayFrames;
+        }
+
+        private void ApplyTimeFreeze()
+        {
+            _freezeAtFrame = -1;
+
+            if (_timeFrozen || !freezeTimeOnShow)
+            {
+                return;
+            }
+
+            if (!IsShown)
+            {
+                // 排期期间面板已被收起：不要再锁；下一次 SetShown(true) 会重新排期。
+                return;
+            }
+
+            _timeFrozen = true;
+            BattleTimeScaleLock.Acquire(this);
+
+            if (logOutcome)
+            {
+                Debug.Log("[RunOutcomePanelUI] 终局时间已冻结（BattleTimeScaleLock）：" + name);
+            }
+        }
+
+        private void ReleaseTimeFreeze()
+        {
+            _freezeAtFrame = -1;
+
+            if (!_timeFrozen)
+            {
+                return;
+            }
+
+            _timeFrozen = false;
+            BattleTimeScaleLock.Release(this);
+
+            if (logOutcome)
+            {
+                Debug.Log("[RunOutcomePanelUI] 终局时间已恢复（BattleTimeScaleLock）：" + name);
+            }
+        }
+
+        // ───────────────────────────── 清单滚动 ─────────────────────────────
+
+        /// <summary>
+        /// 保证两块物品清单都处在「Viewport + ScrollRect + ContentSizeFitter」结构里：
+        /// 场景已绑 ScrollRect 就复用；只有文本节点时在运行时补一层容器（不改场景 / 预制体资产）。
+        /// </summary>
+        private void EnsureListScrolling()
+        {
+            if (_listsScrollEnsured)
+            {
+                return;
+            }
+
+            _listsScrollEnsured = true;
+
+            extractedScrollRect = EnsureScrollForText(extractedListText, extractedScrollRect, "ExtractedListScroll");
+            lostScrollRect = EnsureScrollForText(lostListText, lostScrollRect, "LostListScroll");
+
+            _listScrolls.Clear();
+            if (extractedScrollRect != null)
+            {
+                _listScrolls.Add(extractedScrollRect);
+            }
+
+            if (lostScrollRect != null)
+            {
+                _listScrolls.Add(lostScrollRect);
+            }
+        }
+
+        private ScrollRect EnsureScrollForText(TextMeshProUGUI listText, ScrollRect configured, string scrollName)
+        {
+            if (listText == null)
+            {
+                return configured;
+            }
+
+            ScrollRect scroll = configured;
+            if (scroll == null)
+            {
+                scroll = listText.GetComponentInParent<ScrollRect>(true);
+                if (scroll != null && scroll.content != null
+                    && !ReferenceEquals(scroll.content, listText.rectTransform)
+                    && !listText.transform.IsChildOf(scroll.content))
                 {
-                    _canvasGroup = gameObject.AddComponent<CanvasGroup>();
+                    // 父级滚动容器装的是别的 Content，不能硬绑。
+                    scroll = null;
                 }
             }
 
-            _canvasGroup.alpha = shown ? 1f : 0f;
-            _canvasGroup.interactable = shown;
-            _canvasGroup.blocksRaycasts = shown;
+            if (scroll != null)
+            {
+                ApplyScrollSettings(scroll, listText);
+                return scroll;
+            }
+
+            if (!autoCreateListScroll || !Application.isPlaying)
+            {
+                return null;
+            }
+
+            return WrapTextInScroll(listText, scrollName);
+        }
+
+        private void ApplyScrollSettings(ScrollRect scroll, TextMeshProUGUI listText)
+        {
+            if (scroll == null)
+            {
+                return;
+            }
+
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = true;
+            scroll.scrollSensitivity = Mathf.Max(1f, listScrollSensitivity);
+
+            if (listText == null)
+            {
+                return;
+            }
+
+            listText.enableWordWrapping = true;
+            listText.overflowMode = TextOverflowModes.Overflow;
+
+            ContentSizeFitter fitter = listText.GetComponent<ContentSizeFitter>();
+            if (fitter == null)
+            {
+                fitter = listText.gameObject.AddComponent<ContentSizeFitter>();
+            }
+
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        /// <summary>把一段清单文本包进新建的 ScrollRect（运行时专用：只在内存里加节点，不写回资产）。</summary>
+        private ScrollRect WrapTextInScroll(TextMeshProUGUI listText, string scrollName)
+        {
+            RectTransform textRect = listText.rectTransform;
+            Transform previousParent = textRect.parent;
+            int siblingIndex = textRect.GetSiblingIndex();
+
+            Vector2 anchorMin = textRect.anchorMin;
+            Vector2 anchorMax = textRect.anchorMax;
+            Vector2 pivot = textRect.pivot;
+            Vector2 anchoredPosition = textRect.anchoredPosition;
+            Vector2 sizeDelta = textRect.sizeDelta;
+
+            // 用原文本的矩形参数建滚动容器，保证视觉位置 / 尺寸完全不变。
+            GameObject scrollObject = CreateRect(scrollName, previousParent, anchorMin, anchorMax, pivot, anchoredPosition);
+            RectTransform scrollRectTransform = scrollObject.GetComponent<RectTransform>();
+            scrollRectTransform.sizeDelta = sizeDelta;
+            scrollRectTransform.SetSiblingIndex(Mathf.Max(0, siblingIndex));
+
+            ScrollRect scroll = scrollObject.AddComponent<ScrollRect>();
+            RectTransform viewport = CreateScrollViewport(scroll);
+
+            textRect.SetParent(viewport, false);
+            textRect.anchorMin = new Vector2(0f, 1f);
+            textRect.anchorMax = new Vector2(1f, 1f);
+            textRect.pivot = new Vector2(0.5f, 1f);
+            textRect.anchoredPosition = Vector2.zero;
+            textRect.sizeDelta = new Vector2(0f, Mathf.Max(1f, sizeDelta.y));
+            textRect.localScale = Vector3.one;
+            textRect.localRotation = Quaternion.identity;
+
+            scroll.viewport = viewport;
+            scroll.content = textRect;
+
+            ApplyScrollSettings(scroll, listText);
+            return scroll;
+        }
+
+        /// <summary>自建分支：在同一处布局里直接建「滚动容器 + 视口 + 文本 Content」。</summary>
+        private ScrollRect CreateScrollableList(string name, Transform parent, Vector2 anchor, Vector2 anchoredPosition,
+            Vector2 size, out TextMeshProUGUI text)
+        {
+            GameObject scrollObject = CreateRect(name + "Scroll", parent, anchor, anchor, anchor, anchoredPosition);
+            RectTransform scrollRectTransform = scrollObject.GetComponent<RectTransform>();
+            scrollRectTransform.sizeDelta = size;
+
+            ScrollRect scroll = scrollObject.AddComponent<ScrollRect>();
+            RectTransform viewport = CreateScrollViewport(scroll);
+            text = CreateListContent(name, viewport, size.y);
+
+            scroll.viewport = viewport;
+            scroll.content = text.rectTransform;
+            ApplyScrollSettings(scroll, text);
+            return scroll;
+        }
+
+        private static RectTransform CreateScrollViewport(ScrollRect scroll)
+        {
+            GameObject viewportObject = CreateRect("Viewport", scroll.transform, Vector2.zero, Vector2.one,
+                new Vector2(0.5f, 0.5f), Vector2.zero);
+            RectTransform viewport = viewportObject.GetComponent<RectTransform>();
+            viewport.sizeDelta = Vector2.zero;
+            viewport.anchoredPosition = Vector2.zero;
+
+            // RectMask2D 需要一个 Graphic 作为裁剪宿主；透明图既不可见，又能接住滚轮 / 拖拽事件
+            // （事件会向上冒泡到 ScrollRect）。
+            Image blocker = viewportObject.AddComponent<Image>();
+            blocker.color = new Color(0f, 0f, 0f, 0f);
+            blocker.raycastTarget = true;
+
+            viewportObject.AddComponent<RectMask2D>();
+            return viewport;
+        }
+
+        private static TextMeshProUGUI CreateListContent(string name, RectTransform viewport, float initialHeight)
+        {
+            GameObject contentObject = new GameObject(name, typeof(RectTransform));
+            RectTransform content = contentObject.GetComponent<RectTransform>();
+            content.SetParent(viewport, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0f, Mathf.Max(1f, initialHeight));
+            content.localScale = Vector3.one;
+
+            TextMeshProUGUI text = contentObject.AddComponent<TextMeshProUGUI>();
+            text.font = TMP_Settings.defaultFontAsset;
+            text.fontSize = 20f;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            text.enableWordWrapping = true;
+            text.overflowMode = TextOverflowModes.Overflow;
+
+            ContentSizeFitter fitter = contentObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return text;
+        }
+
+        private void ResetListScrollToTop()
+        {
+            for (int i = 0; i < _listScrolls.Count; i++)
+            {
+                ResetOneScroll(_listScrolls[i]);
+            }
+
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (_scrollResetRoutine != null)
+            {
+                StopCoroutine(_scrollResetRoutine);
+            }
+
+            _scrollResetRoutine = StartCoroutine(ResetListScrollNextFrame());
+        }
+
+        private IEnumerator ResetListScrollNextFrame()
+        {
+            // 等一帧：TMP 的 preferredHeight 与 ContentSizeFitter 需要在激活后跑一次布局，
+            // 否则首帧会把「旧高度」当成滚动范围 / 停在中段。
+            yield return null;
+
+            for (int i = 0; i < _listScrolls.Count; i++)
+            {
+                ResetOneScroll(_listScrolls[i]);
+            }
+
+            _scrollResetRoutine = null;
+        }
+
+        private static void ResetOneScroll(ScrollRect scroll)
+        {
+            if (scroll == null)
+            {
+                return;
+            }
+
+            if (scroll.content != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+            }
+
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = 1f;
         }
 
         // ───────────────────────────── 返回主菜单 ─────────────────────────────
@@ -575,7 +1061,11 @@ namespace Rouge.Battle.UI
         /// <summary>唯一出口：返回主菜单（绝不原地重开）。</summary>
         public void ReturnToMainMenu()
         {
-            // 先无条件恢复时间缩放：即使场景校验失败 / 抛异常，也不能把游戏永久冻在 timeScale=0。
+            // 先无条件恢复时间缩放（并释放所有 BattleTimeScaleLock 持有者）：
+            // 即使场景校验失败 / 抛异常，也不能把游戏永久冻在 timeScale=0。
+            _timeFrozen = false;
+            _freezeAtFrame = -1;
+            BattleTimeScaleLock.ResetAll();
             Time.timeScale = 1f;
 
             string sceneName = string.IsNullOrEmpty(mainMenuSceneName) ? "MainMenu" : mainMenuSceneName;
@@ -606,6 +1096,12 @@ namespace Rouge.Battle.UI
         /// <summary>终局原因 → 中文标题。</summary>
         public static string DescribeReason(RunEndReason reason)
         {
+            // M3-T4 的 Abandoned = 5（主动放弃）：按数值兼容，枚举未落地时也能正确展示。
+            if ((int)reason == AbandonedReasonValue)
+            {
+                return "主动放弃";
+            }
+
             switch (reason)
             {
                 case RunEndReason.ExtractedNormal:
@@ -648,6 +1144,7 @@ namespace Rouge.Battle.UI
         private void BuildItemLookup()
         {
             _itemLookup.Clear();
+            _loadedItemScanDone = false;
 
             if (itemDefinitions == null)
             {
@@ -662,7 +1159,10 @@ namespace Rouge.Battle.UI
                     continue;
                 }
 
+                // 显式配置优先；同时把资产名（如 Item_GoldCoin）登记为别名，
+                // 兼容旧存档把资产名当 itemId 写进来的情况。
                 _itemLookup[definition.Id] = definition;
+                AddItemAlias(definition.name, definition);
             }
         }
 
@@ -758,9 +1258,9 @@ namespace Rouge.Battle.UI
             extractedTitleText.fontStyle = FontStyles.Bold;
             extractedTitleText.color = successColor;
 
-            extractedListText = CreateText("ExtractedList", panel.transform, 20, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(120f, -252f), new Vector2(460f, 380f));
-            extractedListText.enableWordWrapping = true;
+            // 清单本体是滚动容器里的 Content（高度由 ContentSizeFitter 自适应；条目过多时滚动查看）。
+            extractedScrollRect = CreateScrollableList("ExtractedList", panel.transform,
+                new Vector2(0f, 1f), new Vector2(120f, -252f), new Vector2(460f, 380f), out extractedListText);
 
             // 丢失物品
             lostTitleText = CreateText("LostTitle", panel.transform, 26, TextAlignmentOptions.Left,
@@ -768,9 +1268,8 @@ namespace Rouge.Battle.UI
             lostTitleText.fontStyle = FontStyles.Bold;
             lostTitleText.color = deathColor;
 
-            lostListText = CreateText("LostList", panel.transform, 20, TextAlignmentOptions.TopLeft,
-                new Vector2(1f, 1f), new Vector2(-120f, -252f), new Vector2(460f, 380f));
-            lostListText.enableWordWrapping = true;
+            lostScrollRect = CreateScrollableList("LostList", panel.transform,
+                new Vector2(1f, 1f), new Vector2(-120f, -252f), new Vector2(460f, 380f), out lostListText);
 
             // 数值
             statsText = CreateText("Stats", panel.transform, 20, TextAlignmentOptions.BottomLeft,
@@ -930,6 +1429,10 @@ namespace Rouge.Battle.UI
             {
                 mainMenuSceneName = mainMenuScene;
             }
+
+            // 运行期重建 / 重绑时，清单滚动结构可能随新的文本节点变化，重新解析一次。
+            _listsScrollEnsured = false;
+            EnsureListScrolling();
 
             ApplyStaticText();
             WireButton();

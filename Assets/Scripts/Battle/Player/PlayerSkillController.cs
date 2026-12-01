@@ -132,6 +132,16 @@ namespace Rouge.Battle.Player
         private float _castHitTime;
         private bool _hitResolved;
 
+        /// <summary>
+        /// 本次施法冲刺窗口锁存的方向（单位向量）：进入冲刺窗口的第一帧采样一次后固定，
+        /// 整个窗口都沿该向量推进，不再每帧按「角色位置 → 指针世界点」重新取向。
+        /// 否则角色高速冲过指针世界点后方向会逐帧 180° 翻转，表现为围着鼠标位置来回震颤。
+        /// </summary>
+        private Vector2 _latchedDashDirection;
+
+        /// <summary>本次施法是否已锁存冲刺方向（每次施法只在冲刺窗口首帧锁存一次，结束 / 打断 / Reset 时清除）。</summary>
+        private bool _hasLatchedDashDirection;
+
         /// <summary>冷却数值发生变化（槽位, 剩余秒, 总秒）。施法开始时、每帧 Tick 冷却中、冷却结束与腐化改冷却时广播，HUD 可直接订阅。</summary>
         public event Action<int, float, float> CooldownChanged;
 
@@ -184,6 +194,21 @@ namespace Rouge.Battle.Player
         public float CastNormalized
         {
             get { return _isCasting && _castDuration > 0f ? Mathf.Clamp01(_castElapsed / _castDuration) : 0f; }
+        }
+
+        /// <summary>
+        /// 本次施法冲刺窗口锁存的方向（单位向量）；未进入冲刺窗口、窗口已结束或未施法时为 <see cref="Vector2.zero"/>。
+        /// 供 PlayMode 探针 / 调试面板核对冲刺方向；技能位移始终使用该向量，不会逐帧跟随指针。
+        /// </summary>
+        public Vector2 LatchedDashDirection
+        {
+            get { return _hasLatchedDashDirection ? _latchedDashDirection : Vector2.zero; }
+        }
+
+        /// <summary>本次施法是否已锁存冲刺方向（冲刺窗口首帧锁存一次，不再逐帧重采样）。</summary>
+        public bool HasLatchedDashDirection
+        {
+            get { return _hasLatchedDashDirection; }
         }
 
         /// <summary>最近一次命中的伤害值（未命中帧时为 0）。</summary>
@@ -359,6 +384,9 @@ namespace Rouge.Battle.Player
             LastResolvedDamage = 0;
             LastHitCount = 0;
 
+            // 每次施法都从「未锁存」开始：冲刺方向只由冲刺窗口首帧采样一次。
+            ClearLatchedDashDirection();
+
             if (motor != null)
             {
                 motor.StopSkillDash();
@@ -468,6 +496,8 @@ namespace Rouge.Battle.Player
         public void ResetCooldowns()
         {
             EnsureInitialized();
+            ClearLatchedDashDirection();
+
             for (int slot = 0; slot < SlotCapacity; slot++)
             {
                 _cooldownRemaining[slot] = 0f;
@@ -650,6 +680,7 @@ namespace Rouge.Battle.Player
             _castDuration = 0f;
             _castHitTime = 0f;
             _hitResolved = false;
+            ClearLatchedDashDirection();
 
             if (hitResolver != null)
             {
@@ -669,7 +700,9 @@ namespace Rouge.Battle.Player
 
         /// <summary>
         /// 按技能定义的归一化窗口推进冲刺：窗口内持续要求移动组件压速度，窗口外立即收束。
-        /// 冲刺方向默认取指针方向（与命中判定同向），关闭 dashUsesAimDirection 时取角色当前朝向；
+        /// 冲刺方向在进入窗口的第一帧锁存一次（指针方向，或关闭 dashUsesAimDirection 时的角色朝向），
+        /// 整个窗口都沿该单位向量推进——不再每帧按「角色位置 → 指针世界点」重采样，
+        /// 否则角色高速冲过指针世界点后方向会逐帧 180° 翻转，表现为绕着鼠标位置来回震颤。
         /// 位移走 Rigidbody2D.velocity，撞墙由物理碰撞阻挡，不会穿墙。
         /// </summary>
         private void UpdateDash()
@@ -687,6 +720,7 @@ namespace Rouge.Battle.Player
                     motor.StopSkillDash();
                 }
 
+                ClearLatchedDashDirection();
                 return;
             }
 
@@ -697,10 +731,22 @@ namespace Rouge.Battle.Player
                     motor.StopSkillDash();
                 }
 
+                // 冲刺窗口尚未开始或已经结束：清掉旧窗口的锁存，保证同一施法内只在窗口首帧锁存一次。
+                ClearLatchedDashDirection();
                 return;
             }
 
-            Vector2 direction = definition.DashUsesAimDirection ? ResolveAimDirection() : ResolveFacingDirection();
+            if (!_hasLatchedDashDirection)
+            {
+                Vector2 direction = definition.DashUsesAimDirection ? ResolveAimDirection() : ResolveFacingDirection();
+                if (direction.sqrMagnitude <= 0.0001f)
+                {
+                    direction = Vector2.right;
+                }
+
+                _latchedDashDirection = direction.normalized;
+                _hasLatchedDashDirection = true;
+            }
 
             // 速度优先：dashSpeed > 0 时整个冲刺窗口都按该速度推进，位移 = 速度 × 窗口时长，
             // 设计师在检视器里改 dashSpeed 会立即生效；dashDistance 只在速度留 0 时按窗口折算兜底。
@@ -721,7 +767,17 @@ namespace Rouge.Battle.Player
 
             speed = Mathf.Max(0.05f, speed);
 
-            motor.StartSkillDash(direction, speed);
+            motor.StartSkillDash(_latchedDashDirection, speed);
+        }
+
+        /// <summary>
+        /// 清除冲刺方向锁存：技能结束 / 打断 / 死亡（CancelCast 链路）/ Reset 时调用，
+        /// 保证下一次施法从全新的冲刺窗口首帧重新锁存。
+        /// </summary>
+        private void ClearLatchedDashDirection()
+        {
+            _latchedDashDirection = Vector2.zero;
+            _hasLatchedDashDirection = false;
         }
 
         private Vector2 ResolveFacingDirection()

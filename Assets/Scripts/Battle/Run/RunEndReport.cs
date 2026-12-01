@@ -20,7 +20,18 @@ namespace Rouge.Battle.Run
         Insane = 3,
 
         /// <summary>篡夺：腐化满值的重度软死亡。</summary>
-        Usurped = 4
+        Usurped = 4,
+
+        /// <summary>
+        /// 放弃撤离：暂停菜单里由玩家主动结束本局，按“失败”结算。
+        ///
+        /// 规则与搜打撤失败口径一致：
+        ///   · 随身补给槽与主背包里的全部物品都进 lost，绝不写入据点仓库
+        ///     （否则可以用“放弃撤离”把资源带回据点，形成 S/L 漏洞）；
+        ///   · 佣兵保持 Available，经验/等级回退到出战前 baseline，本局经验不结算；
+        ///   · 当前腐化/理智照常写入存档，并照常触发 <c>RunEnded</c>。
+        /// </summary>
+        Abandoned = 5
     }
 
     /// <summary>

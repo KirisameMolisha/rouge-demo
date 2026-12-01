@@ -1,5 +1,7 @@
 using System;
 using Rouge.Battle.Inventory;
+using Rouge.Battle.Player;
+using Rouge.Battle.Run;
 using Rouge.Core.Data;
 using Rouge.UI;
 using TMPro;
@@ -24,8 +26,12 @@ namespace Rouge.Battle.UI
     ///   是什么：B 开关的背包界面，内部复用 <see cref="InventoryGridView"/> 渲染主背包 6 格
     ///           （前 2 格安全格金色高亮）+ 1 格随身补给槽，底部展示「占格：x/y · 总重量：a/b（p%）」，
     ///           总重量超过负重上限 70% 变色预警，达到 100% 显示上限禁拾提示。
+    ///   左栏：真实生命 / 攻击（倍率 + 三段估算伤害）/ 移速（已含负重与构筑乘区）/ 当前总重，
+    ///         以及双轴（理智 / 腐化）实时条（读 <see cref="RunAxesController"/>）。
     ///   解耦：通过 <see cref="BindInventory(IInventoryService)"/> 由协调器或玩家控制器注入数据源，
-    ///         本类不引用 JoannaPlayer；丢弃通过 <see cref="ItemDropped"/> 事件抛给外部生成地面掉落物。
+    ///         本类不引用 JoannaPlayer；攻击 / 移速 / 双轴全部走可选绑定 + 自动查找，
+    ///         找不到时只显示「—」，不写死任何数值或「待接入」占位。
+    ///         丢弃通过 <see cref="ItemDropped"/> 事件抛给外部生成地面掉落物。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class InventoryPanelUI : UIPanel
@@ -47,26 +53,50 @@ namespace Rouge.Battle.UI
         [Tooltip("左栏属性区：Joanna 头像。")]
         [SerializeField] private Image portraitImage;
 
+        [Tooltip("中栏「随身补给 / 安全格」整列（u2）；仅在「背包」页签显示，切到技能树 / 角色详情时隐藏。")]
+        [SerializeField] private GameObject quickColumn;
+
         [Tooltip("左栏属性文本（生命 / 攻击 / 移速 / 当前总重）。")]
         [SerializeField] private TextMeshProUGUI statText;
 
-        [Tooltip("左栏理智进度条填充图（占位）。")]
+        public GameObject QuickColumn
+        {
+            get { return quickColumn; }
+        }
+
+        [Tooltip("左栏理智进度条填充图（读 RunAxesController.Sanity；无数据源时置 0）。")]
         [SerializeField] private Image sanityStatFill;
 
-        [Tooltip("左栏理智进度条文本（占位）。")]
+        [Tooltip("左栏理智进度条文本。")]
         [SerializeField] private TextMeshProUGUI sanityStatText;
 
-        [Tooltip("左栏腐化进度条填充图（占位）。")]
+        [Tooltip("左栏腐化进度条填充图（读 RunAxesController.Corruption；无数据源时置 0）。")]
         [SerializeField] private Image corruptionStatFill;
 
-        [Tooltip("左栏腐化进度条文本（占位）。")]
+        [Tooltip("左栏腐化进度条文本。")]
         [SerializeField] private TextMeshProUGUI corruptionStatText;
 
         [Tooltip("内容区：主背包网格页根节点（u5 页签时隐藏）。")]
         [SerializeField] private GameObject backpackPage;
 
-        [Tooltip("内容区：局内技能树占位页（u5 页签时显示）。")]
+        [Tooltip("内容区：局内技能树占位页（技能树页签时显示）。")]
         [SerializeField] private SkillTreePlaceholderUI skillTreePage;
+
+        [Tooltip("内容区：角色详情页（原独立角色面板；角色详情页签时经由 CanvasGroup 显示）。")]
+        [SerializeField] private CharacterPanelUI characterPage;
+
+        [Tooltip("角色详情页根节点；仅用于兼容旧场景引用（页签切换靠 CharacterPanelUI.SetPageVisible 控制显隐）。")]
+        [SerializeField] private GameObject characterPageRoot;
+
+        [Header("真实属性数据源（留空自动查找）")]
+        [Tooltip("双轴（腐化 / 理智）控制器；留空时用 RunAxesController.Active，再退化为场景内查找。")]
+        [SerializeField] private RunAxesController axes;
+
+        [Tooltip("普攻组件（读伤害倍率与三段伤害）；留空时从生命组件所在对象上查找。")]
+        [SerializeField] private PlayerCombat combat;
+
+        [Tooltip("移动组件（读移速与负重 / 构筑乘区）；留空时从生命组件所在对象上查找。")]
+        [SerializeField] private PlayerMotor motor;
 
         [Header("行为")]
         [Tooltip("面板打开时通知玩家暂停攻击 / 输入（通过 IBattleUIModalSink 或下方事件）。")]
@@ -107,17 +137,32 @@ namespace Rouge.Battle.UI
         /// <summary>局内技能树占位页（供探针断言）。</summary>
         public SkillTreePlaceholderUI SkillTreePage { get { return skillTreePage; } }
 
+        /// <summary>角色详情页（原独立角色面板，现为第三个页签的内容视图）。</summary>
+        public CharacterPanelUI CharacterPage { get { return characterPage; } }
+
+        /// <summary>角色详情页根节点（供探针断言节点存在）。</summary>
+        public GameObject CharacterPageRoot { get { return characterPageRoot; } }
+
         /// <summary>主背包网格页根节点（供探针断言显示/隐藏）。</summary>
         public GameObject BackpackPage { get { return backpackPage; } }
 
         /// <summary>左栏属性文本（生命 / 攻击 / 移速 / 当前总重）。</summary>
         public string StatLabel { get { return statText != null ? statText.text : string.Empty; } }
 
-        /// <summary>左栏理智占位条文本。</summary>
+        /// <summary>左栏理智条文本（读 RunAxesController.Sanity；无数据源时为「理智：—（无数据源）」）。</summary>
         public string SanityStatLabel { get { return sanityStatText != null ? sanityStatText.text : string.Empty; } }
 
-        /// <summary>左栏腐化占位条文本。</summary>
+        /// <summary>左栏腐化条文本（读 RunAxesController.Corruption；无数据源时为「腐化：—（无数据源）」）。</summary>
         public string CorruptionStatLabel { get { return corruptionStatText != null ? corruptionStatText.text : string.Empty; } }
+
+        /// <summary>当前双轴控制器（供探针断言是否已接入真实数据源）。</summary>
+        public RunAxesController Axes { get { return axes; } }
+
+        /// <summary>当前普攻组件（供探针断言攻击行是否读到真实倍率）。</summary>
+        public PlayerCombat Combat { get { return combat; } }
+
+        /// <summary>当前移动组件（供探针断言移速行是否读到真实数值）。</summary>
+        public PlayerMotor Motor { get { return motor; } }
 
         /// <summary>
         /// 切换内容区：背包网格 ↔ 局内技能树占位页（u4 / u5 页签调用）。
@@ -137,12 +182,26 @@ namespace Rouge.Battle.UI
         public void BindHealth(Rouge.Battle.Combat.Health target)
         {
             health = target;
+
+            // 顺手从玩家对象上补齐攻击 / 移动组件（已有显式绑定时不覆盖）。
+            if (health != null)
+            {
+                if (combat == null) combat = health.GetComponent<PlayerCombat>();
+                if (motor == null) motor = health.GetComponent<PlayerMotor>();
+            }
+
             RefreshStatText();
         }
 
-        /// <summary>刷新左栏属性文本：生命（真实值或占位）/ 攻击 / 移速 / 当前总重。</summary>
+        /// <summary>
+        /// 刷新左栏属性文本：生命 / 攻击（倍率 + 三段估算）/ 移速 / 当前总重。
+        /// 攻击与移速改为真实数值（<see cref="PlayerCombat"/>、<see cref="PlayerMotor"/>），
+        /// 缺数据源时降级为「—」，不再出现「待接入」字样。
+        /// </summary>
         public void RefreshStatText()
         {
+            ResolveAttributeSources();
+
             if (statText == null)
             {
                 return;
@@ -162,7 +221,48 @@ namespace Rouge.Battle.UI
                              FormatWeight(inventory.MaxWeight) + "（" + percent + "%）";
             }
 
-            statText.text = hpLine + "\n攻击：待接入\n移速：待接入\n" + weightLine;
+            statText.text = hpLine + "\n" +
+                            BattleStatFormat.CompactAttackLine(combat) + "\n" +
+                            BattleStatFormat.CompactMoveSpeedLine(motor) + "\n" +
+                            weightLine;
+        }
+
+        /// <summary>绑定双轴（腐化 / 理智）控制器；传 null 表示回到自动查找。</summary>
+        public void BindAxes(RunAxesController target)
+        {
+            if (axes != null)
+            {
+                axes.AxesChanged -= HandleAxesChanged;
+            }
+
+            axes = target;
+
+            if (axes == null)
+            {
+                ResolveAttributeSources();
+            }
+
+            if (axes != null)
+            {
+                axes.AxesChanged -= HandleAxesChanged;
+                axes.AxesChanged += HandleAxesChanged;
+            }
+
+            RefreshAxisStats();
+        }
+
+        /// <summary>绑定普攻组件（攻击倍率与三段伤害来源）；传 null 表示回到自动查找。</summary>
+        public void BindCombat(PlayerCombat target)
+        {
+            combat = target;
+            RefreshStatText();
+        }
+
+        /// <summary>绑定移动组件（移速来源）；传 null 表示回到自动查找。</summary>
+        public void BindMotor(PlayerMotor target)
+        {
+            motor = target;
+            RefreshStatText();
         }
 
         /// <summary>
@@ -233,15 +333,17 @@ namespace Rouge.Battle.UI
                 }
             }
 
-            // 右轨页签：u4 背包（默认）/ u5 技能树占位，点击只切换内容区显示。
+            // 右轨页签：背包（默认）/ 技能树占位 / 角色详情，点击只切换内容区显示。
             if (tabRail != null)
             {
                 tabRail.Bind(ApplyTab);
                 tabRail.SetActiveTab(InventoryTab.Backpack);
             }
 
+            ResolveCharacterPage();
             ApplyTab(InventoryTab.Backpack);
-            ConfigurePlaceholderStats();
+            ResolveAttributeSources();
+            RefreshAxisStats();
             RefreshStatText();
         }
 
@@ -257,6 +359,16 @@ namespace Rouge.Battle.UI
             if (grid != null)
             {
                 grid.ItemDropped -= HandleItemDropped;
+            }
+
+            if (axes != null)
+            {
+                axes.AxesChanged -= HandleAxesChanged;
+            }
+
+            if (characterPage != null)
+            {
+                characterPage.CloseRequested -= Close;
             }
 
             BattleUIModalTracker.Set(this, false);
@@ -303,7 +415,15 @@ namespace Rouge.Battle.UI
             }
 
             ShowTab(ActiveTab);
+            ResolveAttributeSources();
+            RefreshAxisStats();
             RefreshStatText();
+
+            // 左栏基础属性常驻显示：打开面板即开启 0.15 秒轮询，保证与实时数值同步。
+            if (characterPage != null)
+            {
+                characterPage.SetMonitorActive(true);
+            }
 
             if (pauseBattleInputWhenOpen)
             {
@@ -324,6 +444,13 @@ namespace Rouge.Battle.UI
         {
             base.OnDidHide();
 
+            // 面板关闭时把角色详情页一并收起（停止轮询），避免后台空转。
+            if (characterPage != null)
+            {
+                characterPage.SetPageVisible(false);
+                characterPage.SetMonitorActive(false);
+            }
+
             BattleUIModalTracker.Set(this, false);
             if (pauseBattleInputWhenOpen && modalSink != null)
             {
@@ -338,6 +465,12 @@ namespace Rouge.Battle.UI
 
         protected override bool HandleBack()
         {
+            // Esc 两段式：角色详情页的悬停浮窗打开时，第一次 Esc 只关浮窗，面板保持。
+            if (characterPage != null && characterPage.HandleBack())
+            {
+                return true;
+            }
+
             Close();
             return true;
         }
@@ -350,10 +483,39 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>应用页签：背包页显示主背包网格，技能树页显示占位页。</summary>
+        /// <summary>兜底查找角色详情页：新场景由构建器显式写入，旧场景按子节点收编。</summary>
+        private void ResolveCharacterPage()
+        {
+            if (characterPage == null)
+            {
+                characterPage = GetComponentInChildren<CharacterPanelUI>(true);
+            }
+
+            if (characterPageRoot == null && characterPage != null)
+            {
+                characterPageRoot = characterPage.gameObject;
+            }
+
+            // 页内「关闭」按钮没有面板上下文，统一冒泡到背包面板关闭整屏。
+            if (characterPage != null)
+            {
+                characterPage.CloseRequested -= Close;
+                characterPage.CloseRequested += Close;
+            }
+        }
+
+        /// <summary>应用页签：背包网格 / 技能树占位页 / 角色详情页三者互斥。</summary>
         private void ApplyTab(InventoryTab tab)
         {
             bool backpack = tab == InventoryTab.Backpack;
+            bool skillTree = tab == InventoryTab.SkillTree;
+            bool character = tab == InventoryTab.Character;
+
+            // 中栏「随身补给 + 安全格」只在背包页签显示；技能树 / 角色详情页需要完整的右侧宽度。
+            if (quickColumn != null)
+            {
+                quickColumn.SetActive(backpack);
+            }
 
             if (backpackPage != null)
             {
@@ -362,29 +524,57 @@ namespace Rouge.Battle.UI
 
             if (skillTreePage != null)
             {
-                skillTreePage.gameObject.SetActive(!backpack);
+                skillTreePage.gameObject.SetActive(skillTree);
+            }
+
+            // 角色详情页常驻激活（内部用 CanvasGroup 控制可见/可交互），
+            // 这样 Awake 只跑一次，切页签不会反复重建视图。
+            if (characterPageRoot != null && !characterPageRoot.activeSelf)
+            {
+                characterPageRoot.SetActive(true);
+            }
+
+            if (characterPage != null)
+            {
+                characterPage.SetPageVisible(character);
+                if (character)
+                {
+                    characterPage.RefreshNow();
+                }
             }
 
             if (titleText != null)
             {
-                titleText.text = backpack ? "背包" : "技能树（占位）";
+                titleText.text = InventoryTabRailUI.GetTabTitle(tab);
             }
         }
 
-        /// <summary>左栏理智 / 腐化占位条：没有数值来源，只写成固定占位比例与文案。</summary>
-        private void ConfigurePlaceholderStats()
+        /// <summary>
+        /// 左栏双轴（理智 / 腐化）刷新：读 <see cref="RunAxesController"/> 的真实值，
+        /// 无数据源时写「—（无数据源）」并把进度条归零（不再有「占位」字样）。
+        /// </summary>
+        private void RefreshAxisStats()
         {
-            ConfigurePlaceholderBar(sanityStatFill, 1f);
-            ConfigurePlaceholderBar(corruptionStatFill, 0f);
+            bool hasAxes = axes != null;
+
+            float sanityRatio = hasAxes
+                ? Mathf.Clamp01((float)axes.Sanity / RunAxesController.AxisMax)
+                : 0f;
+            float corruptionRatio = hasAxes
+                ? Mathf.Clamp01((float)axes.Corruption / RunAxesController.AxisMax)
+                : 0f;
+
+            ConfigureBar(sanityStatFill, sanityRatio);
+            ConfigureBar(corruptionStatFill, corruptionRatio);
 
             if (sanityStatText != null)
             {
-                sanityStatText.text = "理智 100%（占位）";
+                sanityStatText.text = BattleStatFormat.CompactSanityLine(axes);
             }
 
             if (corruptionStatText != null)
             {
-                corruptionStatText.text = "腐化 0%（占位）";
+                corruptionStatText.text = BattleStatFormat.CompactCorruptionLine(axes);
             }
 
             if (portraitImage != null && portraitImage.sprite == null)
@@ -393,7 +583,52 @@ namespace Rouge.Battle.UI
             }
         }
 
-        private static void ConfigurePlaceholderBar(Image fill, float amount)
+        /// <summary>补齐属性数据源：先看序列化字段，再从生命组件所在对象 / 场景 / 静态 Active 兜底。</summary>
+        private void ResolveAttributeSources()
+        {
+            if (combat == null && health != null)
+            {
+                combat = health.GetComponent<PlayerCombat>();
+            }
+
+            if (motor == null && health != null)
+            {
+                motor = health.GetComponent<PlayerMotor>();
+            }
+
+            if (combat == null)
+            {
+                combat = FindObjectOfType<PlayerCombat>(true);
+            }
+
+            if (motor == null)
+            {
+                motor = FindObjectOfType<PlayerMotor>(true);
+            }
+
+            if (axes == null)
+            {
+                axes = RunAxesController.Active;
+                if (axes == null)
+                {
+                    axes = FindObjectOfType<RunAxesController>(true);
+                }
+            }
+
+            if (axes != null)
+            {
+                // 先减后加：避免重复订阅，也保证一次刷新只触发一次。
+                axes.AxesChanged -= HandleAxesChanged;
+                axes.AxesChanged += HandleAxesChanged;
+            }
+        }
+
+        private void HandleAxesChanged(int corruption, int sanity)
+        {
+            RefreshAxisStats();
+        }
+
+        private static void ConfigureBar(Image fill, float amount)
         {
             if (fill == null)
             {

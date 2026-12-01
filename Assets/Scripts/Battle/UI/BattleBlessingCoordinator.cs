@@ -1,4 +1,5 @@
 using Rouge.Battle.Blessing;
+using Rouge.Battle.Run;
 using Rouge.Core.Data;
 using UnityEngine;
 
@@ -7,10 +8,12 @@ namespace Rouge.Battle.UI
     /// <summary>
     /// ▸ 模块：BattleBlessingCoordinator（战斗赐福协调器）
     ///   是什么：把 <see cref="BlessingRunState"/> 的待处理三选一接到 <see cref="BlessingPanelUI"/>，
-    ///           弹窗期间通过 BattlePlayerUIBridge 暂停 JoannaPlayer，并登记到 BattleUIModalTracker。
+    ///           弹窗期间通过 BattlePlayerUIBridge 暂停 JoannaPlayer、登记到 BattleUIModalTracker，
+    ///           并通过 <see cref="BattleTimeScaleLock"/> 冻结战斗时间。
     ///   怎么用：挂在战斗场景 UI 根节点；引用留空时自动查找同场景状态 / 面板 / 桥接。
     ///           进场 0.5 秒（可在检视器配置）后自动请求一次区域 0 的赐福三选一。
     ///   约束：只做串联，不改写赐福数值；接受后的属性与腐化由 BlessingRunState 统一落地。
+    ///         时间冻结必须走 BattleTimeScaleLock（多模态共享同一把锁），禁止直接写 Time.timeScale。
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-40)]
@@ -250,6 +253,20 @@ namespace Rouge.Battle.UI
             }
 
             _modalOpen = open;
+
+            // M3 #46：模态打开期间冻结战斗时间。
+            // 走 BattleTimeScaleLock 而不是直接写 Time.timeScale：赐福三选一与深渊突变三选一
+            // （乃至后续结算 UI）可能叠开，各面板自缓存 timeScale 会互相覆盖——后关闭的那个
+            // 会把先关闭那个写回的 1 再写回它缓存的 0，导致战斗永久冻死或带面板开打。
+            if (open)
+            {
+                BattleTimeScaleLock.Acquire(this);
+            }
+            else
+            {
+                BattleTimeScaleLock.Release(this);
+            }
+
             if (playerUIBridge != null)
             {
                 // 双保险：桥接内部按 modalSuspended/interactionSuspended 聚合，

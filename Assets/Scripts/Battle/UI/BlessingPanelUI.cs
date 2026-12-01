@@ -15,6 +15,14 @@ namespace Rouge.Battle.UI
     ///           实际接受 / 拒绝由协调器转交 <see cref="Blessing.BlessingRunState"/>。
     ///   约束：面板自身不读写任何战斗数值，只做展示与点击转发；
     ///         引用的子节点留空时 <see cref="BuildIfMissing"/> 会构建一套临时可读样式。
+    ///   M3 #45 / #48 卡面表现：
+    ///     1. 按阵营分色——正神系「金蓝 / 圣洁」（蓝底 + 金色描边与【正神】角标），
+    ///        邪神系「暗紫红」（血紫底 + 红色描边与【邪神】角标），标题与描述同步换色；
+    ///     2. 邪神腐化代价用 TMP 富文本红字（&lt;color=#FF4D4D&gt;代价：腐化 +N&lt;/color&gt;），
+    ///        与普通描述文本在同一文本框内也能一眼看出代价；
+    ///     3. 悬停高亮：指针进入卡片时平滑放大到 <see cref="hoverScale"/>（默认 1.05 倍），
+    ///        移出回落到 1.0 倍；动画一律用 <see cref="Time.unscaledDeltaTime"/>，
+    ///        因此赐福面板把 timeScale 冻成 0 时悬停照样有反馈。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BlessingPanelUI : MonoBehaviour
@@ -35,6 +43,14 @@ namespace Rouge.Battle.UI
         private const float CardHeight = 380f;
         private const float CardSpacing = 330f;
 
+        // ── M3 #45 阵营配色（TMP 富文本用 #RRGGBB，与 Image 用的 Color 分开维护）──
+        /// <summary>正神系角标 / 描边色（金）。</summary>
+        private const string HolyAccentHex = "#F2C14E";
+        /// <summary>邪神系角标色（偏亮的红，压在暗紫底上仍可读）。</summary>
+        private const string EvilAccentHex = "#FF6B6B";
+        /// <summary>邪神腐化代价色（需求指定的红：<c>&lt;color=#FF4D4D&gt;代价：腐化 +N&lt;/color&gt;</c>）。</summary>
+        private const string CorruptionCostHex = "#FF4D4D";
+
         [Header("引用（留空时自动构建最简 UI）")]
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private RectTransform panelRoot;
@@ -53,8 +69,29 @@ namespace Rouge.Battle.UI
         [Tooltip("启动时隐藏面板；由协调器 Present 时再显示。")]
         [SerializeField] private bool hideOnAwake = true;
 
+        [Header("卡面表现（M3 #45：阵营分色 + 悬停放大）")]
+        [Tooltip("悬停卡片放大倍率（1 = 不放大；建议 1.03 ~ 1.08）。")]
+        [Range(1f, 1.2f)]
+        [SerializeField] private float hoverScale = 1.05f;
+
+        [Tooltip("悬停放大 / 回落的平滑速度（越大越快；使用 unscaledDeltaTime，timeScale=0 时仍然生效）。")]
+        [Min(0.01f)]
+        [SerializeField] private float hoverLerpSpeed = 14f;
+
+        [Tooltip("是否给卡片加一圈阵营描边（正神金 / 邪神红）。")]
+        [SerializeField] private bool factionOutline = true;
+
         private BlessingOffer _currentOffer;
         private bool _shown;
+
+        // ── 悬停状态（M3 #48）──
+        /// <summary>每张卡片的悬停插值权重：0 = 原尺寸，1 = 完全放大。</summary>
+        private readonly float[] _hoverFactor = new float[CardCount];
+        private int _pointerHoverIndex = -1;
+        private int _forcedHoverIndex = -1;
+        private int _hoveredIndex = -1;
+        private Camera _eventCamera;
+        private bool _eventCameraResolved;
 
         /// <summary>玩家点击了第 index 张候选（0 基）。</summary>
         public event Action<int> OptionClicked;
@@ -88,6 +125,16 @@ namespace Rouge.Battle.UI
             {
                 SetShown(false);
             }
+        }
+
+        /// <summary>
+        /// M3 #48：每帧推进悬停插值。Update 不受 timeScale 影响（暂停时仍会跑），
+        /// 配合 <see cref="Time.unscaledDeltaTime"/> 保证赐福面板冻结战斗时间后，
+        /// 玩家把鼠标移到卡片上仍然能看到放大反馈。
+        /// </summary>
+        private void Update()
+        {
+            UpdateHoverVisuals();
         }
 
         /// <summary>
@@ -336,7 +383,12 @@ namespace Rouge.Battle.UI
         {
             BuildIfMissing();
             EnsureInteractionWiring();
+            // 面板可能在上一轮被外部把缩放写成 0（历史事故），展示前先自愈；
+            // 同时清掉上一轮的悬停残留，避免新一批卡一出现就带着放大。
+            EnsureVisibleScale();
             _currentOffer = offer;
+            _eventCameraResolved = false;
+            ResetHoverVisuals();
 
             int count = offer.Options != null ? offer.Options.Length : 0;
             for (int i = 0; i < cards.Length; i++)
@@ -346,6 +398,11 @@ namespace Rouge.Battle.UI
                 if (card.root != null)
                 {
                     card.root.SetActive(active);
+                    if (active)
+                    {
+                        // 历史事故：有场景实例把卡片根缩放写成 0，导致卡面全黑/不可见。
+                        EnsureCardScale(card);
+                    }
                 }
 
                 if (!active)
@@ -382,6 +439,11 @@ namespace Rouge.Battle.UI
             if (shown)
             {
                 EnsureVisibleScale();
+                _eventCameraResolved = false;
+            }
+            else
+            {
+                ResetHoverVisuals();
             }
 
             if (canvasGroup != null)
@@ -415,7 +477,217 @@ namespace Rouge.Battle.UI
             transform.localScale = Vector3.one;
         }
 
-        /// <summary>第 index 张候选的标题，例如「1. 石心  [普通]」。</summary>
+        /// <summary>当前悬停的卡片下标（-1 表示没有悬停）；供探针断言。</summary>
+        public int HoveredCardIndex
+        {
+            get { return _hoveredIndex; }
+        }
+
+        /// <summary>
+        /// 程序化指定悬停卡片（探针 / 演示录制用；传 -1 交回给鼠标检测）。
+        /// 与鼠标悬停不同，这里立即跳到目标缩放，方便断言。
+        /// </summary>
+        public void SetHoveredCard(int index)
+        {
+            if (index < -1 || index >= CardCount)
+            {
+                index = -1;
+            }
+
+            _forcedHoverIndex = index;
+            _hoveredIndex = index;
+            for (int i = 0; i < _hoverFactor.Length; i++)
+            {
+                _hoverFactor[i] = i == index ? 1f : 0f;
+                ApplyCardScale(i);
+            }
+        }
+
+        /// <summary>第 index 张卡片当前的悬停缩放系数（1 = 原尺寸，hoverScale = 完全悬停）。</summary>
+        public float GetCardHoverScale(int index)
+        {
+            float factor = index >= 0 && index < _hoverFactor.Length ? Mathf.Clamp01(_hoverFactor[index]) : 0f;
+            return 1f + (Mathf.Clamp(hoverScale, 1f, 1.2f) - 1f) * factor;
+        }
+
+        /// <summary>每帧推进悬停插值（unscaledDeltaTime，面板冻结战斗时间后仍平滑）。</summary>
+        private void UpdateHoverVisuals()
+        {
+            int count = cards != null ? Mathf.Min(CardCount, cards.Length) : 0;
+            int hovered = -1;
+            if (_shown && count > 0)
+            {
+                if (_forcedHoverIndex >= 0)
+                {
+                    hovered = _forcedHoverIndex;
+                }
+                else
+                {
+                    ResolveEventCamera();
+                    _pointerHoverIndex = DetectHoveredCard(count);
+                    hovered = _pointerHoverIndex;
+                }
+            }
+            else
+            {
+                _pointerHoverIndex = -1;
+            }
+
+            _hoveredIndex = hovered >= count ? -1 : hovered;
+
+            float blend = 1f;
+            if (Time.unscaledDeltaTime > 0f)
+            {
+                blend = 1f - Mathf.Exp(-Mathf.Max(0.01f, hoverLerpSpeed) * Time.unscaledDeltaTime);
+            }
+
+            blend = Mathf.Clamp01(blend);
+            for (int i = 0; i < _hoverFactor.Length; i++)
+            {
+                float target = i == _hoveredIndex ? 1f : 0f;
+                float next = Mathf.Lerp(_hoverFactor[i], target, blend);
+                if (Mathf.Abs(next - target) < 0.002f)
+                {
+                    next = target;
+                }
+
+                _hoverFactor[i] = next;
+                ApplyCardScale(i);
+            }
+        }
+
+        /// <summary>指针当前压在哪个卡片上；不依赖 EventSystem 的选中态，timeScale=0 也能用。</summary>
+        private int DetectHoveredCard(int count)
+        {
+            Vector2 screen;
+            if (!TryGetPointerPosition(out screen))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                CardView card = cards[i];
+                if (card == null || card.root == null || !card.root.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                RectTransform rect = card.root.transform as RectTransform;
+                if (rect != null && RectTransformUtility.RectangleContainsScreenPoint(rect, screen, _eventCamera))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// 取指针屏幕坐标：新输入系统优先，回落到旧 Input（工程 activeInputHandler=2，两套都可用）；
+        /// 两者都拿不到时（无鼠标设备 / 非播放模式）返回 false，面板退化为「无悬停」而不是报错。
+        /// </summary>
+        private static bool TryGetPointerPosition(out Vector2 position)
+        {
+            position = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Mouse.current != null)
+            {
+                position = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            Vector3 legacy = Input.mousePosition;
+            if (legacy.x >= 0f || legacy.y >= 0f)
+            {
+                position = legacy;
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>Overlay 画布传 null；ScreenSpaceCamera / World 用画布相机，缺省回落到主相机。</summary>
+        private void ResolveEventCamera()
+        {
+            if (_eventCameraResolved)
+            {
+                return;
+            }
+
+            _eventCameraResolved = true;
+            _eventCamera = null;
+
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null)
+            {
+                canvas = GetComponentInParent<Canvas>();
+            }
+
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            {
+                _eventCamera = canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+            }
+        }
+
+        private void ApplyCardScale(int index)
+        {
+            if (cards == null || index < 0 || index >= cards.Length)
+            {
+                return;
+            }
+
+            CardView card = cards[index];
+            if (card == null || card.root == null)
+            {
+                return;
+            }
+
+            float scale = GetCardHoverScale(index);
+            Transform cardTransform = card.root.transform;
+            Vector3 current = cardTransform.localScale;
+            if (Mathf.Abs(current.x - scale) < 0.0005f && Mathf.Abs(current.y - scale) < 0.0005f &&
+                Mathf.Abs(current.z - 1f) < 0.0005f)
+            {
+                return;
+            }
+
+            cardTransform.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        /// <summary>隐藏 / 重新展示前把悬停状态归零，避免下次打开时残留放大。</summary>
+        private void ResetHoverVisuals()
+        {
+            _hoveredIndex = -1;
+            _pointerHoverIndex = -1;
+            _forcedHoverIndex = -1;
+            for (int i = 0; i < _hoverFactor.Length; i++)
+            {
+                _hoverFactor[i] = 0f;
+                ApplyCardScale(i);
+            }
+        }
+
+        /// <summary>卡片根节点缩放被外部写成 0 时自愈（与面板级 <see cref="EnsureVisibleScale"/> 同思路）。</summary>
+        private static void EnsureCardScale(CardView card)
+        {
+            if (card == null || card.root == null)
+            {
+                return;
+            }
+
+            Vector3 scale = card.root.transform.localScale;
+            if (Mathf.Abs(scale.x) > 0.001f && Mathf.Abs(scale.y) > 0.001f)
+            {
+                return;
+            }
+
+            Debug.LogWarning("[赐福] 卡片「" + card.root.name + "」缩放含 0 分量，已重置为 (1,1,1)。", card.root);
+            card.root.transform.localScale = Vector3.one;
+        }
+
+        /// <summary>第 index 张候选的标题，例如「【邪神】1. 深渊呼唤」；品阶移到描述首行。</summary>
         public string GetOptionTitle(int index)
         {
             if (!IsValidIndex(index))
@@ -424,10 +696,16 @@ namespace Rouge.Battle.UI
             }
 
             BlessingDefinitionSO blessing = _currentOffer.Options[index];
-            return (index + 1) + ". " + blessing.DisplayName + "  [" + GetRarityLabel(blessing.Rarity) + "]";
+            string factionTag = blessing.IsEvilPantheon
+                ? "<color=" + EvilAccentHex + ">【邪神】</color>"
+                : "<color=" + HolyAccentHex + ">【正神】</color>";
+            return factionTag + (index + 1) + ". " + blessing.DisplayName;
         }
 
-        /// <summary>第 index 张候选的描述；邪神赐福会额外显示腐化代价。</summary>
+        /// <summary>
+        /// 第 index 张候选的描述：首行是「[品阶] · 阵营」副标，正文之后附邪神腐化代价（TMP 富文本红字）。
+        /// 邪神代价固定用 #FF4D4D，与正神描述形成明确对比。
+        /// </summary>
         public string GetOptionDescription(int index)
         {
             if (!IsValidIndex(index))
@@ -436,15 +714,17 @@ namespace Rouge.Battle.UI
             }
 
             BlessingDefinitionSO blessing = _currentOffer.Options[index];
-            string text = blessing.Description;
+            string text = "<color=" + GetRarityTextHex(blessing.Rarity) + ">[" + GetRarityLabel(blessing.Rarity) +
+                          "]</color>" + (blessing.IsEvilPantheon ? " · 邪神赐福" : " · 正神赐福");
+
+            if (!string.IsNullOrEmpty(blessing.Description))
+            {
+                text += "\n" + blessing.Description;
+            }
+
             if (blessing.IsEvilPantheon && blessing.CorruptionGain > 0)
             {
-                if (!string.IsNullOrEmpty(text))
-                {
-                    text += "\n";
-                }
-
-                text += "代价：腐化 +" + blessing.CorruptionGain;
+                text += "\n<color=" + CorruptionCostHex + ">代价：腐化 +" + blessing.CorruptionGain + "</color>";
             }
 
             return text;
@@ -552,38 +832,120 @@ namespace Rouge.Battle.UI
             };
         }
 
+        /// <summary>
+        /// M3 #45：按「阵营优先、品阶次之」的规则给卡面上色。
+        /// 正神系 = 金蓝 / 圣洁底色 + 金色描边；邪神系 = 暗紫红底色 + 红色描边。
+        /// 品阶只在同阵营内做明度 / 饱和度分层，避免「邪神史诗卡」看起来像正神卡。
+        /// </summary>
         private void ApplyCardVisual(CardView card, BlessingDefinitionSO blessing)
         {
-            if (card.background != null)
-            {
-                card.background.color = Color.white;
-            }
-
-            if (card.button == null)
+            if (card == null || blessing == null)
             {
                 return;
             }
 
-            Color normal = GetRarityColor(blessing.Rarity);
-            ColorBlock colors = card.button.colors;
-            colors.normalColor = normal;
-            colors.highlightedColor = Color.Lerp(normal, Color.white, 0.22f);
-            colors.pressedColor = Color.Lerp(normal, Color.black, 0.25f);
-            colors.selectedColor = normal;
-            colors.disabledColor = new Color(normal.r, normal.g, normal.b, 0.35f);
-            card.button.colors = colors;
+            if (card.background != null)
+            {
+                // 底图保持白色，颜色交给 Button 的 ColorTint（CrossFadeColor 用 unscaled 时间，
+                // 面板把 timeScale 冻成 0 时高亮过渡也不会卡住）。
+                card.background.color = Color.white;
+            }
+
+            bool evil = blessing.IsEvilPantheon;
+            Color normal = GetCardColor(blessing);
+            if (card.button != null)
+            {
+                ColorBlock colors = card.button.colors;
+                colors.normalColor = normal;
+                colors.highlightedColor = Color.Lerp(normal, Color.white, evil ? 0.30f : 0.26f);
+                colors.pressedColor = Color.Lerp(normal, Color.black, evil ? 0.30f : 0.24f);
+                colors.selectedColor = normal;
+                colors.disabledColor = new Color(normal.r, normal.g, normal.b, 0.35f);
+                card.button.colors = colors;
+            }
+
+            if (card.title != null)
+            {
+                card.title.color = evil ? new Color(1f, 0.90f, 0.91f, 1f) : new Color(0.97f, 0.99f, 1f, 1f);
+            }
+
+            if (card.description != null)
+            {
+                card.description.color = evil
+                    ? new Color(0.95f, 0.85f, 0.87f, 1f)
+                    : new Color(0.88f, 0.91f, 0.97f, 1f);
+            }
+
+            ApplyFactionOutline(card, evil);
         }
 
-        private static Color GetRarityColor(BlessingRarity rarity)
+        /// <summary>正神 / 邪神的底色；品阶只在同阵营内提亮（邪神往血红加深，正神往圣蓝提亮）。</summary>
+        private static Color GetCardColor(BlessingDefinitionSO blessing)
+        {
+            float tier = GetRarityLift(blessing.Rarity);
+            Color color = blessing.IsEvilPantheon
+                ? Color.Lerp(new Color(0.36f, 0.11f, 0.22f, 0.97f), new Color(0.62f, 0.12f, 0.26f, 0.97f), tier)
+                : Color.Lerp(new Color(0.14f, 0.24f, 0.42f, 0.97f), new Color(0.30f, 0.48f, 0.72f, 0.97f), tier);
+            color.a = 0.97f;
+            return color;
+        }
+
+        private static float GetRarityLift(BlessingRarity rarity)
         {
             switch (rarity)
             {
                 case BlessingRarity.Epic:
-                    return new Color(0.38f, 0.20f, 0.50f, 0.97f);
+                    return 0.9f;
                 case BlessingRarity.Rare:
-                    return new Color(0.16f, 0.30f, 0.50f, 0.97f);
+                    return 0.45f;
                 default:
-                    return new Color(0.24f, 0.26f, 0.31f, 0.97f);
+                    return 0f;
+            }
+        }
+
+        /// <summary>阵营描边：正神金、邪神红；懒挂 Outline（不写预制体，避免污染共享资产）。</summary>
+        private void ApplyFactionOutline(CardView card, bool evil)
+        {
+            if (card.background == null)
+            {
+                return;
+            }
+
+            Outline outline = card.background.GetComponent<Outline>();
+            if (!factionOutline)
+            {
+                if (outline != null)
+                {
+                    outline.enabled = false;
+                }
+
+                return;
+            }
+
+            if (outline == null)
+            {
+                outline = card.background.gameObject.AddComponent<Outline>();
+            }
+
+            outline.enabled = true;
+            outline.effectColor = evil
+                ? new Color(1f, 0.30f, 0.34f, 0.90f)
+                : new Color(0.95f, 0.77f, 0.34f, 0.85f);
+            outline.effectDistance = new Vector2(2f, -2f);
+            outline.useGraphicAlpha = false;
+        }
+
+        /// <summary>品阶文字色（深色卡面上的可读版本）。</summary>
+        private static string GetRarityTextHex(BlessingRarity rarity)
+        {
+            switch (rarity)
+            {
+                case BlessingRarity.Epic:
+                    return "#C08CFF";
+                case BlessingRarity.Rare:
+                    return "#7FC8FF";
+                default:
+                    return "#B9C2CC";
             }
         }
 

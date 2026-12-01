@@ -5,26 +5,30 @@ using UnityEngine.UI;
 
 namespace Rouge.Battle.UI
 {
-    /// <summary>背包全屏页的两个页签：主背包网格 / 局内技能树占位页。</summary>
+    /// <summary>背包全屏页的三个页签：主背包网格 / 局内技能树占位页 / 角色详情。</summary>
     public enum InventoryTab
     {
         /// <summary>主背包网格（默认页）。</summary>
         Backpack = 0,
 
         /// <summary>局内技能树占位页（数值后续阶段接入）。</summary>
-        SkillTree = 1
+        SkillTree = 1,
+
+        /// <summary>角色详情页（原独立角色面板并入：六属性 + 双轴 + 赐福 / 侵蚀 / 突变）。</summary>
+        Character = 2
     }
 
     /// <summary>
-    /// ▸ 模块：InventoryTabRailUI（背包页右轨页签：u4 背包 / u5 技能树）
-    ///   是什么：贴在 1920×1080 画布右轨的 169×85 两格竖排页签，点击切换背包页的左右内容区，
+    /// ▸ 模块：InventoryTabRailUI（背包页右轨页签：背包 / 技能树 / 角色详情）
+    ///   是什么：贴在 1920×1080 画布右轨的 169×85 三格竖排页签，点击切换背包页的内容区，
     ///           只负责“选中态 + 广播选择”，具体显示哪一页由 <see cref="InventoryPanelUI"/> 决定。
-    ///   约束：不持有任何背包数据；不读键盘（B 开关由玩家控制器/桥接广播，Esc 由 UIPanel 统一处理）。
+    ///   约束：不持有任何背包数据；不读键盘（B / C 开关由 <see cref="BattlePlayerUIBridge"/> 广播，
+    ///         Esc 由 UIPanel 统一处理后再交给 <see cref="InventoryPanelUI.HandleBack"/>）。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class InventoryTabRailUI : MonoBehaviour
     {
-        [Header("页签：背包（u4）")]
+        [Header("页签：背包")]
         [Tooltip("背包页签按钮。")]
         [SerializeField] private Button backpackTab;
 
@@ -34,7 +38,7 @@ namespace Rouge.Battle.UI
         [Tooltip("背包页签文字。")]
         [SerializeField] private TextMeshProUGUI backpackLabel;
 
-        [Header("页签：技能树（u5）")]
+        [Header("页签：技能树")]
         [Tooltip("技能树页签按钮。")]
         [SerializeField] private Button skillTreeTab;
 
@@ -43,6 +47,16 @@ namespace Rouge.Battle.UI
 
         [Tooltip("技能树页签文字。")]
         [SerializeField] private TextMeshProUGUI skillTreeLabel;
+
+        [Header("页签：角色详情")]
+        [Tooltip("角色详情页签按钮。")]
+        [SerializeField] private Button characterTab;
+
+        [Tooltip("角色详情页签选中高亮底图；未选中时整体隐藏。")]
+        [SerializeField] private Image characterHighlight;
+
+        [Tooltip("角色详情页签文字。")]
+        [SerializeField] private TextMeshProUGUI characterLabel;
 
         [Header("配色")]
         [Tooltip("选中页签的文字颜色。")]
@@ -67,11 +81,31 @@ namespace Rouge.Battle.UI
         /// <summary>技能树页签按钮（供探针点击）。</summary>
         public Button SkillTreeButton { get { return skillTreeTab; } }
 
+        /// <summary>角色详情页签按钮（供探针点击）。</summary>
+        public Button CharacterButton { get { return characterTab; } }
+
         /// <summary>背包页签文字（供探针断言）。</summary>
         public string BackpackLabel { get { return backpackLabel != null ? backpackLabel.text : string.Empty; } }
 
         /// <summary>技能树页签文字（供探针断言）。</summary>
         public string SkillTreeLabel { get { return skillTreeLabel != null ? skillTreeLabel.text : string.Empty; } }
+
+        /// <summary>角色详情页签文字（供探针断言）。</summary>
+        public string CharacterLabel { get { return characterLabel != null ? characterLabel.text : string.Empty; } }
+
+        /// <summary>页签对应的面板标题（背包面板标题与页签文字共用同一份口径）。</summary>
+        public static string GetTabTitle(InventoryTab tab)
+        {
+            switch (tab)
+            {
+                case InventoryTab.SkillTree:
+                    return "技能树（占位）";
+                case InventoryTab.Character:
+                    return "角色详情";
+                default:
+                    return "背包";
+            }
+        }
 
         private void Awake()
         {
@@ -130,6 +164,11 @@ namespace Rouge.Battle.UI
                 skillTreeTab.onClick.AddListener(HandleSkillTreeClicked);
             }
 
+            if (characterTab != null)
+            {
+                characterTab.onClick.AddListener(HandleCharacterClicked);
+            }
+
             wired = true;
         }
 
@@ -150,6 +189,11 @@ namespace Rouge.Battle.UI
                 skillTreeTab.onClick.RemoveListener(HandleSkillTreeClicked);
             }
 
+            if (characterTab != null)
+            {
+                characterTab.onClick.RemoveListener(HandleCharacterClicked);
+            }
+
             wired = false;
         }
 
@@ -163,9 +207,16 @@ namespace Rouge.Battle.UI
             Select(InventoryTab.SkillTree);
         }
 
+        private void HandleCharacterClicked()
+        {
+            Select(InventoryTab.Character);
+        }
+
         private void ApplyVisual()
         {
             bool backpack = activeTab == InventoryTab.Backpack;
+            bool skillTree = activeTab == InventoryTab.SkillTree;
+            bool character = activeTab == InventoryTab.Character;
 
             if (backpackHighlight != null)
             {
@@ -174,7 +225,12 @@ namespace Rouge.Battle.UI
 
             if (skillTreeHighlight != null)
             {
-                skillTreeHighlight.enabled = !backpack;
+                skillTreeHighlight.enabled = skillTree;
+            }
+
+            if (characterHighlight != null)
+            {
+                characterHighlight.enabled = character;
             }
 
             if (backpackLabel != null)
@@ -184,7 +240,12 @@ namespace Rouge.Battle.UI
 
             if (skillTreeLabel != null)
             {
-                skillTreeLabel.color = backpack ? inactiveLabelColor : activeLabelColor;
+                skillTreeLabel.color = skillTree ? activeLabelColor : inactiveLabelColor;
+            }
+
+            if (characterLabel != null)
+            {
+                characterLabel.color = character ? activeLabelColor : inactiveLabelColor;
             }
         }
     }
