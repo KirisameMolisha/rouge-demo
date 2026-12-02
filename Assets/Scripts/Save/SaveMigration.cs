@@ -17,9 +17,10 @@ namespace Rouge.Save
     ///   · 只在 payload 的 JObject 上做“旧字段 → 新字段”的纯数据变换；
     ///   · 每一步必须幂等、可重复执行（读取失败时会从 .bak 重走一遍）；
     ///   · 迁移只补结构与默认值，不做业务判定；字段清洗交给各模型的 Sanitize()；
-    ///   · 当前存档槽为 v4（v1 → v2：局内背包/容器/侵蚀状态 + 据点物资/仓库/佣兵/工作台；
+    ///   · 当前存档槽为 v5（v1 → v2：局内背包/容器/侵蚀状态 + 据点物资/仓库/佣兵/工作台；
     ///     v2 → v3：佣兵 Q/E 配装、据点出战佣兵与冷启动播种标记、战前预装补给；
-    ///     v3 → v4：欠债从 SaveMercenary 迁移到 SaveHubSnapshot.debtAmount）。
+    ///     v3 → v4：欠债从 SaveMercenary 迁移到 SaveHubSnapshot.debtAmount；
+    ///     v4 → v5：佣兵永久技能树解锁节点与击杀经验）。
     /// </summary>
     internal static class SaveMigration
     {
@@ -79,6 +80,8 @@ namespace Rouge.Save
                     return MigrateSlotV2ToV3(payload, out error);
                 case 3:
                     return MigrateSlotV3ToV4(payload, out error);
+                case 4:
+                    return MigrateSlotV4ToV5(payload, out error);
                 default:
                     error = "缺少存档槽 v" + fromVersion + " → v" + (fromVersion + 1) + " 的迁移步骤";
                     return false;
@@ -217,6 +220,41 @@ namespace Rouge.Save
             catch (Exception exception)
             {
                 error = "存档槽 v3 → v4 迁移失败：" + exception.Message;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// v4 → v5：佣兵永久技能树。
+        ///   · 每个 mercenary 补 unlockedSkillNodeIds（空数组，由服务在加载时按前置关系重建）；
+        ///   · 每个 mercenary 补 skillKillExp = 0；
+        ///   · 迁移只补结构，不预设任何已解锁节点（技能树从零开始）。
+        /// </summary>
+        private static bool MigrateSlotV4ToV5(JObject payload, out string error)
+        {
+            error = null;
+            try
+            {
+                JObject hub = GetOrCreateObject(payload, "hub", "hub");
+
+                JArray mercenaries = hub["mercenaries"] as JArray;
+                if (mercenaries != null)
+                {
+                    for (int i = 0; i < mercenaries.Count; i++)
+                    {
+                        JObject mercenary = mercenaries[i] as JObject;
+                        if (mercenary == null) continue;
+
+                        EnsureArray(mercenary, "unlockedSkillNodeIds");
+                        EnsureInt(mercenary, "skillKillExp", 0);
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = "存档槽 v4 → v5 迁移失败：" + exception.Message;
                 return false;
             }
         }

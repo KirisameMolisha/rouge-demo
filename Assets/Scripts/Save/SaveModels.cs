@@ -555,6 +555,18 @@ namespace Rouge.Save
         /// <summary>永久腐化下限：由真死/深渊事件写入，随佣兵档案保留，不因单局结束而回落。</summary>
         public int permanentCorruptionFloor;
 
+        /// <summary>
+        /// 【v5 新增】已解锁的技能树节点 id 列表（<see cref="Rouge.Core.Data.SkillTreeCatalog"/> 的节点 id）。
+        /// 技能树是永久成长：解锁后跨局保留，真死也不清空。加载时由服务按前置关系重新清洗。
+        /// </summary>
+        public List<string> unlockedSkillNodeIds = new List<string>();
+
+        /// <summary>
+        /// 【v5 新增】技能树击杀经验累计值（每击杀 +15，每 30 点换 1 个技能点）。
+        /// 与 <see cref="experience"/>（角色等级经验）相互独立，互不换算。
+        /// </summary>
+        public int skillKillExp;
+
         public static SaveMercenary Create(string id, string name, string classId = null)
         {
             SaveMercenary mercenary = new SaveMercenary();
@@ -599,7 +611,12 @@ namespace Rouge.Save
 
         public SaveMercenary Clone()
         {
-            return (SaveMercenary)MemberwiseClone();
+            SaveMercenary clone = (SaveMercenary)MemberwiseClone();
+            // MemberwiseClone 是浅拷贝：v5 的技能树解锁列表必须单独复制，避免两局共享同一个 List。
+            clone.unlockedSkillNodeIds = unlockedSkillNodeIds != null
+                ? new List<string>(unlockedSkillNodeIds)
+                : new List<string>();
+            return clone;
         }
 
         public void Sanitize()
@@ -632,6 +649,36 @@ namespace Rouge.Save
             corruption = Mathf.Clamp(corruption, 0, 100);
             sanity = Mathf.Clamp(sanity, 0, 100);
             permanentCorruptionFloor = Mathf.Clamp(permanentCorruptionFloor, 0, corruption);
+
+            SanitizeSkillTree();
+        }
+
+        /// <summary>
+        /// v5：技能树解锁列表去空 / 去重 / 去非法 id，击杀经验夹取为非负。
+        /// 前置关系不在模型层校验（由 <see cref="Rouge.Core.Data.SkillTreeCatalog"/> 与服务负责）。
+        /// </summary>
+        private void SanitizeSkillTree()
+        {
+            if (unlockedSkillNodeIds == null)
+            {
+                unlockedSkillNodeIds = new List<string>();
+            }
+
+            List<string> cleaned = new List<string>(unlockedSkillNodeIds.Count);
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < unlockedSkillNodeIds.Count; i++)
+            {
+                string nodeId = SaveModelUtility.TrimId(unlockedSkillNodeIds[i]);
+                if (nodeId.Length == 0 || !Rouge.Core.Data.SkillTreeCatalog.Contains(nodeId) || !seen.Add(nodeId))
+                {
+                    continue;
+                }
+
+                cleaned.Add(nodeId);
+            }
+
+            unlockedSkillNodeIds = cleaned;
+            skillKillExp = Mathf.Max(0, skillKillExp);
         }
     }
 

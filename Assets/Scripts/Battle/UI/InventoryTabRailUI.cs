@@ -5,13 +5,13 @@ using UnityEngine.UI;
 
 namespace Rouge.Battle.UI
 {
-    /// <summary>背包全屏页的三个页签：主背包网格 / 局内技能树占位页 / 角色详情。</summary>
+    /// <summary>背包全屏页的三个页签：主背包网格 / 真技能树页 / 角色详情。</summary>
     public enum InventoryTab
     {
         /// <summary>主背包网格（默认页）。</summary>
         Backpack = 0,
 
-        /// <summary>局内技能树占位页（数值后续阶段接入）。</summary>
+        /// <summary>局内真技能树页（17 节点 / 22 连线，数值见 SkillTreeCatalog）。</summary>
         SkillTree = 1,
 
         /// <summary>角色详情页（原独立角色面板并入：六属性 + 双轴 + 赐福 / 侵蚀 / 突变）。</summary>
@@ -99,7 +99,7 @@ namespace Rouge.Battle.UI
             switch (tab)
             {
                 case InventoryTab.SkillTree:
-                    return "技能树（占位）";
+                    return "技能树";
                 case InventoryTab.Character:
                     return "角色详情";
                 default:

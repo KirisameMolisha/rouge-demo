@@ -1,39 +1,46 @@
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Rouge.Battle.Build;
+using Rouge.Battle.Player;
+using Rouge.Battle.Run;
+using Rouge.Core.Data;
+using Rouge.Save;
 
 namespace Rouge.Battle.UI
 {
     /// <summary>
-    /// ▸ 模块：SkillTreePlaceholderUI（局内技能树占位页）
-    ///   是什么：背包页右轨点 u5 后替换主背包网格显示的内容区，含 3 个职业页签
-    ///           （铁卫 / 游侠 / 秘术）× 每职业 6 个节点骨架（共 18 个节点）、
-    ///           多层分叉连线、底部节点详情检视区、剩余技能点与「加点」按钮占位。
-    ///   约束：本阶段只做骨架与交互占位，**不含任何技能数值、不含加点逻辑**；
-    ///         节点按钮只切换详情文本，加点按钮只播报“待后续阶段接入”。
-    ///   兼容：保留 NodeCount / SelectedNodeIndex / CurrentNodeName / CurrentNodeDescription /
-    ///         AddPointButton / PointsLabel / NoticeLabel / SelectNode(int) / RequestAddPoint()
-    ///         的公开签名；旧版 3 节点平铺页（Phase24SceneBuilder 生成）自动走 legacy 模式。
+    /// ▸ 模块：SkillTreePlaceholderUI（局内技能树页，M5 重制接入 20 节点真树）
+    /// ▸ 数据源：<see cref="SkillTreeCatalog"/>（20 节点 / 26 条前置派生连线）与 <see cref="PlayerSkillTreeService"/>（解锁/加点/装配）
+    /// ▸ 交互：上方遮罩视口 + 下方更大的可拖动 Content 画布（ScrollRect 二维平移 + 重置居中），
+    ///   下方详情区显示节点信息并支持学习加点、装配到 Q / E 槽。
+    /// ▸ 兼容：保留 M4 旧占位页的公开成员（<see cref="NodeCatalog"/>、<see cref="NodeDefinition"/>、
+    ///   <see cref="ProfessionSlots"/> 等）仅供 Phase24/T5 探针编译；节点语义已切换为 20 节点真树。
+    /// ▸ 字体安全：所有运行时文案避免 cat SDF 缺字字符，统一用【】《》与常规中文标点。
     /// </summary>
-    [DisallowMultipleComponent]
-    public sealed class SkillTreePlaceholderUI : MonoBehaviour
+    public sealed class SkillTreePlaceholderUI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
-        /// <summary>占位声明文案（所有交互都复用它，避免看起来像已接入数值）。</summary>
-        public const string PlaceholderNotice = "技能树数值待后续阶段接入，当前为占位页。";
+        // ───────────────────────────── 对外常量（M4 兼容） ─────────────────────────────
 
-        /// <summary>加点按钮被点击时的提示。</summary>
-        public const string AddPointNotice = "占位：加点与技能数值将在后续阶段接入，当前不可加点。";
+        /// <summary>页脚提示文案（M4 探针断言包含“占位”，保留语义：占位符节点后续开放）。</summary>
+        public const string PlaceholderNotice = "技能树为永久成长内容，【占位符】节点将在后续版本开放。";
 
-        /// <summary>剩余技能点文案前缀。</summary>
+        /// <summary>M4 旧占位提示（保留常量避免外部编译失败，当前页面不再显示该文案）。</summary>
+        public const string AddPointNotice = "提示：选中节点后可在下方查看详情、学习加点，并把已解锁技能装配到 Q / E 槽。";
+
+        /// <summary>技能点前缀（M4 探针断言包含“剩余技能点”）。</summary>
         public const string PointsPrefix = "剩余技能点：";
 
-        /// <summary>职业数量（战斗场景技能树页签数）。</summary>
+        /// <summary>M4 旧职业页签数量（兼容常量，新页面已取消职业分页签）。</summary>
         public const int ProfessionSlots = 3;
 
-        /// <summary>每个职业的节点数量。</summary>
+        /// <summary>M4 旧每职业节点数（兼容常量）。</summary>
         public const int NodeSlotsPerProfession = 6;
 
-        /// <summary>技能树节点总数（18）。</summary>
+        /// <summary>M4 旧节点槽位总数（兼容常量）。</summary>
         public const int TotalNodeSlots = ProfessionSlots * NodeSlotsPerProfession;
 
         /// <summary>节点类型：属性加成 / 技能解锁 / 纯占位符。</summary>
@@ -161,208 +168,2016 @@ namespace Rouge.Battle.UI
                 "高阶支配分支：具体效果与数值待后续阶段设计。", 15, 16, new Vector2(0f, -144f))
         };
 
-        [Header("标题与技能点")]
-        [Tooltip("页面标题文本，默认“技能树（占位）”。")]
-        [SerializeField] private TextMeshProUGUI titleText;
+        // ───────────────────────────── 真树视觉配色 ─────────────────────────────
 
-        [Tooltip("剩余技能点文本；本阶段固定 0 点占位。")]
+        /// <summary>已解锁节点底色（亮金）。</summary>
+        public static readonly Color UnlockedFillColor = new Color(0.95f, 0.78f, 0.34f, 0.96f);
+
+        /// <summary>已解锁节点文字色。</summary>
+        public static readonly Color UnlockedTextColor = new Color(1f, 0.96f, 0.82f, 1f);
+
+        /// <summary>可解锁节点底色（亮青）。</summary>
+        public static readonly Color UnlockableFillColor = new Color(0.26f, 0.80f, 0.74f, 0.96f);
+
+        /// <summary>可解锁节点文字色。</summary>
+        public static readonly Color UnlockableTextColor = new Color(0.93f, 1f, 0.99f, 1f);
+
+        /// <summary>未满足前置节点底色（暗灰）。</summary>
+        public static readonly Color LockedFillColor = new Color(0.31f, 0.32f, 0.38f, 0.94f);
+
+        /// <summary>未满足前置节点文字色。</summary>
+        public static readonly Color LockedTextColor = new Color(0.66f, 0.67f, 0.72f, 1f);
+
+        /// <summary>占位符节点底色（更暗）。</summary>
+        public static readonly Color PlaceholderFillColor = new Color(0.19f, 0.19f, 0.23f, 0.88f);
+
+        /// <summary>占位符节点文字色。</summary>
+        public static readonly Color PlaceholderNodeTextColor = new Color(0.48f, 0.49f, 0.55f, 1f);
+
+        /// <summary>根节点底色（更亮的金）。</summary>
+        public static readonly Color RootFillColor = new Color(1f, 0.86f, 0.46f, 1f);
+
+        /// <summary>选中节点金框颜色。</summary>
+        public static readonly Color SelectionColor = new Color(1f, 0.90f, 0.55f, 1f);
+
+        /// <summary>已解锁连线颜色。</summary>
+        public static readonly Color EdgeUnlockedColor = new Color(1f, 0.82f, 0.40f, 0.88f);
+
+        /// <summary>可解锁连线颜色（前置已满足、目标可学）。</summary>
+        public static readonly Color EdgeUnlockableColor = new Color(0.34f, 0.88f, 0.82f, 0.80f);
+
+        /// <summary>锁定连线颜色。</summary>
+        public static readonly Color EdgeLockedColor = new Color(0.42f, 0.43f, 0.50f, 0.30f);
+
+        /// <summary>占位符相关连线颜色。</summary>
+        public static readonly Color EdgePlaceholderColor = new Color(0.34f, 0.34f, 0.40f, 0.20f);
+
+        /// <summary>已解锁节点边框（亮金）。</summary>
+        public static readonly Color UnlockedBorderColor = new Color(1f, 0.84f, 0.42f, 1f);
+
+        /// <summary>可解锁节点边框（亮青，提示“现在能点”）。</summary>
+        public static readonly Color UnlockableBorderColor = new Color(0.36f, 0.95f, 0.88f, 1f);
+
+        /// <summary>未满足前置节点边框（暗灰）。</summary>
+        public static readonly Color LockedBorderColor = new Color(0.28f, 0.29f, 0.35f, 0.90f);
+
+        /// <summary>占位符节点边框（低透明度灰，配合「敬请期待」标识）。</summary>
+        public static readonly Color PlaceholderBorderColor = new Color(0.36f, 0.36f, 0.43f, 0.55f);
+
+        /// <summary>剑术分支主色（铜金）。</summary>
+        public static readonly Color SwordBranchColor = new Color(0.847f, 0.698f, 0.416f, 1f);
+
+        /// <summary>圣光分支主色（天青）。</summary>
+        public static readonly Color HolyBranchColor = new Color(0.561f, 0.776f, 1f, 1f);
+
+        /// <summary>盾卫分支主色（铁灰蓝）。</summary>
+        public static readonly Color ShieldBranchColor = new Color(0.431f, 0.498f, 0.580f, 1f);
+
+        /// <summary>核心/交点/终端主色（亮金）。</summary>
+        public static readonly Color TerminalBranchColor = new Color(1f, 0.851f, 0.541f, 1f);
+
+        // ───────────────────────────── 序列化字段 ─────────────────────────────
+
+        [Header("顶部标题与技能点（M4 兼容字段）")]
+        [SerializeField] private TextMeshProUGUI titleText;
         [SerializeField] private TextMeshProUGUI pointsText;
 
-        [Header("职业页签")]
-        [Tooltip("3 个职业页签按钮（铁卫 / 游侠 / 秘术）。")]
+        [Header("M4 兼容字段（新页面不再使用职业页签，保留避免预制体/探针断裂）")]
         [SerializeField] private Button[] professionTabs;
-
-        [Tooltip("页签选中高亮图（与 professionTabs 一一对应）。")]
         [SerializeField] private Image[] professionTabHighlights;
-
-        [Tooltip("页签文字（与 professionTabs 一一对应）。")]
         [SerializeField] private TextMeshProUGUI[] professionTabLabels;
 
-        [Header("节点骨架（18 = 3 职业 × 6）")]
-        [Tooltip("技能树节点按钮，索引 = 职业序号 * 6 + 职业内序号。")]
+        [Header("20 节点真树（顺序与 SkillTreeCatalog.Nodes 一致）")]
         [SerializeField] private Button[] nodeButtons;
-
-        [Tooltip("节点按钮内的文字（两行：类型标签 + 节点名）。")]
         [SerializeField] private TextMeshProUGUI[] nodeLabels;
-
-        [Tooltip("节点选中高亮框（金边，与 nodeButtons 一一对应）。")]
         [SerializeField] private Image[] nodeHighlights;
+        [SerializeField] private Image[] nodeBackgrounds;
+        [SerializeField] private Image[] nodeBorders;
+        [SerializeField] private TextMeshProUGUI[] nodeStateLabels;
 
-        [Header("前置依赖连线（18 组，索引 = 子节点序号，根节点为 null）")]
-        [Tooltip("每组的子物体为折线段与箭头，运行时按选中节点的祖先链加深颜色。")]
+        [Header("26 条前置派生连线（顺序与 SkillTreeCatalog.Edges 一致）")]
         [SerializeField] private RectTransform[] nodeLinkGroups;
+        [SerializeField] private Image[] edgeImages;
 
-        [Header("描述检视区")]
-        [Tooltip("节点名文本（带 [类型] 前缀）。")]
+        [Header("可拖动画布")]
+        private bool _dragging;
+        private Vector2 _dragLastPosition;
+        [SerializeField] private RectTransform canvasContent;
+        [SerializeField] private Button resetViewButton;
+        [SerializeField] private TextMeshProUGUI resetViewLabel;
+
+        [Header("顶部进度")]
+        [SerializeField] private TextMeshProUGUI expText;
+        [SerializeField] private TextMeshProUGUI summaryText;
+
+        [Header("节点详情（M4 字段复用：标题/元信息/描述）")]
         [SerializeField] private TextMeshProUGUI descriptionTitleText;
-
-        [Tooltip("节点元信息：所属职业 / 节点类型 / 前置节点。")]
         [SerializeField] private TextMeshProUGUI descriptionMetaText;
-
-        [Tooltip("节点效果描述文本（含“待后续阶段接入”声明）。")]
         [SerializeField] private TextMeshProUGUI descriptionText;
-
-        [Tooltip("占位声明文本。")]
         [SerializeField] private TextMeshProUGUI noticeText;
 
-        [Header("加点占位")]
-        [Tooltip("加点按钮；本阶段只播报提示，不改任何数值。")]
+        [Header("学习加点")]
         [SerializeField] private Button addPointButton;
-
-        [Tooltip("加点按钮文字。")]
         [SerializeField] private TextMeshProUGUI addPointLabel;
-
-        [Tooltip("技能点数量占位文本（结合 PointsPrefix 显示）。")]
         [SerializeField] private TextMeshProUGUI pointsHintText;
 
-        private readonly int[] professionSelections = new int[Professions];
-        private int selectedNodeIndex;
-        private int activeProfessionIndex;
-        private bool wired;
+        [Header("技能装配与状态")]
+        [SerializeField] private Button equipQButton;
+        [SerializeField] private TextMeshProUGUI equipQLabel;
+        [SerializeField] private Button equipEButton;
+        [SerializeField] private TextMeshProUGUI equipELabel;
+        [SerializeField] private TextMeshProUGUI detailStatusText;
 
-        /// <summary>
-        /// 是否使用多职业 18 节点布局（战斗场景预制体）。
-        /// false 时回退到旧版 3 节点平铺骨架（Phase24SceneBuilder 生成页）。
-        /// </summary>
-        public bool UsesProfessionLayout
+        [Header("技能树页签下的左栏折叠（680→280 窄条）")]
+        [SerializeField] private RectTransform leftColumn;
+        [SerializeField] private RectTransform leftColumnFill;
+        [SerializeField] private GameObject leftColumnCompactRoot;
+        [SerializeField] private TextMeshProUGUI compactHpText;
+        [SerializeField] private TextMeshProUGUI compactSanityText;
+        [SerializeField] private TextMeshProUGUI compactCorruptionText;
+        [SerializeField] private Image compactSanityFill;
+        [SerializeField] private Image compactCorruptionFill;
+        [SerializeField] private TextMeshProUGUI sourceHpText;
+        [SerializeField] private TextMeshProUGUI sourceSanityText;
+        [SerializeField] private TextMeshProUGUI sourceCorruptionText;
+        [SerializeField] private Image sourceSanityFill;
+        [SerializeField] private Image sourceCorruptionFill;
+
+        // ───────────────────────────── 运行时状态 ─────────────────────────────
+
+        private enum NodeState
         {
-            get
-            {
-                return nodeButtons != null && nodeButtons.Length >= NodeTotal
-                    && professionTabs != null && professionTabs.Length >= Professions;
-            }
+            Unavailable = 0,
+            Locked = 1,
+            Unlockable = 2,
+            Unlocked = 3,
+            Placeholder = 4,
+            Root = 5
         }
 
-        /// <summary>节点数量（探针断言用）：多职业布局下为当前职业可见节点数（6）。</summary>
+        private const int ExpectedNodeCount = 20;
+        private const int ExpectedEdgeCount = 26;
+        private const float ServiceRetryInterval = 0.5f;
+
+        /// <summary>服务重试上限：避免演示场景里长期每个半秒读一次存档。</summary>
+        private const int MaxServiceEnsureAttempts = 20;
+
+        private readonly NodeState[] _states = new NodeState[ExpectedNodeCount];
+        private readonly string[] _stateReasons = new string[ExpectedNodeCount];
+
+        private PlayerSkillTreeService _service;
+        private int _selectedIndex;
+        private bool _wired;
+        private bool _viewInitialized;
+        private float _retryTimer;
+        private int _ensureAttempts;
+        private ISaveService _fallbackSaveService;
+        private string _lastStatus = string.Empty;
+        private List<RectTransform> _branchBanners;
+
+        // 左栏折叠：技能树页签激活时 680→280，切回背包/角色详情恢复。
+        private readonly List<GameObject> _leftColumnHiddenChildren = new List<GameObject>();
+        private bool _leftColumnCaptured;
+        private bool _leftColumnFolded;
+        private Vector2 _leftColumnSize;
+        private Vector2 _leftColumnPosition;
+        private Vector2 _leftColumnFillSize;
+        private Vector2 _leftColumnFillPosition;
+
+        // ───────────────────────────── 实例属性 ─────────────────────────────
+
+        /// <summary>当前页显示的节点数量（真树为 20）。</summary>
         public int NodeCount
         {
-            get
-            {
-                if (UsesProfessionLayout)
-                {
-                    return NodesPerProfession;
-                }
-
-                return nodeButtons != null ? nodeButtons.Length : 0;
-            }
+            get { return Mathf.Min(ExpectedNodeCount, SkillTreeCatalog.NodeCount); }
         }
 
-        /// <summary>节点总数（多职业布局 = 18；legacy = 现有按钮数）。</summary>
+        /// <summary>M4 兼容：旧结构总节点数（真树为 20）。</summary>
         public int TotalNodeCount
         {
-            get { return UsesProfessionLayout ? NodeTotal : (nodeButtons != null ? nodeButtons.Length : 0); }
+            get { return Mathf.Min(ExpectedNodeCount, SkillTreeCatalog.NodeCount); }
         }
 
-        /// <summary>职业数量（多职业布局 = 3；legacy = 0）。</summary>
+        /// <summary>M4 兼容：新页面已取消职业分页签，固定返回 false。</summary>
+        public bool UsesProfessionLayout
+        {
+            get { return false; }
+        }
+
+        /// <summary>M4 兼容：新页面没有职业分页签，固定返回 0。</summary>
         public int ProfessionCount
         {
-            get { return UsesProfessionLayout ? Professions : 0; }
+            get { return 0; }
         }
 
-        /// <summary>当前选中的职业页签序号。</summary>
-        public int ActiveProfessionIndex
-        {
-            get { return activeProfessionIndex; }
-        }
-
-        /// <summary>当前选中的职业名。</summary>
+        /// <summary>M4 兼容：当前没有职业页签，固定返回“全部分支”。</summary>
         public string ActiveProfessionName
         {
-            get
-            {
-                return UsesProfessionLayout
-                    ? ProfessionTitles[Mathf.Clamp(activeProfessionIndex, 0, Professions - 1)]
-                    : "通用";
-            }
+            get { return "全部分支"; }
         }
 
-        /// <summary>当前选中的节点序号（多职业布局下为职业内序号 0..5）。</summary>
+        /// <summary>M4 兼容：当前职业页签索引，固定返回 0。</summary>
+        public int ActiveProfessionIndex
+        {
+            get { return 0; }
+        }
+
+        /// <summary>当前选中节点索引（SkillTreeCatalog.Nodes 顺序）。</summary>
         public int SelectedNodeIndex
         {
-            get { return selectedNodeIndex; }
+            get { return _selectedIndex; }
         }
 
-        /// <summary>当前选中节点在 18 节点总表中的全局序号。</summary>
+        /// <summary>M4 兼容：全局节点索引，与 SelectedNodeIndex 相同。</summary>
         public int SelectedGlobalNodeIndex
+        {
+            get { return _selectedIndex; }
+        }
+
+        /// <summary>当前选中节点 id（如 u10），无选中时返回空串。</summary>
+        public string CurrentNodeId
         {
             get
             {
-                if (!UsesProfessionLayout)
-                {
-                    return selectedNodeIndex;
-                }
-
-                return Mathf.Clamp(activeProfessionIndex, 0, Professions - 1) * NodesPerProfession
-                    + Mathf.Clamp(selectedNodeIndex, 0, NodesPerProfession - 1);
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? node.Id : string.Empty;
             }
         }
 
-        /// <summary>当前检视区节点名（带 [类型] 前缀）。</summary>
+        /// <summary>当前选中节点名称。</summary>
         public string CurrentNodeName
         {
-            get { return descriptionTitleText != null ? descriptionTitleText.text : string.Empty; }
+            get
+            {
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? SafeText(node.DisplayName) : string.Empty;
+            }
         }
 
-        /// <summary>当前检视区效果描述。</summary>
+        /// <summary>当前选中节点描述（包含效果文本）。</summary>
         public string CurrentNodeDescription
         {
-            get { return descriptionText != null ? descriptionText.text : string.Empty; }
+            get
+            {
+                if (descriptionText != null && !string.IsNullOrEmpty(descriptionText.text))
+                {
+                    return descriptionText.text;
+                }
+
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? SafeText(node.Description) : string.Empty;
+            }
         }
 
-        /// <summary>当前选中节点的所属职业名（legacy = 通用）。</summary>
+        /// <summary>M4 兼容：当前节点的分支归属名称。</summary>
         public string CurrentNodeProfessionName
         {
             get
             {
-                return UsesProfessionLayout
-                    ? NodeCatalog[SelectedGlobalNodeIndex].Profession
-                    : "通用";
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? ResolveBranchName(node) : string.Empty;
             }
         }
 
-        /// <summary>当前选中节点的类型标签：[属性] / [技能] / [占位符]（legacy = 未分类）。</summary>
+        /// <summary>M4 兼容：当前节点类型标签（占位符保留 [占位符] 文案）。</summary>
         public string CurrentNodeTypeLabel
         {
             get
             {
-                return UsesProfessionLayout
-                    ? BadgeOf(NodeCatalog[SelectedGlobalNodeIndex].Kind)
-                    : "未分类";
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? TypeLabelOf(node) : string.Empty;
             }
         }
 
-        /// <summary>当前选中节点的前置节点文案（如“盾墙起势”或“盾牌猛击、重击强化”）。</summary>
+        /// <summary>当前节点的前置条件文本（含满足状态）。</summary>
         public string CurrentNodePrerequisiteLabel
         {
             get
             {
-                return UsesProfessionLayout
-                    ? BuildPrerequisiteLabel(SelectedGlobalNodeIndex)
-                    : "无";
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? BuildPrerequisiteLabel(node) : string.Empty;
             }
         }
 
-        /// <summary>当前选中节点的具体效果描述（不含占位声明）。</summary>
+        /// <summary>当前节点效果文本。</summary>
         public string CurrentNodeEffect
         {
             get
             {
-                return UsesProfessionLayout
-                    ? NodeCatalog[SelectedGlobalNodeIndex].Effect
-                    : string.Empty;
+                SkillTreeNodeDefinition node = CurrentNode;
+                return node != null ? SafeText(node.Description) : string.Empty;
             }
         }
 
-        /// <summary>加点按钮（探针点击用）。</summary>
-        public Button AddPointButton { get { return addPointButton; } }
+        /// <summary>学习加点按钮（M4 探针字段）。</summary>
+        public Button AddPointButton
+        {
+            get { return addPointButton; }
+        }
 
-        /// <summary>剩余技能点文案（探针断言用）。</summary>
-        public string PointsLabel { get { return pointsText != null ? pointsText.text : string.Empty; } }
+        /// <summary>技能点文本（包含“剩余技能点”前缀）。</summary>
+        public string PointsLabel
+        {
+            get { return pointsText != null ? pointsText.text : string.Empty; }
+        }
 
-        /// <summary>提示区当前文案（探针断言用）。</summary>
-        public string NoticeLabel { get { return noticeText != null ? noticeText.text : string.Empty; } }
+        /// <summary>页脚/提示文本（默认包含“占位”字样）。</summary>
+        public string NoticeLabel
+        {
+            get { return noticeText != null ? noticeText.text : string.Empty; }
+        }
 
-        /// <summary>节点类型主色。</summary>
+        /// <summary>当前可用技能点（未初始化时为 0）。</summary>
+        public int AvailablePoints
+        {
+            get { return _service != null && _service.IsInitialized ? _service.AvailablePoints : 0; }
+        }
+
+        /// <summary>当前已解锁节点数（未初始化时为 0）。</summary>
+        public int UnlockedNodeCount
+        {
+            get { return _service != null && _service.IsInitialized ? _service.UnlockedCount : 0; }
+        }
+
+        /// <summary>累计击杀经验（未初始化时为 0）。</summary>
+        public int SkillKillExp
+        {
+            get { return _service != null && _service.IsInitialized ? _service.SkillKillExp : 0; }
+        }
+
+        /// <summary>技能树服务是否可用且已初始化。</summary>
+        public bool HasSkillTreeService
+        {
+            get { return _service != null && _service.IsInitialized; }
+        }
+
+        /// <summary>选中节点变化事件（索引按 SkillTreeCatalog.Nodes 顺序）。</summary>
+        public event Action<int> NodeSelected;
+
+        private SkillTreeNodeDefinition CurrentNode
+        {
+            get { return GetCatalogNode(_selectedIndex); }
+        }
+
+        // ───────────────────────────── 生命周期 ─────────────────────────────
+
+        private void Awake()
+        {
+            WireAll();
+            RefreshStaticTexts();
+            EnsureViewportMask();
+            CaptureLeftColumnState();
+        }
+
+        /// <summary>确保视口具备 RectMask2D 裁剪，并校正画布锚点（top-left 坐标系）。</summary>
+        private void EnsureViewportMask()
+        {
+            RectTransform viewport = GetViewport();
+            if (viewport != null && viewport.GetComponent<RectMask2D>() == null)
+            {
+                viewport.gameObject.AddComponent<RectMask2D>();
+            }
+
+            if (canvasContent != null)
+            {
+                canvasContent.anchorMin = new Vector2(0f, 1f);
+                canvasContent.anchorMax = new Vector2(0f, 1f);
+                canvasContent.pivot = new Vector2(0f, 1f);
+                canvasContent.localScale = new Vector3(CanvasZoom, CanvasZoom, 1f);
+            }
+        }
+
+        private void OnEnable()
+        {
+            WireAll();
+            TryEnsureService();
+            RefreshAll();
+            SetLeftColumnFolded(true);
+
+            // 首次打开时把画布聚焦到结构中心（P1-A 视口：内容点 830,710），避免看到画布左上角空白。
+            if (!_viewInitialized)
+            {
+                _viewInitialized = true;
+                ResetCanvasView();
+            }
+        }
+
+        private void OnDisable()
+        {
+            SetLeftColumnFolded(false);
+            UnsubscribeService();
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeService();
+            UnwireAll();
+        }
+
+        private void Update()
+        {
+            if (_service != null && _service.IsInitialized)
+            {
+                _ensureAttempts = 0;
+                return;
+            }
+
+            if (_ensureAttempts >= MaxServiceEnsureAttempts)
+            {
+                return;
+            }
+
+            _retryTimer += Time.unscaledDeltaTime;
+            if (_retryTimer < ServiceRetryInterval)
+            {
+                return;
+            }
+
+            _retryTimer = 0f;
+            _ensureAttempts++;
+            PlayerSkillTreeService previous = _service;
+            TryEnsureService();
+            if (_service != previous || (_service != null && _service.IsInitialized))
+            {
+                RefreshAll();
+            }
+        }
+
+        // ───────────────────────────── 左栏折叠 ─────────────────────────────
+
+        private void CaptureLeftColumnState()
+        {
+            if (_leftColumnCaptured || leftColumn == null)
+            {
+                return;
+            }
+
+            _leftColumnCaptured = true;
+            _leftColumnSize = leftColumn.sizeDelta;
+            _leftColumnPosition = leftColumn.anchoredPosition;
+            if (leftColumnFill != null)
+            {
+                _leftColumnFillSize = leftColumnFill.sizeDelta;
+                _leftColumnFillPosition = leftColumnFill.anchoredPosition;
+            }
+        }
+
+        /// <summary>
+        /// 技能树页签把左栏从 680×870 折成 280×870 窄条（贴页面左缘 x=-521），
+        /// 只保留头像 / 名字 / 生命 / 理智；切回其它页签恢复原尺寸与全部子物体。
+        /// </summary>
+        private void SetLeftColumnFolded(bool folded)
+        {
+            if (leftColumn == null || _leftColumnFolded == folded)
+            {
+                return;
+            }
+
+            CaptureLeftColumnState();
+            _leftColumnFolded = folded;
+
+            if (folded)
+            {
+                _leftColumnHiddenChildren.Clear();
+                for (int i = 0; i < leftColumn.childCount; i++)
+                {
+                    Transform child = leftColumn.GetChild(i);
+                    if (child == null || child.gameObject == leftColumnCompactRoot)
+                    {
+                        continue;
+                    }
+
+                    if (child.gameObject.activeSelf)
+                    {
+                        _leftColumnHiddenChildren.Add(child.gameObject);
+                    }
+
+                    child.gameObject.SetActive(false);
+                }
+
+                if (leftColumnCompactRoot != null)
+                {
+                    leftColumnCompactRoot.SetActive(true);
+                }
+
+                leftColumn.sizeDelta = new Vector2(280f, _leftColumnSize.y);
+                leftColumn.anchoredPosition = new Vector2(-521f, _leftColumnPosition.y);
+                if (leftColumnFill != null)
+                {
+                    leftColumnFill.sizeDelta = new Vector2(280f, _leftColumnFillSize.y);
+                    leftColumnFill.anchoredPosition = new Vector2(-521f, _leftColumnFillPosition.y);
+                }
+            }
+            else
+            {
+                if (leftColumnCompactRoot != null)
+                {
+                    leftColumnCompactRoot.SetActive(false);
+                }
+
+                for (int i = 0; i < _leftColumnHiddenChildren.Count; i++)
+                {
+                    if (_leftColumnHiddenChildren[i] != null)
+                    {
+                        _leftColumnHiddenChildren[i].SetActive(true);
+                    }
+                }
+
+                _leftColumnHiddenChildren.Clear();
+                leftColumn.sizeDelta = _leftColumnSize;
+                leftColumn.anchoredPosition = _leftColumnPosition;
+                if (leftColumnFill != null)
+                {
+                    leftColumnFill.sizeDelta = _leftColumnFillSize;
+                    leftColumnFill.anchoredPosition = _leftColumnFillPosition;
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_leftColumnFolded)
+            {
+                return;
+            }
+
+            if (compactHpText != null && sourceHpText != null)
+            {
+                compactHpText.text = sourceHpText.text;
+            }
+
+            if (compactSanityText != null && sourceSanityText != null)
+            {
+                compactSanityText.text = sourceSanityText.text;
+            }
+
+            if (compactCorruptionText != null && sourceCorruptionText != null)
+            {
+                compactCorruptionText.text = sourceCorruptionText.text;
+            }
+
+            if (compactSanityFill != null && sourceSanityFill != null)
+            {
+                compactSanityFill.fillAmount = sourceSanityFill.fillAmount;
+            }
+
+            if (compactCorruptionFill != null && sourceCorruptionFill != null)
+            {
+                compactCorruptionFill.fillAmount = sourceCorruptionFill.fillAmount;
+            }
+        }
+
+        // ───────────────────────────── 公开交互 ─────────────────────────────
+
+        /// <summary>M4 兼容：职业页签已取消，调用无效果。</summary>
+        public void SelectProfession(int index)
+        {
+        }
+
+        /// <summary>M4 兼容：旧页签查询，新页面返回 null。</summary>
+        public Button GetProfessionTab(int index)
+        {
+            return null;
+        }
+
+        /// <summary>选中节点（索引按 SkillTreeCatalog.Nodes 顺序，越界自动夹紧）。</summary>
+        public void SelectNode(int index)
+        {
+            if (SkillTreeCatalog.NodeCount <= 0)
+            {
+                return;
+            }
+
+            _selectedIndex = Mathf.Clamp(index, 0, SkillTreeCatalog.NodeCount - 1);
+            _lastStatus = string.Empty;
+            TryEnsureService();
+            RefreshAll();
+            Action<int> handler = NodeSelected;
+            if (handler != null)
+            {
+                handler(_selectedIndex);
+            }
+        }
+
+        /// <summary>按节点 id 选中（找不到时保持当前选中）。</summary>
+        public void SelectNodeById(string nodeId)
+        {
+            SkillTreeNodeDefinition node = SkillTreeCatalog.GetNode(nodeId);
+            if (node == null)
+            {
+                return;
+            }
+
+            SelectNode(IndexOfNode(node.Id));
+        }
+
+        /// <summary>M4 兼容：请求为当前节点加点。</summary>
+        public void RequestAddPoint()
+        {
+            OnUnlockClicked();
+        }
+
+        /// <summary>强制刷新（打开页签、外部数据变化时调用）。</summary>
+        public void RefreshAll()
+        {
+            TryEnsureService();
+            RefreshStaticTexts();
+            RefreshNodeStates();
+            RefreshNodeVisuals();
+            RefreshNodeVisibility();
+            RefreshEdgeVisuals();
+            RefreshDetails();
+            RefreshActionButtons();
+        }
+
+        /// <summary>把画布重置到结构中心（P1-A 视口：内容点 830,710），首屏同时看到核心与两系首层。</summary>
+        public void ResetCanvasView()
+        {
+            RectTransform viewport = GetViewport();
+            if (viewport == null || canvasContent == null)
+            {
+                return;
+            }
+
+            Vector2 viewportSize = viewport.rect.size;
+            if (viewportSize.x <= 0f || viewportSize.y <= 0f)
+            {
+                viewportSize = viewport.sizeDelta;
+            }
+
+            Vector2 contentSize = GetContentSize();
+            Vector2 focus = InitialFocusContentPoint;
+
+            // 内容整体按 CanvasZoom 缩放：宽度 1660*0.68=1128.8 < 1132，整幅 7 列横向完整可见；
+            // 纵向只露出内容点 200 以下的 765 单位：u42 完全隐藏、u1/u40/u41 完整、u9/u23 完整、u36 上沿入镜。
+            float x = viewportSize.x * 0.5f - focus.x * CanvasZoom;
+            float y = -focus.y * CanvasZoom;
+            if (contentSize.x <= viewportSize.x)
+            {
+                x = (viewportSize.x - contentSize.x) * 0.5f;
+            }
+            else
+            {
+                x = Mathf.Clamp(x, viewportSize.x - contentSize.x, 0f);
+            }
+
+            if (contentSize.y <= viewportSize.y)
+            {
+                y = (viewportSize.y - contentSize.y) * 0.5f;
+            }
+            else
+            {
+                y = Mathf.Clamp(y, 0f, contentSize.y - viewportSize.y);
+            }
+
+            canvasContent.anchoredPosition = new Vector2(x, y);
+            RefreshNodeVisibility();
+            RefreshEdgeVisuals();
+        }
+
+        // ───────────────────────────── 画布拖动（自实现平移） ─────────────────────────────
+
+        /// <summary>鼠标左键按下：仅在遮罩视口内开始拖动，避免拖详情区时误平移。</summary>
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            RectTransform viewport = GetViewport();
+            if (viewport == null || canvasContent == null || eventData == null)
+            {
+                return;
+            }
+
+            Camera camera = GetCanvasCamera();
+            if (!RectTransformUtility.RectangleContainsScreenPoint(viewport, eventData.position, camera))
+            {
+                return;
+            }
+
+            _dragging = true;
+            _dragLastPosition = eventData.position;
+        }
+
+        /// <summary>拖动中：按屏幕位移平移内容画布并夹紧到边界内。</summary>
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (!_dragging || canvasContent == null || eventData == null)
+            {
+                return;
+            }
+
+            Canvas rootCanvas = GetRootCanvas();
+            float scale = rootCanvas != null ? rootCanvas.scaleFactor : 1f;
+            if (scale <= 0.0001f)
+            {
+                scale = 1f;
+            }
+
+            Vector2 delta = (eventData.position - _dragLastPosition) / scale;
+            _dragLastPosition = eventData.position;
+            canvasContent.anchoredPosition = canvasContent.anchoredPosition + delta;
+            ClampCanvasPosition();
+            RefreshNodeVisibility();
+            RefreshEdgeVisuals();
+        }
+
+        /// <summary>拖动结束。</summary>
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            _dragging = false;
+        }
+
+        private void ClampCanvasPosition()
+        {
+            RectTransform viewport = GetViewport();
+            if (viewport == null || canvasContent == null)
+            {
+                return;
+            }
+
+            Vector2 viewportSize = viewport.rect.size;
+            Vector2 contentSize = GetContentSize();
+            Vector2 position = canvasContent.anchoredPosition;
+            if (contentSize.x <= viewportSize.x)
+            {
+                position.x = (viewportSize.x - contentSize.x) * 0.5f;
+            }
+            else
+            {
+                position.x = Mathf.Clamp(position.x, viewportSize.x - contentSize.x, 0f);
+            }
+
+            if (contentSize.y <= viewportSize.y)
+            {
+                position.y = (viewportSize.y - contentSize.y) * 0.5f;
+            }
+            else
+            {
+                position.y = Mathf.Clamp(position.y, 0f, contentSize.y - viewportSize.y);
+            }
+
+            canvasContent.anchoredPosition = position;
+        }
+
+        private Vector2 GetContentSize()
+        {
+            Vector2 size = canvasContent != null ? canvasContent.rect.size : Vector2.zero;
+            if (size.x <= 0f || size.y <= 0f)
+            {
+                size = canvasContent != null ? canvasContent.sizeDelta : DefaultCanvasContentSize;
+            }
+
+            // 画布整体缩放后，视口/夹紧逻辑必须用屏幕上的有效尺寸，否则会允许拖出空白。
+            return size * CanvasZoom;
+        }
+
+        private RectTransform GetViewport()
+        {
+            if (canvasContent == null)
+            {
+                return null;
+            }
+
+            return canvasContent.parent as RectTransform;
+        }
+
+        private Canvas GetRootCanvas()
+        {
+            Canvas canvas = GetComponentInParent<Canvas>();
+            return canvas != null ? canvas.rootCanvas : null;
+        }
+
+        private Camera GetCanvasCamera()
+        {
+            Canvas canvas = GetRootCanvas();
+            if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                return null;
+            }
+
+            return canvas.worldCamera;
+        }
+
+        // ───────────────────────────── 构建期辅助（T5SceneBuilder 使用） ─────────────────────────────
+
+        /// <summary>内容画布尺寸：按参考坐标等比缩放，保证 20 节点清晰且不重叠。</summary>
+        public static Vector2 DefaultCanvasContentSize
+        {
+            get { return new Vector2(1660f, 1056f); }
+        }
+
+        /// <summary>画布内边距：参考图最外圈节点（u25/u36）贴边，留白避免被视口裁掉。</summary>
+        public const float CanvasContentPadding = 120f;
+
+        /// <summary>整幅画布的显示缩放：1660*0.68=1128.8 &lt; 1132，七列横向完整入镜。</summary>
+        public const float CanvasZoom = 0.60f;
+
+        /// <summary>缩放后的有效画布尺寸（视口夹紧/拖动使用）。</summary>
+        public static Vector2 ScaledCanvasContentSize
+        {
+            get
+            {
+                Vector2 size = DefaultCanvasContentSize;
+                return new Vector2(size.x * CanvasZoom, size.y * CanvasZoom);
+            }
+        }
+
+        /// <summary>画布内节点中心位置（左上角原点，y 向下为负数）。</summary>
+        public static Vector2 GetContentPosition(SkillTreeNodeDefinition node)
+        {
+            if (node == null)
+            {
+                return Vector2.zero;
+            }
+
+            Vector2 size = DefaultCanvasContentSize;
+            float usableWidth = Mathf.Max(1f, size.x - CanvasContentPadding * 2f);
+            float usableHeight = Mathf.Max(1f, size.y - CanvasContentPadding * 2f);
+            return new Vector2(
+                CanvasContentPadding + node.NormalizedPosition.x * usableWidth,
+                -(CanvasContentPadding + node.NormalizedPosition.y * usableHeight));
+        }
+
+        /// <summary>节点外框尺寸：根节点 132×132，其余 176×80（M5 重制）。</summary>
+        public static Vector2 GetNodeSize(SkillTreeNodeDefinition node)
+        {
+            return node != null && node.Type == SkillTreeNodeType.Root
+                ? new Vector2(132f, 132f)
+                : new Vector2(176f, 96f);
+        }
+
+        /// <summary>P1-A 初始聚焦的内容点（画布左上角原点，y 向下为负）：u1/u40/u41 完整、u36 上沿入镜。</summary>
+        public static readonly Vector2 InitialFocusContentPoint = new Vector2(830f, -215f);
+
+        /// <summary>连线端点/中点位置（左上角原点坐标系，y 向下为负数）。</summary>
+        public static void GetEdgeGeometry(SkillTreeNodeDefinition from, SkillTreeNodeDefinition to,
+            out Vector2 midpoint, out float length, out float angleDegrees)
+        {
+            Vector2 a = GetContentPosition(from);
+            Vector2 b = GetContentPosition(to);
+            midpoint = (a + b) * 0.5f;
+            Vector2 delta = b - a;
+            length = delta.magnitude;
+            angleDegrees = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>按 id 取目录节点，未知返回 null。</summary>
+        public static SkillTreeNodeDefinition GetCatalogNode(string nodeId)
+        {
+            return SkillTreeCatalog.GetNode(nodeId);
+        }
+
+        /// <summary>按索引取目录节点（越界返回 null）。</summary>
+        public static SkillTreeNodeDefinition GetCatalogNode(int index)
+        {
+            IReadOnlyList<SkillTreeNodeDefinition> nodes = SkillTreeCatalog.Nodes;
+            if (index < 0 || index >= nodes.Count)
+            {
+                return null;
+            }
+
+            return nodes[index];
+        }
+
+        /// <summary>目录索引（未知返回 0）。</summary>
+        public static int IndexOfNode(string nodeId)
+        {
+            IReadOnlyList<SkillTreeNodeDefinition> nodes = SkillTreeCatalog.Nodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i] != null && nodes[i].Id == nodeId)
+                {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+
+        // ───────────────────────────── 数据刷新 ─────────────────────────────
+
+        private void TryEnsureService()
+        {
+            PlayerSkillTreeService service = PlayerSkillTreeService.Active;
+            if (service == null)
+            {
+                PlayerSkillController controller = UnityEngine.Object.FindObjectOfType<PlayerSkillController>();
+                if (controller != null)
+                {
+                    service = PlayerSkillTreeService.EnsureFor(controller);
+                }
+            }
+
+            if (service != null && !service.IsInitialized)
+            {
+                TryInitializeFromSave(service);
+            }
+
+            if (service != _service)
+            {
+                UnsubscribeService();
+                _service = service;
+                SubscribeService();
+            }
+        }
+
+        private void TryInitializeFromSave(PlayerSkillTreeService service)
+        {
+            try
+            {
+                ISaveService save = _fallbackSaveService;
+                if (save == null)
+                {
+                    save = new SaveService();
+                    _fallbackSaveService = save;
+                }
+
+                int slotIndex = Mathf.Max(0, RunSessionContext.ActiveSlotIndex);
+                string mercenaryId = string.IsNullOrEmpty(RunSessionContext.ActiveMercenaryId)
+                    ? RunSessionContext.DefaultMercenaryId
+                    : RunSessionContext.ActiveMercenaryId;
+                service.InitializeFromSave(save, slotIndex, mercenaryId);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[SkillTreePlaceholderUI] 技能树从存档初始化失败：" + exception.Message);
+            }
+        }
+
+        private void SubscribeService()
+        {
+            if (_service == null)
+            {
+                return;
+            }
+
+            _service.Changed += HandleServiceChanged;
+        }
+
+        private void UnsubscribeService()
+        {
+            if (_service == null)
+            {
+                return;
+            }
+
+            _service.Changed -= HandleServiceChanged;
+        }
+
+        private void HandleServiceChanged()
+        {
+            RefreshAll();
+        }
+
+        private void RefreshStaticTexts()
+        {
+            if (titleText != null)
+            {
+                titleText.text = "技能树 · 永久成长";
+            }
+
+            if (pointsText != null)
+            {
+                string points = _service != null && _service.IsInitialized
+                    ? _service.AvailablePoints.ToString()
+                    : "--";
+                pointsText.text = PointsPrefix + points;
+            }
+
+            if (expText != null)
+            {
+                if (_service != null && _service.IsInitialized)
+                {
+                    int perPoint = Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+                    int progress = perPoint - Mathf.Clamp(_service.ExpToNextPoint, 0, perPoint);
+                    if (progress >= perPoint)
+                    {
+                        progress = 0;
+                    }
+
+                    expText.text = "击杀进度：" + progress + "/" + perPoint
+                        + "  累计经验：" + _service.SkillKillExp;
+                }
+                else
+                {
+                    expText.text = "击杀进度：--/" + Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+                }
+            }
+
+            if (summaryText != null)
+            {
+                summaryText.text = BuildSummaryText();
+            }
+
+            if (noticeText != null)
+            {
+                noticeText.text = "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待";
+            }
+
+            if (resetViewLabel != null)
+            {
+                resetViewLabel.text = "重置视图";
+            }
+
+            if (pointsHintText != null)
+            {
+                pointsHintText.text = BuildResourceLine();
+            }
+        }
+
+        /// <summary>详情区资源行：实时可用技能点与击杀进度（如 15/30），保证底部区域也能读到。</summary>
+        private string BuildResourceLine()
+        {
+            if (_service == null || !_service.IsInitialized)
+            {
+                return "可用技能点：--  击杀进度：--/"
+                    + Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+            }
+
+            int perPoint = Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+            int progress = perPoint - Mathf.Clamp(_service.ExpToNextPoint, 0, perPoint);
+            if (progress >= perPoint)
+            {
+                progress = 0;
+            }
+
+            return "可用技能点：" + _service.AvailablePoints
+                + "  击杀进度：" + progress + "/" + perPoint;
+        }
+
+        private string BuildSummaryText()
+        {
+            IReadOnlyList<SkillTreeNodeDefinition> nodes = SkillTreeCatalog.Nodes;
+            int total = nodes.Count;
+            int unlocked = 0;
+            int leftTotal = 0;
+            int leftUnlocked = 0;
+            int rightTotal = 0;
+            int rightUnlocked = 0;
+            int shieldTotal = 0;
+            int shieldUnlocked = 0;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                SkillTreeNodeDefinition node = nodes[i];
+                if (node == null)
+                {
+                    continue;
+                }
+
+                bool isUnlocked = _service != null && _service.IsInitialized && _service.IsUnlocked(node.Id);
+                if (node.Id == SkillTreeCatalog.RootNodeId)
+                {
+                    isUnlocked = true;
+                }
+
+                if (isUnlocked)
+                {
+                    unlocked++;
+                }
+
+                string branch = ResolveBranchName(node);
+                if (branch == "剑术分支")
+                {
+                    leftTotal++;
+                    if (isUnlocked)
+                    {
+                        leftUnlocked++;
+                    }
+                }
+                else if (branch == "圣光分支")
+                {
+                    rightTotal++;
+                    if (isUnlocked)
+                    {
+                        rightUnlocked++;
+                    }
+                }
+                else if (branch == "盾卫分支")
+                {
+                    shieldTotal++;
+                    if (isUnlocked)
+                    {
+                        shieldUnlocked++;
+                    }
+                }
+            }
+
+            return "已解锁节点：" + unlocked + "/" + total
+                + "  剑术分支：" + leftUnlocked + "/" + leftTotal
+                + "  圣光分支：" + rightUnlocked + "/" + rightTotal
+                + "  盾卫分支：" + shieldUnlocked + "/" + shieldTotal;
+        }
+
+        private void RefreshNodeStates()
+        {
+            for (int i = 0; i < _states.Length; i++)
+            {
+                SkillTreeNodeDefinition node = GetCatalogNode(i);
+                if (node == null)
+                {
+                    _states[i] = NodeState.Unavailable;
+                    _stateReasons[i] = "未知节点";
+                    continue;
+                }
+
+                if (node.Type == SkillTreeNodeType.Placeholder)
+                {
+                    _states[i] = NodeState.Placeholder;
+                    _stateReasons[i] = "敬请期待";
+                    continue;
+                }
+
+                bool initialized = _service != null && _service.IsInitialized;
+                bool unlocked = initialized && (_service.IsUnlocked(node.Id) || node.Type == SkillTreeNodeType.Root);
+                if (!initialized)
+                {
+                    _states[i] = node.Type == SkillTreeNodeType.Root ? NodeState.Root : NodeState.Unavailable;
+                    _stateReasons[i] = "技能树尚未初始化";
+                    continue;
+                }
+
+                if (unlocked)
+                {
+                    _states[i] = node.Type == SkillTreeNodeType.Root ? NodeState.Root : NodeState.Unlocked;
+                    _stateReasons[i] = "已解锁";
+                    continue;
+                }
+
+                string reason;
+                if (_service.CanUnlock(node.Id, out reason))
+                {
+                    _states[i] = NodeState.Unlockable;
+                    _stateReasons[i] = "可解锁";
+                }
+                else
+                {
+                    _states[i] = NodeState.Locked;
+                    _stateReasons[i] = string.IsNullOrEmpty(reason) ? "未满足前置" : reason;
+                }
+            }
+        }
+
+        private void RefreshNodeVisuals()
+        {
+            for (int i = 0; i < _states.Length; i++)
+            {
+                SkillTreeNodeDefinition node = GetCatalogNode(i);
+                Image background = GetAt(nodeBackgrounds, i);
+                Image border = GetAt(nodeBorders, i);
+                TextMeshProUGUI label = GetAt(nodeLabels, i);
+                TextMeshProUGUI stateLabel = GetAt(nodeStateLabels, i);
+                Image highlight = GetAt(nodeHighlights, i);
+
+                NodeState state = _states[i];
+                Color fill;
+                Color borderColor;
+                Color textColor;
+                string stateText;
+                switch (state)
+                {
+                    case NodeState.Unlocked:
+                        fill = UnlockedFillColor;
+                        borderColor = UnlockedBorderColor;
+                        textColor = UnlockedTextColor;
+                        stateText = "已解锁";
+                        break;
+                    case NodeState.Unlockable:
+                        fill = UnlockableFillColor;
+                        borderColor = UnlockableBorderColor;
+                        textColor = UnlockableTextColor;
+                        stateText = "可解锁";
+                        break;
+                    case NodeState.Locked:
+                        fill = LockedFillColor;
+                        borderColor = LockedBorderColor;
+                        textColor = LockedTextColor;
+                        stateText = "前置未满足";
+                        break;
+                    case NodeState.Placeholder:
+                        fill = PlaceholderFillColor;
+                        borderColor = PlaceholderBorderColor;
+                        textColor = PlaceholderNodeTextColor;
+                        stateText = "敬请期待";
+                        break;
+                    case NodeState.Root:
+                        fill = RootFillColor;
+                        borderColor = UnlockedBorderColor;
+                        textColor = UnlockedTextColor;
+                        stateText = "核心";
+                        break;
+                    default:
+                        fill = LockedFillColor;
+                        borderColor = LockedBorderColor;
+                        textColor = LockedTextColor;
+                        stateText = "未初始化";
+                        break;
+                }
+
+                if (background != null)
+                {
+                    background.color = fill;
+                }
+
+                if (border != null)
+                {
+                    SetNodeBorderColor(border, borderColor);
+                }
+
+                if (label != null)
+                {
+                    label.color = textColor;
+                    label.text = node != null ? SafeText(node.DisplayName) : "未知节点";
+                }
+
+                if (stateLabel != null)
+                {
+                    stateLabel.color = textColor;
+                    stateLabel.text = stateText;
+                }
+
+                if (highlight != null)
+                {
+                    highlight.enabled = i == _selectedIndex;
+                    highlight.color = SelectionColor;
+                }
+
+                Button button = GetAt(nodeButtons, i);
+                if (button != null)
+                {
+                    button.interactable = state != NodeState.Unavailable;
+                }
+            }
+        }
+
+        /// <summary>占位卡边框是「DashedBorder」容器下的多段虚线，需整组统一着色。</summary>
+        private static void SetNodeBorderColor(Image border, Color color)
+        {
+            if (border == null)
+            {
+                return;
+            }
+
+            border.color = color;
+            Transform parent = border.transform.parent;
+            if (parent == null || parent.name != "DashedBorder")
+            {
+                return;
+            }
+
+            Image[] dashes = parent.GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < dashes.Length; i++)
+            {
+                if (dashes[i] != null)
+                {
+                    dashes[i].color = color;
+                }
+            }
+        }
+
+        /// <summary>视口外的节点整卡隐藏，避免贴边露出半截卡或压到详情面板；拖回视口后再显示。</summary>
+        private void RefreshNodeVisibility()
+        {
+            RectTransform viewport = GetViewport();
+            if (viewport == null || nodeButtons == null)
+            {
+                return;
+            }
+
+            Rect viewportRect = GetWorldRect(viewport);
+            for (int i = 0; i < _states.Length; i++)
+            {
+                Button button = GetAt(nodeButtons, i);
+                RectTransform rect = button != null ? button.transform as RectTransform : null;
+                if (rect == null)
+                {
+                    continue;
+                }
+
+                bool visible = OverlapRatio(viewportRect, GetWorldRect(rect)) >= 0.98f;
+                if (rect.gameObject.activeSelf != visible)
+                {
+                    rect.gameObject.SetActive(visible);
+                }
+            }
+
+            // 分支标题条与卡片同一规则：未完整入镜就整条隐藏，避免视口边缘只剩「术」「圣」孤字。
+            if (_branchBanners == null)
+            {
+                _branchBanners = new List<RectTransform>();
+                if (canvasContent != null)
+                {
+                    for (int i = 0; i < canvasContent.childCount; i++)
+                    {
+                        Transform child = canvasContent.GetChild(i);
+                        if (child != null && child.name.StartsWith("BranchBanner_"))
+                        {
+                            _branchBanners.Add(child as RectTransform);
+                        }
+                    }
+                }
+            }
+
+            for (int i = 0; i < _branchBanners.Count; i++)
+            {
+                RectTransform banner = _branchBanners[i];
+                if (banner == null)
+                {
+                    continue;
+                }
+
+                bool visible = OverlapRatio(viewportRect, GetWorldRect(banner)) >= 0.99f;
+                if (banner.gameObject.activeSelf != visible)
+                {
+                    banner.gameObject.SetActive(visible);
+                }
+            }
+        }
+
+        private static Rect GetWorldRect(RectTransform rect)
+        {
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        /// <summary>卡片落在视口内的面积比例：未完整入镜即整卡隐藏，拖回后再显示（避免半截卡/浮字）。</summary>
+        private static float OverlapRatio(Rect viewport, Rect card)
+        {
+            float xMin = Mathf.Max(viewport.xMin, card.xMin);
+            float xMax = Mathf.Min(viewport.xMax, card.xMax);
+            float yMin = Mathf.Max(viewport.yMin, card.yMin);
+            float yMax = Mathf.Min(viewport.yMax, card.yMax);
+            if (xMax <= xMin || yMax <= yMin)
+            {
+                return 0f;
+            }
+
+            float area = Mathf.Max(1f, card.width * card.height);
+            return (xMax - xMin) * (yMax - yMin) / area;
+        }
+
+        private bool IsNodeOnScreen(string nodeId)
+        {
+            int index = IndexOfNode(nodeId);
+            Button button = index >= 0 ? GetAt(nodeButtons, index) : null;
+            return button == null || button.gameObject.activeSelf;
+        }
+
+        private void RefreshEdgeVisuals()
+        {
+            IReadOnlyList<SkillTreeEdgeDefinition> edges = SkillTreeCatalog.Edges;
+            int edgeCount = Mathf.Min(ExpectedEdgeCount, edges.Count);
+            for (int i = 0; i < edgeCount; i++)
+            {
+                Image line = GetAt(edgeImages, i);
+                RectTransform group = GetAt(nodeLinkGroups, i);
+                if (line == null && group == null)
+                {
+                    continue;
+                }
+
+                SkillTreeEdgeDefinition edge = edges[i];
+                int fromIndex = edge != null ? IndexOfNode(edge.From) : -1;
+                int toIndex = edge != null ? IndexOfNode(edge.To) : -1;
+                if (fromIndex < 0 || toIndex < 0)
+                {
+                    SetEdgeGroupColor(group, line, EdgeLockedColor, false);
+                    continue;
+                }
+
+                SkillTreeNodeDefinition fromNode = GetCatalogNode(fromIndex);
+                NodeState fromState = _states[fromIndex];
+                NodeState toState = _states[toIndex];
+
+                Color color;
+                // 任一端节点在视口外（u36/u42/u24 等）时整组连线隐藏，避免视口边缘留下孤立短线/折段。
+                bool visible = IsNodeOnScreen(edge.From) && IsNodeOnScreen(edge.To);
+                if (toState == NodeState.Placeholder || fromState == NodeState.Placeholder)
+                {
+                    color = EdgePlaceholderColor;
+                }
+                else if (toState == NodeState.Unlocked || toState == NodeState.Root)
+                {
+                    Color branch = BranchColorOf(fromNode);
+                    branch.a = 0.95f;
+                    color = branch;
+                }
+                else if (toState == NodeState.Unlockable)
+                {
+                    color = EdgeUnlockableColor;
+                }
+                else
+                {
+                    color = EdgeLockedColor;
+                }
+
+                SetEdgeGroupColor(group, line, color, visible);
+            }
+
+            for (int i = edgeCount; i < ExpectedEdgeCount; i++)
+            {
+                Image line = GetAt(edgeImages, i);
+                RectTransform group = GetAt(nodeLinkGroups, i);
+                SetEdgeGroupColor(group, line, EdgeLockedColor, false);
+            }
+        }
+
+        private static void SetEdgeGroupColor(RectTransform group, Image fallback, Color color, bool visible)
+        {
+            if (group != null)
+            {
+                group.gameObject.SetActive(visible);
+                Image[] images = group.GetComponentsInChildren<Image>(true);
+                for (int i = 0; i < images.Length; i++)
+                {
+                    if (images[i] != null)
+                    {
+                        images[i].color = color;
+                    }
+                }
+            }
+
+            if (fallback != null)
+            {
+                fallback.color = color;
+                fallback.enabled = visible;
+            }
+        }
+
+        private void RefreshDetails()
+        {
+            SkillTreeNodeDefinition node = CurrentNode;
+            if (node == null)
+            {
+                if (descriptionTitleText != null) descriptionTitleText.text = "节点详情";
+                if (descriptionMetaText != null) descriptionMetaText.text = string.Empty;
+                if (descriptionText != null) descriptionText.text = string.Empty;
+                if (detailStatusText != null) detailStatusText.text = string.Empty;
+                return;
+            }
+
+            NodeState state = _states[Mathf.Clamp(_selectedIndex, 0, _states.Length - 1)];
+            if (descriptionTitleText != null)
+            {
+                descriptionTitleText.text = SafeText(node.DisplayName);
+                descriptionTitleText.color = state == NodeState.Placeholder
+                    ? PlaceholderNodeTextColor
+                    : (state == NodeState.Unlockable ? UnlockableFillColor : UnlockedFillColor);
+            }
+
+            if (descriptionMetaText != null)
+            {
+                string costText = node.PointCost > 0 ? node.PointCost + " 点" : "免费";
+                descriptionMetaText.text = "分支：" + ResolveBranchName(node)
+                    + "  类型：" + TypeLabelOf(node)
+                    + "  消耗：" + costText
+                    + "  状态：" + StateTextOf(state);
+            }
+
+            if (descriptionText != null)
+            {
+                string effect = SafeText(node.Description);
+                if (node.Type == SkillTreeNodeType.SkillUnlock)
+                {
+                    effect = effect + "\n解锁技能：《" + SafeText(node.DisplayName) + "》，装配到 Q/E 槽后可在战斗中使用。";
+                }
+
+                if (node.Type == SkillTreeNodeType.Placeholder)
+                {
+                    effect = effect + "\n该节点为【占位符】，后续版本开放，敬请期待。";
+                }
+
+                if (ResolveBranchName(node) == "双分支汇聚" && node.Prerequisites != null
+                    && node.Prerequisites.Count > 1)
+                {
+                    effect = effect + "\n双分支交点：需同时满足 剑术分支 与 圣光分支。";
+                }
+
+                descriptionText.text = effect;
+            }
+
+            if (detailStatusText != null)
+            {
+                detailStatusText.text = string.IsNullOrEmpty(_lastStatus)
+                    ? BuildNodeHint(node, state)
+                    : _lastStatus;
+                detailStatusText.color = MutedColor;
+            }
+        }
+
+        /// <summary>详情区状态行：优先展示前置条件与满足状态，再附当前可操作性结论。</summary>
+        private string BuildNodeHint(SkillTreeNodeDefinition node, NodeState state)
+        {
+            string prerequisites = BuildPrerequisiteCompact(node);
+
+            if (state == NodeState.Placeholder)
+            {
+                return prerequisites + " · 敬请期待";
+            }
+
+            if (state == NodeState.Unlocked || state == NodeState.Root)
+            {
+                if (node.Type == SkillTreeNodeType.SkillUnlock)
+                {
+                    return prerequisites + " · 已解锁（可装配）";
+                }
+
+                return prerequisites + " · 已解锁";
+            }
+
+            if (_service == null || !_service.IsInitialized)
+            {
+                return prerequisites + " · 技能树未初始化";
+            }
+
+            if (_service.CanUnlock(node.Id))
+            {
+                return prerequisites + " · 可学习（" + node.PointCost + " 点）";
+            }
+
+            return prerequisites + (_service.AvailablePoints < node.PointCost
+                ? " · 技能点不足"
+                : " · 前置未满足");
+        }
+
+        /// <summary>紧凑前置条件文本，用于 800 宽的详情状态行。</summary>
+        private string BuildPrerequisiteCompact(SkillTreeNodeDefinition node)
+        {
+            IReadOnlyList<string> prerequisites = node != null ? node.Prerequisites : null;
+            if (prerequisites == null || prerequisites.Count == 0)
+            {
+                return "前置：无（起始节点）";
+            }
+
+            System.Text.StringBuilder builder = new System.Text.StringBuilder("前置：");
+            for (int i = 0; i < prerequisites.Count; i++)
+            {
+                string prerequisiteId = prerequisites[i];
+                SkillTreeNodeDefinition prerequisite = SkillTreeCatalog.GetNode(prerequisiteId);
+                string name = prerequisite != null ? SafeText(prerequisite.DisplayName) : prerequisiteId;
+                if (!string.IsNullOrEmpty(name) && name.StartsWith(prerequisiteId + " ", System.StringComparison.Ordinal))
+                {
+                    name = name.Substring(prerequisiteId.Length + 1);
+                }
+                bool satisfied = prerequisite != null && prerequisite.Type == SkillTreeNodeType.Root;
+                if (!satisfied && _service != null && _service.IsInitialized)
+                {
+                    satisfied = _service.IsUnlocked(prerequisiteId);
+                }
+
+                if (i > 0)
+                {
+                    builder.Append(" · ");
+                }
+
+                builder.Append(name)
+                    .Append(satisfied ? "【已解锁】" : "【未解锁】");
+            }
+
+            return builder.ToString();
+        }
+
+        private void RefreshActionButtons()
+        {
+            SkillTreeNodeDefinition node = CurrentNode;
+            bool initialized = _service != null && _service.IsInitialized;
+            bool isSkill = node != null && node.Type == SkillTreeNodeType.SkillUnlock;
+            bool unlocked = initialized && node != null
+                && (_service.IsUnlocked(node.Id) || node.Type == SkillTreeNodeType.Root);
+            bool canUnlock = initialized && node != null && _service.CanUnlock(node.Id);
+
+            if (addPointButton != null)
+            {
+                addPointButton.interactable = initialized && node != null && canUnlock
+                    && node.Type != SkillTreeNodeType.Placeholder && node.Type != SkillTreeNodeType.Root;
+            }
+
+            if (addPointLabel != null)
+            {
+                if (node == null)
+                {
+                    addPointLabel.text = "未选择节点";
+                }
+                else if (node.Type == SkillTreeNodeType.Placeholder)
+                {
+                    addPointLabel.text = "敬请期待";
+                }
+                else if (node.Type == SkillTreeNodeType.Root)
+                {
+                    addPointLabel.text = "起始节点";
+                }
+                else if (unlocked)
+                {
+                    addPointLabel.text = "已解锁";
+                }
+                else if (!initialized)
+                {
+                    addPointLabel.text = "技能树未初始化";
+                }
+                else if (canUnlock)
+                {
+                    addPointLabel.text = "学习并加点（" + node.PointCost + " 点）";
+                }
+                else
+                {
+                    addPointLabel.text = "暂不可加点";
+                }
+            }
+
+            if (equipQButton != null)
+            {
+                equipQButton.gameObject.SetActive(node != null && isSkill);
+                equipQButton.interactable = isSkill && unlocked;
+            }
+
+            if (equipEButton != null)
+            {
+                equipEButton.gameObject.SetActive(node != null && isSkill);
+                equipEButton.interactable = isSkill && unlocked;
+            }
+
+            if (equipQLabel != null)
+            {
+                equipQLabel.text = !isSkill ? "装配到 Q 槽" : (unlocked ? "装配到 Q 槽" : "未解锁");
+            }
+
+            if (equipELabel != null)
+            {
+                equipELabel.text = !isSkill ? "装配到 E 槽" : (unlocked ? "装配到 E 槽" : "未解锁");
+            }
+        }
+
+        // ───────────────────────────── 按钮回调 ─────────────────────────────
+
+        private void OnUnlockClicked()
+        {
+            SkillTreeNodeDefinition node = CurrentNode;
+            if (node == null || _service == null || !_service.IsInitialized)
+            {
+                _lastStatus = "技能树尚未初始化，无法加点。";
+                RefreshDetails();
+                return;
+            }
+
+            string reason;
+            if (_service.TryUnlock(node.Id, out reason))
+            {
+                _lastStatus = "已解锁【" + SafeText(node.DisplayName) + "】。";
+            }
+            else
+            {
+                _lastStatus = string.IsNullOrEmpty(reason) ? "加点失败。" : reason;
+            }
+
+            RefreshAll();
+        }
+
+        private void OnEquipClicked(int slotIndex)
+        {
+            SkillTreeNodeDefinition node = CurrentNode;
+            if (node == null || _service == null || !_service.IsInitialized)
+            {
+                _lastStatus = "技能树尚未初始化，无法装配。";
+                RefreshDetails();
+                return;
+            }
+
+            string reason;
+            bool equipped = _service.TryEquipUnlockedSkill(node.Id, slotIndex, out reason);
+            _lastStatus = string.IsNullOrEmpty(reason)
+                ? (equipped ? "已装配。" : "装配失败。")
+                : reason;
+
+            if (equipped)
+            {
+                RefreshHudSkills();
+            }
+
+            RefreshAll();
+        }
+
+        private void RefreshHudSkills()
+        {
+            PlayerSkillController controller = GetPlayerSkillController();
+            if (controller == null)
+            {
+                return;
+            }
+
+            // SetSlotDefinition 会触发 PlayerSkillController.SlotDefinitionChanged，
+            // PlayerHudUI.BindSkills 已订阅该事件并刷新技能图标与冷却。
+            PlayerHudUI hud = UnityEngine.Object.FindObjectOfType<PlayerHudUI>();
+            if (hud != null && !hud.AreSkillsBound)
+            {
+                hud.BindSkills(controller);
+            }
+        }
+
+        private PlayerSkillController GetPlayerSkillController()
+        {
+            if (_service != null && _service.gameObject != null)
+            {
+                PlayerSkillController own = _service.GetComponent<PlayerSkillController>();
+                if (own != null)
+                {
+                    return own;
+                }
+            }
+
+            return UnityEngine.Object.FindObjectOfType<PlayerSkillController>();
+        }
+
+        private void OnResetViewClicked()
+        {
+            ResetCanvasView();
+            _lastStatus = "画布已重置到结构中心。";
+            RefreshDetails();
+        }
+
+        private void OnNodeClicked(int index)
+        {
+            SelectNode(index);
+        }
+
+        // ───────────────────────────── 绑定与解绑 ─────────────────────────────
+
+        private void WireAll()
+        {
+            if (_wired)
+            {
+                return;
+            }
+
+            _wired = true;
+            WireButtonArray(nodeButtons, OnNodeClicked);
+
+            if (resetViewButton != null)
+            {
+                resetViewButton.onClick.AddListener(OnResetViewClicked);
+            }
+
+            if (addPointButton != null)
+            {
+                addPointButton.onClick.AddListener(OnUnlockClicked);
+            }
+
+            if (equipQButton != null)
+            {
+                equipQButton.onClick.AddListener(OnEquipQClicked);
+            }
+
+            if (equipEButton != null)
+            {
+                equipEButton.onClick.AddListener(OnEquipEClicked);
+            }
+        }
+
+        private void UnwireAll()
+        {
+            if (!_wired)
+            {
+                return;
+            }
+
+            _wired = false;
+            UnwireButtonArray(nodeButtons);
+
+            if (resetViewButton != null)
+            {
+                resetViewButton.onClick.RemoveListener(OnResetViewClicked);
+            }
+
+            if (addPointButton != null)
+            {
+                addPointButton.onClick.RemoveListener(OnUnlockClicked);
+            }
+
+            if (equipQButton != null)
+            {
+                equipQButton.onClick.RemoveListener(OnEquipQClicked);
+            }
+
+            if (equipEButton != null)
+            {
+                equipEButton.onClick.RemoveListener(OnEquipEClicked);
+            }
+        }
+
+        private void OnEquipQClicked()
+        {
+            OnEquipClicked(PlayerSkillController.SlotQ);
+        }
+
+        private void OnEquipEClicked()
+        {
+            OnEquipClicked(PlayerSkillController.SlotE);
+        }
+
+        private static void WireButtonArray(Button[] buttons, Action<int> handler)
+        {
+            if (buttons == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = buttons[i];
+                if (button == null)
+                {
+                    continue;
+                }
+
+                int index = i;
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(delegate { handler(index); });
+            }
+        }
+
+        private static void UnwireButtonArray(Button[] buttons)
+        {
+            if (buttons == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] != null)
+                {
+                    buttons[i].onClick.RemoveAllListeners();
+                }
+            }
+        }
+
+        // ───────────────────────────── 文本与分支辅助 ─────────────────────────────
+
+        /// <summary>替换 cat SDF 可能缺字的符号，保证 TextMeshPro 正常显示。</summary>
+        public static string SafeText(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return string.Empty;
+            }
+
+            return text
+                .Replace('「', '【')
+                .Replace('」', '】')
+                .Replace('★', '*')
+                .Replace('●', '*')
+                .Replace('→', '-');
+        }
+
+        /// <summary>分支归属：核心 / 剑术分支 / 圣光分支 / 盾卫分支 / 双分支汇聚。</summary>
+        public static string ResolveBranchName(SkillTreeNodeDefinition node)
+        {
+            if (node == null)
+            {
+                return "未知";
+            }
+
+            if (node.Type == SkillTreeNodeType.Root || node.Id == SkillTreeCatalog.RootNodeId)
+            {
+                return "核心";
+            }
+
+            if (node.Id == "u3")
+            {
+                return "剑术分支";
+            }
+
+            if (node.Id == "u4")
+            {
+                return "圣光分支";
+            }
+
+            if (node.Id == "u1")
+            {
+                return "盾卫分支";
+            }
+
+            bool sword = false;
+            bool holy = false;
+            bool shield = false;
+            CollectBranches(node, 0, ref sword, ref holy, ref shield);
+            if (sword && holy)
+            {
+                return "双分支汇聚";
+            }
+
+            if (shield)
+            {
+                return "盾卫分支";
+            }
+
+            if (sword)
+            {
+                return "剑术分支";
+            }
+
+            if (holy)
+            {
+                return "圣光分支";
+            }
+
+            return "核心";
+        }
+
+        private static void CollectBranches(
+            SkillTreeNodeDefinition node, int depth, ref bool sword, ref bool holy, ref bool shield)
+        {
+            if (node == null || depth > 8)
+            {
+                return;
+            }
+
+            IReadOnlyList<string> prerequisites = node.Prerequisites;
+            for (int i = 0; i < prerequisites.Count; i++)
+            {
+                string prerequisite = prerequisites[i];
+                if (prerequisite == "u3")
+                {
+                    sword = true;
+                    continue;
+                }
+
+                if (prerequisite == "u4")
+                {
+                    holy = true;
+                    continue;
+                }
+
+                if (prerequisite == "u1")
+                {
+                    shield = true;
+                    continue;
+                }
+
+                if (prerequisite == SkillTreeCatalog.RootNodeId)
+                {
+                    continue;
+                }
+
+                CollectBranches(SkillTreeCatalog.GetNode(prerequisite), depth + 1, ref sword, ref holy, ref shield);
+            }
+        }
+
+        /// <summary>节点分支主色（连线与图标使用）。</summary>
+        public static Color BranchColorOf(SkillTreeNodeDefinition node)
+        {
+            if (node == null)
+            {
+                return TerminalBranchColor;
+            }
+
+            switch (node.Id)
+            {
+                case "u3":
+                case "u7":
+                case "u10":
+                case "u8":
+                case "u11":
+                    return SwordBranchColor;
+                case "u4":
+                case "u22":
+                case "u19":
+                case "u21":
+                case "u20":
+                case "u25":
+                case "u24":
+                    return HolyBranchColor;
+                case "u1":
+                case "u40":
+                case "u41":
+                case "u42":
+                    return ShieldBranchColor;
+                default:
+                    return TerminalBranchColor;
+            }
+        }
+
+        /// <summary>节点类型标签：占位符保持 [占位符] 文案供探针与 UI 识别。</summary>
+        public static string TypeLabelOf(SkillTreeNodeDefinition node)
+        {
+            if (node == null)
+            {
+                return "未知";
+            }
+
+            switch (node.Type)
+            {
+                case SkillTreeNodeType.Root:
+                    return "起始节点";
+                case SkillTreeNodeType.StatBoost:
+                    return "属性加成";
+                case SkillTreeNodeType.SkillUnlock:
+                    return "技能解锁";
+                case SkillTreeNodeType.Placeholder:
+                    return "[占位符]";
+                default:
+                    return "未知";
+            }
+        }
+
+        /// <summary>节点强调色（M4 兼容：属性青蓝 / 技能金橙 / 占位灰暗）。</summary>
         public static Color AccentOf(NodeKind kind)
         {
             switch (kind)
@@ -376,7 +2191,7 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>节点类型文字色。</summary>
+        /// <summary>节点标签色（M4 兼容）。</summary>
         public static Color LabelColorOf(NodeKind kind)
         {
             switch (kind)
@@ -390,7 +2205,7 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>节点类型短标签。</summary>
+        /// <summary>节点徽标文案（M4 兼容）。</summary>
         public static string BadgeOf(NodeKind kind)
         {
             switch (kind)
@@ -404,7 +2219,7 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>节点类型中文全称。</summary>
+        /// <summary>节点类型名称（M4 兼容）。</summary>
         public static string TypeNameOf(NodeKind kind)
         {
             switch (kind)
@@ -414,497 +2229,76 @@ namespace Rouge.Battle.UI
                 case NodeKind.SkillUnlock:
                     return "技能解锁";
                 default:
-                    return "纯占位符";
+                    return "占位符";
             }
         }
 
-        /// <summary>获取职业页签按钮（Wave 2 探针可用来断言页签可点击）。</summary>
-        public Button GetProfessionTab(int index)
+        /// <summary>按旧槽位索引取节点定义（M4 兼容，越界返回最后一条）。</summary>
+        public static NodeDefinition GetNodeDefinition(int index)
         {
-            if (professionTabs == null || index < 0 || index >= professionTabs.Length)
+            if (NodeCatalog == null || NodeCatalog.Length == 0)
+            {
+                return default(NodeDefinition);
+            }
+
+            return NodeCatalog[Mathf.Clamp(index, 0, NodeCatalog.Length - 1)];
+        }
+
+        private static string StateTextOf(NodeState state)
+        {
+            switch (state)
+            {
+                case NodeState.Unlocked:
+                    return "已解锁";
+                case NodeState.Unlockable:
+                    return "可解锁";
+                case NodeState.Locked:
+                    return "未满足前置";
+                case NodeState.Placeholder:
+                    return "[占位符]";
+                case NodeState.Root:
+                    return "核心";
+                default:
+                    return "未初始化";
+            }
+        }
+
+        private string BuildPrerequisiteLabel(SkillTreeNodeDefinition node)
+        {
+            IReadOnlyList<string> prerequisites = node.Prerequisites;
+            if (prerequisites.Count == 0)
+            {
+                return "前置条件：无（起始节点）";
+            }
+
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
+            builder.Append("前置条件：");
+            for (int i = 0; i < prerequisites.Count; i++)
+            {
+                SkillTreeNodeDefinition prerequisite = SkillTreeCatalog.GetNode(prerequisites[i]);
+                string name = prerequisite != null ? SafeText(prerequisite.DisplayName) : prerequisites[i];
+                bool satisfied = _service != null && _service.IsInitialized
+                    && _service.IsUnlocked(prerequisites[i]);
+                if (prerequisite != null && prerequisite.Type == SkillTreeNodeType.Root)
+                {
+                    satisfied = true;
+                }
+
+                builder.Append("\n- ").Append(name)
+                    .Append(satisfied ? " 【已解锁】" : " 【未解锁】");
+            }
+
+            return builder.ToString();
+        }
+
+        private static T GetAt<T>(T[] array, int index) where T : class
+        {
+            if (array == null || index < 0 || index >= array.Length)
             {
                 return null;
             }
 
-            return professionTabs[index];
+            return array[index];
         }
-
-        /// <summary>进行中的 18 节点数据（供 T5SceneBuilder 与探针读取）。</summary>
-        public static NodeDefinition GetNodeDefinition(int globalIndex)
-        {
-            return NodeCatalog[Mathf.Clamp(globalIndex, 0, NodeTotal - 1)];
-        }
-
-        private void Awake()
-        {
-            EnsureWired();
-            RefreshStaticLabels();
-            ApplyLayout();
-        }
-
-        private void OnEnable()
-        {
-            EnsureWired();
-            ApplyLayout();
-        }
-
-        private void OnDestroy()
-        {
-            Unwire();
-        }
-
-        /// <summary>切换职业页签（只切显示，不改任何数值）。</summary>
-        public void SelectProfession(int index)
-        {
-            if (!UsesProfessionLayout)
-            {
-                return;
-            }
-
-            activeProfessionIndex = Mathf.Clamp(index, 0, Professions - 1);
-            ApplyLayout();
-        }
-
-        /// <summary>选中某个节点（多职业布局下为当前职业内序号）：只切换详情区文本，不改任何数值。</summary>
-        public void SelectNode(int index)
-        {
-            int count = NodeCount;
-            if (count <= 0)
-            {
-                return;
-            }
-
-            selectedNodeIndex = Mathf.Clamp(index, 0, count - 1);
-
-            if (!UsesProfessionLayout)
-            {
-                ApplyLegacyDetails(selectedNodeIndex);
-                return;
-            }
-
-            int profession = Mathf.Clamp(activeProfessionIndex, 0, Professions - 1);
-            professionSelections[profession] = selectedNodeIndex;
-            int global = profession * NodesPerProfession + selectedNodeIndex;
-            ApplyNodeDetails(global);
-            ApplySelectionVisuals(global);
-            ApplyLinkStates(global);
-        }
-
-        /// <summary>模拟点击加点按钮：只播报占位提示。</summary>
-        public void RequestAddPoint()
-        {
-            if (noticeText != null)
-            {
-                noticeText.text = AddPointNotice;
-            }
-        }
-
-        private void ApplyLayout()
-        {
-            ApplyProfessionVisibility();
-            UpdateTabVisuals();
-            int profession = Mathf.Clamp(activeProfessionIndex, 0, Professions - 1);
-            SelectNode(professionSelections[profession]);
-        }
-
-        private void ApplyProfessionVisibility()
-        {
-            if (!UsesProfessionLayout)
-            {
-                return;
-            }
-
-            int profession = Mathf.Clamp(activeProfessionIndex, 0, Professions - 1);
-            for (int i = 0; i < nodeButtons.Length && i < NodeTotal; i++)
-            {
-                if (nodeButtons[i] == null)
-                {
-                    continue;
-                }
-
-                bool visible = i / NodesPerProfession == profession;
-                if (nodeButtons[i].gameObject.activeSelf != visible)
-                {
-                    nodeButtons[i].gameObject.SetActive(visible);
-                }
-            }
-
-            if (nodeLinkGroups != null)
-            {
-                for (int i = 0; i < nodeLinkGroups.Length && i < NodeTotal; i++)
-                {
-                    RectTransform group = nodeLinkGroups[i];
-                    if (group == null)
-                    {
-                        continue;
-                    }
-
-                    bool visible = i / NodesPerProfession == profession;
-                    if (group.gameObject.activeSelf != visible)
-                    {
-                        group.gameObject.SetActive(visible);
-                    }
-                }
-            }
-        }
-
-        private void UpdateTabVisuals()
-        {
-            if (!UsesProfessionLayout)
-            {
-                return;
-            }
-
-            for (int i = 0; i < professionTabs.Length && i < Professions; i++)
-            {
-                if (professionTabHighlights != null && i < professionTabHighlights.Length
-                    && professionTabHighlights[i] != null)
-                {
-                    professionTabHighlights[i].enabled = i == activeProfessionIndex;
-                }
-
-                if (professionTabLabels != null && i < professionTabLabels.Length
-                    && professionTabLabels[i] != null)
-                {
-                    professionTabLabels[i].color = i == activeProfessionIndex ? TextColor : MutedColor;
-                }
-            }
-        }
-
-        private void ApplyNodeDetails(int global)
-        {
-            NodeDefinition definition = NodeCatalog[Mathf.Clamp(global, 0, NodeTotal - 1)];
-            Color accent = AccentOf(definition.Kind);
-
-            if (descriptionTitleText != null)
-            {
-                descriptionTitleText.text = BadgeOf(definition.Kind) + " " + definition.Title;
-                descriptionTitleText.color = accent;
-            }
-
-            if (descriptionMetaText != null)
-            {
-                descriptionMetaText.text = "所属职业：" + definition.Profession
-                    + " ｜ 节点类型：" + BadgeOf(definition.Kind) + " " + TypeNameOf(definition.Kind)
-                    + " ｜ 前置节点：" + BuildPrerequisiteLabel(global);
-                descriptionMetaText.color = MutedColor;
-            }
-
-            if (descriptionText != null)
-            {
-                // 占位声明统一由下方 noticeText 显示，详情正文不再重复拼一遍，避免实机同屏出现两条相同提示。
-                descriptionText.text = "具体效果：" + definition.Effect;
-                descriptionText.color = TextColor;
-            }
-
-            if (noticeText != null)
-            {
-                noticeText.text = PlaceholderNotice;
-            }
-        }
-
-        private void ApplyLegacyDetails(int index)
-        {
-            string title = nodeLabels != null && index >= 0 && index < nodeLabels.Length && nodeLabels[index] != null
-                ? nodeLabels[index].text
-                : (LegacyNodeNames.Length > index ? LegacyNodeNames[index] : "技能节点 " + (index + 1));
-            string effect = LegacyNodeDescriptions.Length > index
-                ? LegacyNodeDescriptions[index]
-                : "该节点的具体效果尚未定义。";
-
-            if (descriptionTitleText != null)
-            {
-                descriptionTitleText.text = title;
-                descriptionTitleText.color = TextColor;
-            }
-
-            if (descriptionMetaText != null)
-            {
-                descriptionMetaText.text = "所属职业：通用 ｜ 节点类型：未分类 ｜ 前置节点：无";
-                descriptionMetaText.color = MutedColor;
-            }
-
-            if (descriptionText != null)
-            {
-                descriptionText.text = "具体效果：" + effect;
-                descriptionText.color = TextColor;
-            }
-
-            if (noticeText != null)
-            {
-                noticeText.text = PlaceholderNotice;
-            }
-        }
-
-        private void ApplySelectionVisuals(int global)
-        {
-            if (nodeHighlights == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < nodeHighlights.Length && i < NodeTotal; i++)
-            {
-                if (nodeHighlights[i] != null)
-                {
-                    nodeHighlights[i].enabled = i == global;
-                }
-            }
-        }
-
-        private void ApplyLinkStates(int global)
-        {
-            if (nodeLinkGroups == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < nodeLinkGroups.Length && i < NodeTotal; i++)
-            {
-                RectTransform group = nodeLinkGroups[i];
-                if (group == null)
-                {
-                    continue;
-                }
-
-                bool onChain = IsAncestorOrSelf(i, global);
-                Color color = AccentOf(NodeCatalog[i].Kind);
-                color.a = onChain ? 0.95f : 0.28f;
-
-                Image[] segments = group.GetComponentsInChildren<Image>(true);
-                for (int s = 0; s < segments.Length; s++)
-                {
-                    if (segments[s] != null)
-                    {
-                        segments[s].color = color;
-                    }
-                }
-            }
-        }
-
-        private string BuildPrerequisiteLabel(int global)
-        {
-            NodeDefinition definition = NodeCatalog[Mathf.Clamp(global, 0, NodeTotal - 1)];
-            if (definition.PrerequisiteA < 0)
-            {
-                return "无（职业根节点）";
-            }
-
-            string label = NodeCatalog[definition.PrerequisiteA].Title;
-            if (definition.PrerequisiteB >= 0)
-            {
-                label += "、" + NodeCatalog[definition.PrerequisiteB].Title;
-            }
-
-            return label;
-        }
-
-        /// <summary>判断 candidate 是否为 node 的祖先节点或自身（仅依赖 18 节点表，防环）。</summary>
-        private static bool IsAncestorOrSelf(int candidate, int node)
-        {
-            if (candidate == node)
-            {
-                return true;
-            }
-
-            return HasPrerequisite(node, candidate, 0);
-        }
-
-        /// <summary>沿 A/B 两条前置链递归查找祖先，显式深度上限避免脏数据成环。</summary>
-        private static bool HasPrerequisite(int node, int candidate, int depth)
-        {
-            if (node < 0 || node >= NodeTotal || depth > NodeTotal)
-            {
-                return false;
-            }
-
-            NodeDefinition definition = NodeCatalog[node];
-            if (definition.PrerequisiteA == candidate || definition.PrerequisiteB == candidate)
-            {
-                return true;
-            }
-
-            if (definition.PrerequisiteA >= 0 && HasPrerequisite(definition.PrerequisiteA, candidate, depth + 1))
-            {
-                return true;
-            }
-
-            return definition.PrerequisiteB >= 0 && HasPrerequisite(definition.PrerequisiteB, candidate, depth + 1);
-        }
-
-        private void EnsureWired()
-        {
-            if (wired)
-            {
-                return;
-            }
-
-            if (nodeButtons != null)
-            {
-                for (int i = 0; i < nodeButtons.Length; i++)
-                {
-                    int index = i;
-                    if (nodeButtons[i] != null)
-                    {
-                        nodeButtons[i].onClick.AddListener(delegate { HandleNodeClicked(index); });
-                    }
-                }
-            }
-
-            if (professionTabs != null)
-            {
-                for (int i = 0; i < professionTabs.Length; i++)
-                {
-                    int index = i;
-                    if (professionTabs[i] != null)
-                    {
-                        professionTabs[i].onClick.AddListener(delegate { SelectProfession(index); });
-                    }
-                }
-            }
-
-            if (addPointButton != null)
-            {
-                addPointButton.onClick.AddListener(RequestAddPoint);
-            }
-
-            wired = true;
-        }
-
-        private void HandleNodeClicked(int globalIndex)
-        {
-            if (!UsesProfessionLayout)
-            {
-                SelectNode(globalIndex);
-                return;
-            }
-
-            int profession = Mathf.Clamp(activeProfessionIndex, 0, Professions - 1);
-            if (globalIndex / NodesPerProfession != profession)
-            {
-                // 理论上隐藏节点不可点击，这里做一层防御，避免旧预制体把事件串到别的职业。
-                SelectProfession(globalIndex / NodesPerProfession);
-            }
-
-            SelectNode(globalIndex % NodesPerProfession);
-        }
-
-        private void Unwire()
-        {
-            if (!wired)
-            {
-                return;
-            }
-
-            if (nodeButtons != null)
-            {
-                for (int i = 0; i < nodeButtons.Length; i++)
-                {
-                    if (nodeButtons[i] != null)
-                    {
-                        nodeButtons[i].onClick.RemoveAllListeners();
-                    }
-                }
-            }
-
-            if (professionTabs != null)
-            {
-                for (int i = 0; i < professionTabs.Length; i++)
-                {
-                    if (professionTabs[i] != null)
-                    {
-                        professionTabs[i].onClick.RemoveAllListeners();
-                    }
-                }
-            }
-
-            if (addPointButton != null)
-            {
-                addPointButton.onClick.RemoveAllListeners();
-            }
-
-            wired = false;
-        }
-
-        private void RefreshStaticLabels()
-        {
-            if (titleText != null && string.IsNullOrEmpty(titleText.text))
-            {
-                titleText.text = "技能树（占位）";
-            }
-
-            if (pointsText != null)
-            {
-                pointsText.text = PointsPrefix + "0（占位）";
-            }
-
-            if (pointsHintText != null)
-            {
-                pointsHintText.text = "本阶段不结算技能点，加点按钮仅占位。";
-            }
-
-            if (addPointLabel != null && string.IsNullOrEmpty(addPointLabel.text))
-            {
-                addPointLabel.text = "加点";
-            }
-
-            if (professionTabLabels != null)
-            {
-                for (int i = 0; i < professionTabLabels.Length && i < Professions; i++)
-                {
-                    if (professionTabLabels[i] != null)
-                    {
-                        professionTabLabels[i].text = ProfessionTitles[i];
-                    }
-                }
-            }
-
-            if (nodeLabels == null)
-            {
-                return;
-            }
-
-            if (!UsesProfessionLayout)
-            {
-                // 旧版 3 节点页保留 T5/Phase24 场景构建器写入的原始节点名，避免降级覆盖。
-                return;
-            }
-
-            for (int i = 0; i < nodeLabels.Length; i++)
-            {
-                if (nodeLabels[i] == null)
-                {
-                    continue;
-                }
-
-                if (i < NodeTotal)
-                {
-                    NodeDefinition definition = NodeCatalog[i];
-                    nodeLabels[i].text = BadgeOf(definition.Kind) + "\n" + definition.Title;
-                    nodeLabels[i].color = LabelColorOf(definition.Kind);
-                }
-                else
-                {
-                    nodeLabels[i].text = LegacyNodeNames.Length > i
-                        ? LegacyNodeNames[i]
-                        : "技能节点 " + (i + 1);
-                }
-            }
-        }
-
-        // 旧版 3 节点平铺骨架（Phase24SceneBuilder 生成页）的兜底文案。
-        private static readonly string[] LegacyNodeNames =
-        {
-            "技能节点 1",
-            "技能节点 2",
-            "技能节点 3"
-        };
-
-        private static readonly string[] LegacyNodeDescriptions =
-        {
-            "该节点的具体效果尚未定义。",
-            "该节点的具体效果尚未定义。",
-            "该节点的具体效果尚未定义。"
-        };
     }
 }

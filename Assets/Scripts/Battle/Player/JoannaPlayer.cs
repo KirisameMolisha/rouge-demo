@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityHFSM;
 using Rouge.Core.Input;
+using Rouge.Core.Data;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
@@ -591,12 +592,22 @@ namespace Rouge.Battle.Player
             return true;
         }
 
-        /// <summary>进入技能状态：定身并播放对应技能剪辑；冷却与命中帧由 PlayerSkillController 管理。</summary>
+        /// <summary>
+        /// 进入技能状态：定身并播放对应技能剪辑；冷却与命中帧由 PlayerSkillController 管理。
+        /// 优先使用 <see cref="SkillDefinitionSO.AnimatorStateName"/>（破阵重斩 / 圣疗术等专属状态），
+        /// 未配置时回退到按槽位的 SkillQ / SkillE，保证旧技能资产行为不变。
+        /// </summary>
         private void EnterSkill(JoannaState skillState)
         {
             motor.SetControlEnabled(false);
             motor.Stop();
-            PlayAnimator(skillState == JoannaState.SkillQ ? "SkillQ" : "SkillE");
+
+            int slot = skillState == JoannaState.SkillQ ? PlayerSkillController.SlotQ : PlayerSkillController.SlotE;
+            string fallbackState = skillState == JoannaState.SkillQ ? "SkillQ" : "SkillE";
+            SkillDefinitionSO definition = skillController != null ? skillController.GetSlotDefinition(slot) : null;
+            string stateName = definition != null ? definition.AnimatorStateName : string.Empty;
+
+            PlayAnimator(string.IsNullOrEmpty(stateName) ? fallbackState : stateName);
         }
 
         private void TickSkill()

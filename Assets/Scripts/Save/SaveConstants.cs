@@ -17,9 +17,10 @@ namespace Rouge.Save
         /// 当前存档槽 payload 结构版本。
         /// v2：局内背包/容器状态 + 据点物资/仓库/佣兵/工作台；
         /// v3：佣兵 Q/E 配装、据点出战佣兵与冷启动播种标记、战前预装补给；
-        /// v4：欠债从 SaveMercenary 迁至 SaveHubSnapshot.debtAmount（玩家级欠债）。
+        /// v4：欠债从 SaveMercenary 迁至 SaveHubSnapshot.debtAmount（玩家级欠债）；
+        /// v5：佣兵永久技能树解锁节点（unlockedSkillNodeIds）与击杀经验（skillKillExp）。
         /// </summary>
-        public const int CurrentSlotSchemaVersion = 4;
+        public const int CurrentSlotSchemaVersion = 5;
 
         /// <summary>当前全局设置 payload 结构版本。</summary>
         public const int CurrentSettingsSchemaVersion = 1;

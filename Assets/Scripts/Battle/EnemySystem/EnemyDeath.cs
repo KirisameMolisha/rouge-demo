@@ -1,7 +1,9 @@
 using System.Collections;
 using UnityEngine;
+using Rouge.Battle.Build;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Loot;
+using Rouge.Core.Data;
 
 namespace Rouge.Battle.EnemySystem
 {
@@ -180,6 +182,13 @@ namespace Rouge.Battle.EnemySystem
             if (_routine != null)
             {
                 return;
+            }
+
+            // M5：击杀给技能树经验（每杀 15 点，30 点换 1 个技能点）。服务不存在时（无据点载荷直启战斗）静默跳过。
+            PlayerSkillTreeService skillTree = PlayerSkillTreeService.Active;
+            if (skillTree != null)
+            {
+                skillTree.AddKillProgress(SkillTreeCatalog.KillExpPerKill);
             }
 
             _routine = StartCoroutine(DeathRoutine());

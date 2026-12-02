@@ -16,6 +16,7 @@ using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Player;
 using Rouge.Battle.Run;
+using Rouge.Battle.Build;
 using Rouge.Battle.UI;
 using Rouge.Core.Data;
 using Rouge.Hub;
@@ -124,8 +125,18 @@ namespace Rouge.Hub.EditorTools
             });
             int itemDefCount = ArrayLength(hub, "itemDefinitions");
             int skillDefCount = ArrayLength(hub, "skillDefinitions");
-            Check("A7.controller.refs", missingController.Length == 0 && itemDefCount == 6 && skillDefCount == 2,
-                (missingController.Length == 0 ? "引用齐全" : "未绑定: " + missingController) + "；物品定义=" + itemDefCount + " 技能定义=" + skillDefCount);
+            string[] skillDefIds = SkillDefinitionIds(hub);
+            string[] requiredSkillIds = { "skill_sword_heavyatk", "skill_holy_saintheal", "skill_e_lightcut", "skill_q_holyslash" };
+            List<string> missingSkills = new List<string>();
+            for (int i = 0; i < requiredSkillIds.Length; i++)
+            {
+                if (Array.IndexOf(skillDefIds, requiredSkillIds[i]) < 0) missingSkills.Add(requiredSkillIds[i]);
+            }
+            Check("A7.controller.refs", missingController.Length == 0 && itemDefCount == 6 && skillDefCount == 4 && missingSkills.Count == 0,
+                (missingController.Length == 0 ? "引用齐全" : "未绑定: " + missingController)
+                + "；物品定义=" + itemDefCount + " 技能定义=" + skillDefCount
+                + "；技能=" + string.Join("、", skillDefIds)
+                + (missingSkills.Count > 0 ? "；缺=" + string.Join("、", missingSkills) : string.Empty));
 
             HubRootPanelUI panel = hub.Panel;
             bool panelFontBound = MissingFields(panel, new[] { "fontAsset" }).Length == 0;
@@ -252,7 +263,8 @@ namespace Rouge.Hub.EditorTools
             string mercenaryText = mercenaryPage != null ? CollectText(mercenaryPage.DetailContent) : string.Empty;
             bool mercenarySections = mercenaryText.Contains("基础属性") && mercenaryText.Contains("技能装配")
                 && mercenaryText.Contains("Q 键") && mercenaryText.Contains("E 键")
-                && mercenaryText.Contains("技能树（演示占位）") && mercenaryText.Contains("历史战绩");
+                && mercenaryText.Contains("技能树进度") && mercenaryText.Contains("20 节点")
+                && mercenaryText.Contains("占位符") && mercenaryText.Contains("历史战绩");
             Check("A12.mercenary.detail",
                 mercenaryStructure && mercenarySections && !string.IsNullOrEmpty(selectedBefore),
                 "选中=" + (selectedBefore.Length > 0 ? selectedBefore : "无")
@@ -260,7 +272,48 @@ namespace Rouge.Hub.EditorTools
                 + " 右栏子节点=" + (mercenaryPage != null && mercenaryPage.DetailContent != null ? mercenaryPage.DetailContent.childCount : -1)
                 + " 基础属性=" + mercenaryText.Contains("基础属性")
                 + " Q/E=" + (mercenaryText.Contains("Q 键") && mercenaryText.Contains("E 键"))
-                + " 技能树占位=" + mercenaryText.Contains("技能树（演示占位）"));
+                + " 真树进度=" + mercenaryText.Contains("技能树进度"));
+
+            // A12.skillTree（M5 Wave 2）：4 技能池 + 技能树节点映射 + 右栏真树进度（只读，不写存档）。
+            bool skillPoolOk = false;
+            bool skillNamesOk = false;
+            bool skillNodeMetaOk = false;
+            bool treeProgressOk = false;
+            string skillTreeDetail = hub.DataService == null ? "无 HubDataService" : "无选中佣兵";
+            if (hub.DataService != null && mercenaryPage != null && !string.IsNullOrEmpty(mercenaryPage.SelectedMercenaryId))
+            {
+                string mercenaryId = mercenaryPage.SelectedMercenaryId;
+                IReadOnlyList<string> pool = hub.DataService.AvailableSkillIds;
+                string[] expectSkills = { "skill_sword_heavyatk", "skill_holy_saintheal", "skill_e_lightcut", "skill_q_holyslash" };
+                skillPoolOk = pool != null;
+                for (int i = 0; skillPoolOk && i < expectSkills.Length; i++) skillPoolOk = pool.Contains(expectSkills[i]);
+
+                skillNamesOk = mercenaryText.Contains("破阵重斩") && mercenaryText.Contains("圣疗术")
+                    && mercenaryText.Contains("光切") && mercenaryText.Contains("圣光斩");
+
+                skillNodeMetaOk = HubDataService.IsSkillTreeGated("skill_sword_heavyatk")
+                    && HubDataService.GetSkillTreeNodeId("skill_sword_heavyatk") == "u10"
+                    && HubDataService.IsSkillTreeGated("skill_holy_saintheal")
+                    && HubDataService.GetSkillTreeNodeId("skill_holy_saintheal") == "u21"
+                    && HubDataService.IsSkillTreeGated("skill_e_lightcut")
+                    && HubDataService.GetSkillTreeNodeId("skill_e_lightcut") == "u9"
+                    && HubDataService.IsSkillTreeGated("skill_q_holyslash")
+                    && HubDataService.GetSkillTreeNodeId("skill_q_holyslash") == "u23"
+                    && HubDataService.IsSkillTreeGated("mining_chop") == false;
+
+                IReadOnlyList<string> unlockedNodes = hub.DataService.GetUnlockedSkillNodeIds(mercenaryId);
+                bool rootUnlocked = unlockedNodes != null && unlockedNodes.Count >= 1 && unlockedNodes.Contains(SkillTreeCatalog.RootNodeId);
+                bool treeTextOk = mercenaryText.Contains("技能树进度") && mercenaryText.Contains("技能点")
+                    && mercenaryText.Contains("累计击杀经验") && mercenaryText.Contains("核心节点");
+                treeProgressOk = rootUnlocked && treeTextOk;
+                skillTreeDetail = "技能池=" + (pool != null ? pool.Count : -1)
+                    + " 四技能齐=" + skillPoolOk
+                    + " 技能名=" + skillNamesOk
+                    + " 节点映射=" + skillNodeMetaOk
+                    + " 已解锁节点=" + (unlockedNodes != null ? string.Join("、", unlockedNodes) : "-")
+                    + " 真树文案=" + treeTextOk;
+            }
+            Check("A12.skillTree", skillPoolOk && skillNamesOk && skillNodeMetaOk && treeProgressOk, skillTreeDetail);
 
             // M4 Wave2 回归防线：强制刷新布局后，名册「Name」文本必须真实生成且行高未被压缩到 26px。
             int rosterNameCount;
@@ -455,8 +508,10 @@ namespace Rouge.Hub.EditorTools
             {
                 if (skills[i] != null && !string.IsNullOrEmpty(skills[i].id)) skillIds.Add(skills[i].id);
             }
-            Check("B1.assets", econ != null && inv != null && map.Count >= 6 && skillIds.Count >= 2,
-                "经济配置=" + (econ != null) + " 库存配置=" + (inv != null) + " 物品=" + map.Count + " 技能=" + skillIds.Count);
+            Check("B1.assets", econ != null && inv != null && map.Count >= 6 && skillIds.Count >= 4
+                && skillIds.Contains("skill_sword_heavyatk") && skillIds.Contains("skill_holy_saintheal"),
+                "经济配置=" + (econ != null) + " 库存配置=" + (inv != null) + " 物品=" + map.Count + " 技能=" + skillIds.Count
+                + "（" + string.Join("、", skillIds) + "）");
             if (econ == null || inv == null)
             {
                 Skip("B2-B18", "配置资产缺失");
@@ -718,6 +773,13 @@ namespace Rouge.Hub.EditorTools
                 Skip("C2.sanatorium", "没有可送疗养的佣兵");
             }
 
+            // C3.gate（M5 Wave 2）：未在技能树点亮的技能必须被据点拒绝装配；默认 Q/E 属旧档兼容，仍可重装（见 C3）。
+            string gateQBefore = deployMerc.equippedQSkillId;
+            HubOperationResult gatedAssign = ds.AssignSkills(deployMerc.id, "skill_sword_heavyatk", QSkillId);
+            Check("C3.skills.gated", !gatedAssign.Success && !string.IsNullOrEmpty(gatedAssign.Message)
+                && gatedAssign.Message.Contains("技能树") && deployMerc.equippedQSkillId == gateQBefore,
+                "结果=" + gatedAssign.Success + " 文案=" + gatedAssign.Message + " Q=" + deployMerc.equippedQSkillId);
+
             HubOperationResult assign = ds.AssignSkills(deployMerc.id, ESkillId, QSkillId);
             Check("C3.skills.assign", assign.Success && deployMerc.equippedQSkillId == ESkillId && deployMerc.equippedESkillId == QSkillId,
                 "Q=" + deployMerc.equippedQSkillId + " E=" + deployMerc.equippedESkillId + " " + assign.Message);
@@ -744,19 +806,44 @@ namespace Rouge.Hub.EditorTools
             yield return WaitUntil(delegate { return BattlePreRunLoadout.Active != null && BattlePreRunLoadout.Active.Applied; }, 15f, "C4.loadout.applied");
 
             BattlePreRunLoadout loadout = BattlePreRunLoadout.Active;
-            Check("C4.loadout.applied", loadout != null && loadout.Applied && loadout.AppliedQSkillId == ESkillId && loadout.AppliedESkillId == QSkillId
+            // M5 Wave 2：技能树门禁在出击装载阶段同样生效——只有技能树里已点亮的技能才会真正装进 Q/E 槽，
+            // 未解锁的会被清空（圣光斩 / 光切不再是默认解锁技能）。期望值按「当前是否已解锁」动态推导，兼容旧档与已养成的佣兵。
+            PlayerSkillTreeService c4Tree = PlayerSkillTreeService.Active;
+            bool c4TreeReady = c4Tree != null && c4Tree.IsInitialized;
+            bool c4QLightCut = c4TreeReady && c4Tree.IsSkillUnlocked("skill_e_lightcut");
+            bool c4ESholySlash = c4TreeReady && c4Tree.IsSkillUnlocked("skill_q_holyslash");
+            Check("C4.loadout.applied", loadout != null && loadout.Applied
+                && (c4QLightCut ? loadout.AppliedQSkillId == ESkillId : loadout.AppliedQSkillId == null)
+                && (c4ESholySlash ? loadout.AppliedESkillId == QSkillId : loadout.AppliedESkillId == null)
                 && loadout.UnresolvedItemStacks == 0 && loadout.AppliedItemUnits >= 2,
-                loadout != null ? ("Q=" + loadout.AppliedQSkillId + " E=" + loadout.AppliedESkillId + " 物品单位=" + loadout.AppliedItemUnits + " 未解析=" + loadout.UnresolvedItemStacks + " 走聚合=" + loadout.WorkshopAppliedViaAggregator) : "未挂载");
+                loadout != null ? ("Q=" + (loadout.AppliedQSkillId ?? "空（门禁）") + " E=" + (loadout.AppliedESkillId ?? "空（门禁）")
+                    + " 物品单位=" + loadout.AppliedItemUnits + " 未解析=" + loadout.UnresolvedItemStacks
+                    + " 技能树已解锁=" + c4QLightCut + "/" + c4ESholySlash + " 走聚合=" + loadout.WorkshopAppliedViaAggregator) : "未挂载");
+
 
             Check("C4.session", RunSessionContext.ActiveMercenaryId == deployMerc.id && RunSessionContext.EquippedQSkillId == ESkillId
                 && RunSessionContext.EquippedESkillId == QSkillId && RunSessionContext.WorkshopMaxHpBonus == bonus1 && RunSessionContext.PreRunLoadoutCount >= 1,
                 "会话 出战=" + RunSessionContext.ActiveMercenaryId + " Q=" + RunSessionContext.EquippedQSkillId + " 加成=" + RunSessionContext.WorkshopMaxHpBonus + " 载荷=" + RunSessionContext.PreRunLoadoutCount);
 
+
             PlayerSkillController skills = FindInScene<PlayerSkillController>();
             SkillDefinitionSO qDef = skills != null ? skills.GetSlotDefinition(PlayerSkillController.SlotQ) : null;
             SkillDefinitionSO eDef = skills != null ? skills.GetSlotDefinition(PlayerSkillController.SlotE) : null;
-            Check("C4.skills.battle", qDef != null && qDef.id == ESkillId && eDef != null && eDef.id == QSkillId,
-                "Q槽=" + (qDef != null ? qDef.id : "-") + " E槽=" + (eDef != null ? eDef.id : "-"));
+            // 门禁口径：已解锁 → 槽位必须是装配的技能；未解锁 → 槽位必须被清空（不回退预制体默认）。
+            bool c4QSlotOk = c4QLightCut
+                ? (qDef != null && qDef.id == ESkillId)
+                : (qDef == null && skills != null && skills.IsSlotCleared(PlayerSkillController.SlotQ));
+            bool c4ESlotOk = c4ESholySlash
+                ? (eDef != null && eDef.id == QSkillId)
+                : (eDef == null && skills != null && skills.IsSlotCleared(PlayerSkillController.SlotE));
+            Check("C4.skills.battle", c4TreeReady && c4QSlotOk && c4ESlotOk,
+                "Q槽=" + (qDef != null ? qDef.id : "空") + " E槽=" + (eDef != null ? eDef.id : "空")
+                + " 技能树已初始化=" + c4TreeReady + " 已解锁=" + c4QLightCut + "/" + c4ESholySlash);
+            bool c4LookupOk = BattleDefinitionLookup.FindSkill("skill_sword_heavyatk") != null
+                && BattleDefinitionLookup.FindSkill("skill_holy_saintheal") != null
+                && BattleDefinitionLookup.FindSkill("skill_e_lightcut") != null
+                && BattleDefinitionLookup.FindSkill("skill_q_holyslash") != null;
+            Check("C4.skills.lookup", c4LookupOk, "四技能资产可解析=" + c4LookupOk);
 
             PlayerInventory playerInventory = FindInScene<PlayerInventory>();
             InventorySlotEntry quick = playerInventory != null && playerInventory.Inventory != null ? playerInventory.Inventory.QuickSlot : null;
@@ -1051,6 +1138,24 @@ namespace Rouge.Hub.EditorTools
             if (field == null) return -1;
             Array array = field.GetValue(target) as Array;
             return array != null ? array.Length : -1;
+        }
+
+        /// <summary>读取 HubSceneController.skillDefinitions 里实际注入的技能 id（M5 Wave 2 应为 4 个）。</summary>
+        private static string[] SkillDefinitionIds(object target)
+        {
+            if (target == null) return new string[0];
+            FieldInfo field = target.GetType().GetField("skillDefinitions", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            Array array = field != null ? field.GetValue(target) as Array : null;
+            List<string> ids = new List<string>();
+            if (array != null)
+            {
+                for (int i = 0; i < array.Length; i++)
+                {
+                    SkillDefinitionSO definition = array.GetValue(i) as SkillDefinitionSO;
+                    if (definition != null && !string.IsNullOrEmpty(definition.id)) ids.Add(definition.id);
+                }
+            }
+            return ids.ToArray();
         }
 
         private static Button[] ReadTabButtons(HubTabRailUI rail)

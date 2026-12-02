@@ -131,6 +131,7 @@ namespace Rouge.Hub.EditorTools
             Log("## 层级结构");
             DumpHierarchy(scene, 0, 5);
             Log("");
+            ReleasePauseFile();
             LogFileSize();
             Log("");
             Log(_missingFieldCount == 0
@@ -163,6 +164,28 @@ namespace Rouge.Hub.EditorTools
             catch (Exception exception)
             {
                 Log("! 写 " + PausePath + " 失败：" + exception.Message);
+            }
+        }
+
+        /// <summary>
+        /// 构建收尾时移除防护文件：它只用于「本次改写期间」阻止后台自动重建，
+        /// 残留会让下一次菜单重建被 T5Menu 的前置检查直接拒绝（Wave 2 实测踩到）。
+        /// </summary>
+        private static void ReleasePauseFile()
+        {
+            try
+            {
+                if (!File.Exists(PausePath))
+                {
+                    return;
+                }
+
+                File.Delete(PausePath);
+                Log("- 已移除 " + PausePath + "（恢复后台自动重建）");
+            }
+            catch (Exception exception)
+            {
+                Log("! 移除 " + PausePath + " 失败：" + exception.Message);
             }
         }
 
@@ -375,7 +398,7 @@ namespace Rouge.Hub.EditorTools
             InventoryConfigSO inventory = AssetDatabase.LoadAssetAtPath<InventoryConfigSO>(InventoryConfigPath);
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             ItemDefinitionSO[] items = LoadAll<ItemDefinitionSO>(ItemsFolder);
-            SkillDefinitionSO[] skills = LoadAll<SkillDefinitionSO>(SkillsFolder);
+            SkillDefinitionSO[] skills = EnsureSkillTreeSkills(LoadAll<SkillDefinitionSO>(SkillsFolder));
 
             if (economy == null)
             {
@@ -413,6 +436,73 @@ namespace Rouge.Hub.EditorTools
                 + " canvas=" + canvas.name
                 + " panel=" + (panel != null ? panel.name : "null"));
             Log("  battleSceneName=battle mainMenuSceneName=MainMenu autoCreateUI=true slotIndexOverride=-1");
+        }
+
+        /// <summary>
+        /// M5 Wave 2：技能树目录里的 4 个技能解锁节点（破阵重斩 / 圣疗术 / 光切 / 圣光斩）必须全部注入
+        /// <see cref="HubSceneController.skillDefinitions"/>，否则据点技能池与门禁会误判为「技能不存在」。
+        /// LoadAll 已递归扫描 Skills/（含 Resources 子目录）；这里再按目录里的技能 id 兜底补位并显式记录。
+        /// </summary>
+        private static SkillDefinitionSO[] EnsureSkillTreeSkills(SkillDefinitionSO[] loaded)
+        {
+            List<SkillDefinitionSO> result = new List<SkillDefinitionSO>();
+            if (loaded != null)
+            {
+                result.AddRange(loaded);
+            }
+
+            var nodes = SkillTreeCatalog.Nodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var node = nodes[i];
+                if (!node.UnlocksSkill || string.IsNullOrEmpty(node.SkillId))
+                {
+                    continue;
+                }
+
+                bool present = false;
+                for (int j = 0; j < result.Count; j++)
+                {
+                    if (result[j] != null && string.Equals(result[j].Id, node.SkillId, StringComparison.Ordinal))
+                    {
+                        present = true;
+                        break;
+                    }
+                }
+
+                if (present)
+                {
+                    continue;
+                }
+
+                string[] guids = AssetDatabase.FindAssets("t:SkillDefinitionSO", new[] { SkillsFolder });
+                for (int g = 0; g < guids.Length && !present; g++)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guids[g]);
+                    SkillDefinitionSO candidate = AssetDatabase.LoadAssetAtPath<SkillDefinitionSO>(path);
+                    if (candidate != null && string.Equals(candidate.Id, node.SkillId, StringComparison.Ordinal))
+                    {
+                        result.Add(candidate);
+                        present = true;
+                    }
+                }
+
+                Log(present
+                    ? "  ! 技能树技能未在扫描结果中命中，已按 id 兜底补位：" + node.SkillId + " ← " + node.SkillAssetPath
+                    : "  ✗ 技能树所需技能资产缺失：" + node.SkillId + "（" + node.SkillAssetPath + "）");
+            }
+
+            List<string> ids = new List<string>();
+            for (int i = 0; i < result.Count; i++)
+            {
+                if (result[i] != null && !string.IsNullOrEmpty(result[i].Id))
+                {
+                    ids.Add(result[i].Id);
+                }
+            }
+
+            Log("- 技能树技能注入 " + result.Count + " 个：[" + string.Join("、", ids) + "]");
+            return result.ToArray();
         }
 
         private static void BindPanelFont(HubRootPanelUI panel)

@@ -555,15 +555,24 @@ namespace Rouge.EditorTools
                 + " apiRemoved=" + tooltipApiRemoved);
 
             // 页签互斥：切到「技能树」时角色详情页必须收起；切回来必须重新显示。
+            // M5 重制：技能树页已从「18 节点 / 3 职业页签」的演示页，换成 20 节点 / 26 条前置派生连线的真树。
             inventory.ShowTab(InventoryTab.SkillTree);
             yield return null;
             yield return null;
             SkillTreePlaceholderUI treePage = inventory.SkillTreePage;
+            Image[] treeEdges = F<Image[]>(treePage, "edgeImages");
+            Button[] treeNodes = F<Button[]>(treePage, "nodeButtons");
             Check("char.tab.skillTree",
                 inventory.ActiveTab == InventoryTab.SkillTree
-                && treePage != null && treePage.NodeCount > 0
+                && treePage != null && treePage.NodeCount == 20 && treePage.TotalNodeCount == 20
+                && treePage.ProfessionCount == 0 && !treePage.UsesProfessionLayout && treePage.GetProfessionTab(0) == null
+                && treeNodes != null && treeNodes.Length == 20
+                && treeEdges != null && treeEdges.Length == 26
                 && !_char.IsPageVisible,
                 "tab=" + inventory.ActiveTab + " nodes=" + (treePage != null ? treePage.NodeCount : 0)
+                + " 职业页签=" + (treePage != null ? treePage.ProfessionCount : -1)
+                + " 节点按钮=" + (treeNodes != null ? treeNodes.Length : -1)
+                + " 连线=" + (treeEdges != null ? treeEdges.Length : -1)
                 + " charVisible=" + _char.IsPageVisible);
 
             inventory.ShowTab(InventoryTab.Character);

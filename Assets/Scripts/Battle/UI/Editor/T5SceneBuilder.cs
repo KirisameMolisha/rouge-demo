@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Loot;
 using Rouge.Battle.UI;
 using Rouge.CameraSystem;
+using Rouge.Core.Data;
 using Rouge.UI;
 using TMPro;
 using UnityEditor;
@@ -412,6 +414,12 @@ namespace Rouge.EditorTools
         private const float DetailColumnWidth = 260f;
         private const float DetailColumnSpacing = 276f;
 
+        // ── M5 技能树页（P1-A）：1172×870 @ x=205，右侧让出 169px 页签轨 ──
+        private static readonly Vector2 TreePageSize = new Vector2(1172f, 870f);
+        private static readonly Vector2 TreePagePosition = new Vector2(205f, 0f);
+        private static readonly Vector2 TreeViewportSize = new Vector2(1132f, 520f);
+        private static readonly Vector2 TreeViewportPosition = new Vector2(0f, 66f);
+
         private static InventoryPanelUI BuildInventoryPanel(Transform parent)
         {
             GameObject go = BuildFullscreenPanelRoot(InventoryPanelName, parent);
@@ -547,8 +555,34 @@ namespace Rouge.EditorTools
             T5Util.SetObject(railSo, "characterLabel", u6Label);
             T5Util.Apply(railSo);
 
-            // ——— 技能树占位页：与角色详情页同区（u2 左边 → u3 右边），只遮住中栏与右栏 ———
+            // ——— 真技能树页（M5：20 节点 / 26 条前置派生连线，P1-A 宽页 1172）———
             SkillTreePlaceholderUI skillTree = BuildSkillTreePage((RectTransform)go.transform);
+
+            // ——— 树页签下左栏折叠为 280 宽：compact 组只留头像 / 生命 / 理智 / 腐化 ———
+            RectTransform leftColumnFill = go.transform.Find("LeftColumnFill") as RectTransform;
+            TextMeshProUGUI compactHpText;
+            TextMeshProUGUI compactSanityText;
+            TextMeshProUGUI compactCorruptionText;
+            Image compactSanityFill;
+            Image compactCorruptionFill;
+            GameObject compactRoot = BuildCompactLeftColumn(u1, out compactHpText, out compactSanityText,
+                out compactCorruptionText, out compactSanityFill, out compactCorruptionFill);
+            SerializedObject treeSo = new SerializedObject(skillTree);
+            T5Util.SetObject(treeSo, "leftColumn", u1);
+            T5Util.SetObject(treeSo, "leftColumnFill", leftColumnFill);
+            T5Util.SetObject(treeSo, "leftColumnCompactRoot", compactRoot);
+            T5Util.SetObject(treeSo, "compactHpText", compactHpText);
+            T5Util.SetObject(treeSo, "compactSanityText", compactSanityText);
+            T5Util.SetObject(treeSo, "compactCorruptionText", compactCorruptionText);
+            T5Util.SetObject(treeSo, "compactSanityFill", compactSanityFill);
+            T5Util.SetObject(treeSo, "compactCorruptionFill", compactCorruptionFill);
+            T5Util.SetObject(treeSo, "sourceHpText", statValues[0] as TextMeshProUGUI);
+            T5Util.SetObject(treeSo, "sourceSanityText", sanityStatText);
+            T5Util.SetObject(treeSo, "sourceCorruptionText", corruptionStatText);
+            T5Util.SetObject(treeSo, "sourceSanityFill", sanityStatFill);
+            T5Util.SetObject(treeSo, "sourceCorruptionFill", corruptionStatFill);
+            T5Util.Apply(treeSo);
+            compactRoot.SetActive(false);
 
             // ——— 角色详情页（第三页签内容区，遮住 u2 + u3，由 CanvasGroup 控制显隐）———
             CharacterPanelUI characterPage = BuildCharacterDetailPage(go.transform, statRows, statValues);
@@ -1098,109 +1132,169 @@ namespace Rouge.EditorTools
         }
 
         /// <summary>
-        /// 局内技能树占位页：3 个职业页签 × 每职业 6 节点（三层分叉 + 双前置汇合），
-        /// 节点下方用折线 Image 展示前置依赖，底部详情区实时展示职业/类型/前置/效果。
-        /// 节点数据唯一来源是 <see cref="SkillTreePlaceholderUI.NodeCatalog"/>。
+        /// 局内技能树页（M5 重制）：1172×870 @ x=205，1132×520 遮罩视口 + 1660×1056 可拖动画布，
+        /// 铺设 20 节点真树与 26 条由前置派生（端口 + 拐点）的连线；下方为节点详情、学习加点与 Q/E 装配区。
+        /// 数据唯一来源为 <see cref="SkillTreeCatalog"/>。
         /// </summary>
         private static SkillTreePlaceholderUI BuildSkillTreePage(RectTransform parent)
         {
-            RectTransform page = T5Util.NewRect("SkillTreePage", parent, new Vector2(DetailPageSize.x, DetailPageSize.y), DetailPagePosition);
-            T5Util.NewImage("Backdrop", page, PanelColor, new Vector2(DetailPageSize.x, DetailPageSize.y), Vector2.zero, true);
+            RectTransform page = T5Util.NewRect("SkillTreePage", parent, TreePageSize, TreePagePosition);
+            T5Util.NewImage("Backdrop", page, PanelColor, TreePageSize, Vector2.zero, true);
+            // 页面级兜底遮罩：任何子元素越出 1172×870 页面边界都会被裁掉（配合视口遮罩双保险）。
+            page.gameObject.AddComponent<RectMask2D>();
             SkillTreePlaceholderUI tree = page.gameObject.AddComponent<SkillTreePlaceholderUI>();
 
-            // 顶层背包面板标题已显示「技能树（占位）」，页面内标题改为分支总览，避免实机出现两条同名标题。
-            // 宽度/位置同时收进页内，避免首字压到页面左边界外（原 452 宽、x=-226 会让文本左缘超出 Backdrop 16px）。
-            TextMeshProUGUI title = T5Util.NewText("Title", page, "职业分支总览", 26f, TextColor,
-                new Vector2(400f, 32f), new Vector2(-216f, 404f), TextAlignmentOptions.Left);
-            TextMeshProUGUI points = T5Util.NewText("PointsText", page, SkillTreePlaceholderUI.PointsPrefix + "0（占位）", 17f,
-                new Color(1f, 0.86f, 0.4f), new Vector2(372f, 26f), new Vector2(238f, 404f), TextAlignmentOptions.Left);
-            TextMeshProUGUI pointsHint = T5Util.NewText("PointsHintText", page, "本阶段不结算技能点，加点按钮仅占位。", 13f, MutedColor,
-                new Vector2(440f, 22f), new Vector2(-132f, -348f), TextAlignmentOptions.Left);
+            // ── 顶部标题与进度 ────────────────────────────────────────────────
+            TextMeshProUGUI title = T5Util.NewText("Title", page, "技能树 · 永久成长", 24f, TextColor,
+                new Vector2(460f, 34f), new Vector2(-350f, 404f), TextAlignmentOptions.Left);
+            TextMeshProUGUI points = T5Util.NewText("PointsText", page, SkillTreePlaceholderUI.PointsPrefix + "0", 17f,
+                new Color(1f, 0.86f, 0.4f), new Vector2(460f, 26f), new Vector2(-340f, 372f), TextAlignmentOptions.Left);
+            TextMeshProUGUI exp = T5Util.NewText("ExpText", page, "击杀进度：--/30", 17f, MutedColor,
+                new Vector2(460f, 26f), new Vector2(335f, 372f), TextAlignmentOptions.Right);
+            TextMeshProUGUI summary = T5Util.NewText("SummaryText", page, "已解锁节点：0/20", 15f, MutedColor,
+                new Vector2(1000f, 22f), new Vector2(-66f, 345f), TextAlignmentOptions.Left);
+            Button reset = BuildSpriteButton(page, "ResetViewButton", "重置视图", "1_gray_button_s.png",
+                new Vector2(130f, 34f), new Vector2(505f, 404f), 14f);
+            TextMeshProUGUI resetLabel = reset.transform.Find("Label") != null
+                ? reset.transform.Find("Label").GetComponent<TextMeshProUGUI>()
+                : null;
 
-            // 职业页签（左侧三枚）+ 节点类型图例（右侧三行）。
-            Button[] professionTabs = new Button[SkillTreePlaceholderUI.ProfessionSlots];
-            Image[] professionTabHighlights = new Image[SkillTreePlaceholderUI.ProfessionSlots];
-            TextMeshProUGUI[] professionTabLabels = new TextMeshProUGUI[SkillTreePlaceholderUI.ProfessionSlots];
-            float[] tabColumns = { -282f, -118f, 46f };
-            for (int i = 0; i < professionTabs.Length; i++)
+            // ── 遮罩视口 + 可拖动画布（P1-A：1132×520 @ 0,66；内容 1660×1056）──
+            RectTransform viewport = T5Util.NewRect("TreeViewport", page, TreeViewportSize, TreeViewportPosition);
+            Image viewportBackground = viewport.gameObject.AddComponent<Image>();
+            viewportBackground.color = new Color(0.035f, 0.038f, 0.055f, 0.92f);
+            viewportBackground.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            RectTransform content = T5Util.NewRect("TreeContent", viewport, SkillTreePlaceholderUI.DefaultCanvasContentSize, Vector2.zero);
+            SetTopLeft(content);
+            content.anchoredPosition = Vector2.zero;
+
+            // 分支色带（最底层，5% alpha，不挡射线）。
+            BuildTreeBand(content, "BranchBand_Sword", SkillTreePlaceholderUI.SwordBranchColor,
+                new Vector2(414f, 690f), new Vector2(632f, 468f));
+            BuildTreeBand(content, "BranchBand_Shield", SkillTreePlaceholderUI.ShieldBranchColor,
+                new Vector2(830f, 336f), new Vector2(632f, 480f));
+            BuildTreeBand(content, "BranchBand_Holy", SkillTreePlaceholderUI.HolyBranchColor,
+                new Vector2(1246f, 690f), new Vector2(632f, 468f));
+
+            BuildTreeBandLabel(content, "剑术", new Vector2(310f, 565f), SkillTreePlaceholderUI.SwordBranchColor);
+            BuildTreeBandLabel(content, "圣光", new Vector2(1350f, 565f), SkillTreePlaceholderUI.HolyBranchColor);
+            BuildTreeBandLabel(content, "盾卫", new Vector2(470f, 316f), SkillTreePlaceholderUI.ShieldBranchColor);
+            // 盾卫标题条引线：从标题条右缘引到色带左缘。
+            Image shieldLeader = T5Util.NewImage("ShieldBannerLeader", content,
+                new Color(0.431f, 0.498f, 0.580f, 0.45f), new Vector2(96f, 2f), Vector2.zero);
+            SetTopLeftPosition(shieldLeader.rectTransform, new Vector2(566f, 316f));
+
+            // 连线层先建（垫底），节点层后建（压在连线上）。
+            RectTransform edgeRoot = T5Util.NewRect("EdgesRoot", content, SkillTreePlaceholderUI.DefaultCanvasContentSize, Vector2.zero);
+            SetTopLeft(edgeRoot);
+            edgeRoot.anchoredPosition = Vector2.zero;
+
+            IReadOnlyList<SkillTreeEdgeDefinition> edgeDefinitions = SkillTreeCatalog.Edges;
+            int edgeCount = edgeDefinitions.Count;
+            Image[] edgeImages = new Image[edgeCount];
+            RectTransform[] linkGroups = new RectTransform[edgeCount];
+            for (int i = 0; i < edgeCount; i++)
             {
-                professionTabs[i] = BuildSkillProfessionTab(page, i, new Vector2(tabColumns[i], 340f),
-                    out professionTabHighlights[i], out professionTabLabels[i]);
+                RectTransform group;
+                Image first;
+                BuildTreeEdge(edgeRoot, i, edgeDefinitions[i], out group, out first);
+                linkGroups[i] = group;
+                edgeImages[i] = first;
             }
 
-            T5Util.NewText("LegendStat", page, "属性加成（青蓝）", 12f, SkillTreePlaceholderUI.StatLabelColor,
-                new Vector2(280f, 18f), new Vector2(270f, 360f), TextAlignmentOptions.Left);
-            T5Util.NewText("LegendSkill", page, "技能解锁（金橙）", 12f, SkillTreePlaceholderUI.SkillLabelColor,
-                new Vector2(280f, 18f), new Vector2(270f, 338f), TextAlignmentOptions.Left);
-            T5Util.NewText("LegendPlaceholder", page, "占位符（灰暗）", 12f, SkillTreePlaceholderUI.PlaceholderLabelColor,
-                new Vector2(280f, 18f), new Vector2(270f, 316f), TextAlignmentOptions.Left);
+            RectTransform nodeRoot = T5Util.NewRect("NodesRoot", content, SkillTreePlaceholderUI.DefaultCanvasContentSize, Vector2.zero);
+            SetTopLeft(nodeRoot);
+            nodeRoot.anchoredPosition = Vector2.zero;
 
-            // 树画布：先建折线（垫底），再建节点（压在连线上）。
-            RectTransform graph = T5Util.NewRect("NodeGraph", page, new Vector2(824f, 400f), new Vector2(0f, 88f));
-            RectTransform[] linkGroups = new RectTransform[SkillTreePlaceholderUI.TotalNodeSlots];
-            for (int i = 0; i < SkillTreePlaceholderUI.TotalNodeSlots; i++)
+            IReadOnlyList<SkillTreeNodeDefinition> nodeDefinitions = SkillTreeCatalog.Nodes;
+            int nodeCount = nodeDefinitions.Count;
+            Button[] nodeButtons = new Button[nodeCount];
+            TextMeshProUGUI[] nodeLabels = new TextMeshProUGUI[nodeCount];
+            Image[] nodeHighlights = new Image[nodeCount];
+            Image[] nodeBackgrounds = new Image[nodeCount];
+            Image[] nodeBorders = new Image[nodeCount];
+            TextMeshProUGUI[] nodeStateLabels = new TextMeshProUGUI[nodeCount];
+            for (int i = 0; i < nodeCount; i++)
             {
-                int profession = i / SkillTreePlaceholderUI.NodeSlotsPerProfession;
-                if (SkillTreePlaceholderUI.NodeCatalog[i].PrerequisiteA < 0)
-                {
-                    continue;
-                }
-
-                linkGroups[i] = BuildSkillEdgeGroup(graph, i, profession == 0);
+                nodeButtons[i] = BuildSkillTreeNode(nodeRoot, nodeDefinitions[i], out nodeLabels[i],
+                    out nodeHighlights[i], out nodeBackgrounds[i], out nodeBorders[i], out nodeStateLabels[i]);
             }
 
-            Button[] nodeButtons = new Button[SkillTreePlaceholderUI.TotalNodeSlots];
-            TextMeshProUGUI[] nodeLabels = new TextMeshProUGUI[SkillTreePlaceholderUI.TotalNodeSlots];
-            Image[] nodeHighlights = new Image[SkillTreePlaceholderUI.TotalNodeSlots];
-            for (int i = 0; i < SkillTreePlaceholderUI.TotalNodeSlots; i++)
-            {
-                int profession = i / SkillTreePlaceholderUI.NodeSlotsPerProfession;
-                nodeButtons[i] = BuildSkillNode(graph, i, profession == 0, out nodeLabels[i], out nodeHighlights[i]);
-            }
+            BuildTreeLegend(viewport);
 
-            BuildDivider(page, "InspectorDivider", new Vector2(824f, 2f), new Vector2(0f, -118f));
+            // ── 详情区（1132 宽，与视口对齐；不再画分隔线，避免读成残留连线）────
 
-            Image detail = T5Util.NewImage("DetailPanel", page, Color.white, new Vector2(824f, 244f), new Vector2(0f, -256f));
+            Image detail = T5Util.NewImage("DetailPanel", page, Color.white, new Vector2(1132f, 222f), new Vector2(0f, -312f));
             T5NineSlice.ApplySliced(detail, "Frame_square_512.png");
             detail.raycastTarget = false;
 
-            Image detailHeader = T5Util.NewImage("DetailHeader", page, Color.white, new Vector2(200f, 26f), new Vector2(-310f, -152f));
+            Image detailHeader = T5Util.NewImage("DetailHeader", page, Color.white, new Vector2(200f, 26f), new Vector2(-450f, -214f));
             T5NineSlice.ApplySliced(detailHeader, "Title_frame_0m.png");
             T5Util.NewText("Label", detailHeader.rectTransform, "节点详情", 14f, TextColor, new Vector2(188f, 22f), Vector2.zero);
 
-            TextMeshProUGUI descTitle = T5Util.NewText("DescriptionTitleText", page, "[技能] 盾墙起势", 19f,
-                SkillTreePlaceholderUI.SkillAccentColor, new Vector2(720f, 28f), new Vector2(-52f, -184f), TextAlignmentOptions.Left);
-            TextMeshProUGUI descMeta = T5Util.NewText("DescriptionMetaText", page,
-                "所属职业：铁卫 ｜ 节点类型：[技能] 技能解锁 ｜ 前置节点：无（职业根节点）", 13f, MutedColor,
-                new Vector2(720f, 22f), new Vector2(-52f, -212f), TextAlignmentOptions.Left);
+            TextMeshProUGUI descTitle = T5Util.NewText("DescriptionTitleText", page, "圣盾使 · 乔安娜", 22f,
+                SkillTreePlaceholderUI.UnlockedFillColor, new Vector2(640f, 30f), new Vector2(-230f, -246f), TextAlignmentOptions.Left);
+            TextMeshProUGUI descMeta = T5Util.NewText("DescriptionMetaText", page, "分支：核心", 15f, MutedColor,
+                new Vector2(640f, 22f), new Vector2(-230f, -274f), TextAlignmentOptions.Left);
             TextMeshProUGUI descText = T5Util.NewText("DescriptionText", page, string.Empty, 14f, TextColor,
-                new Vector2(720f, 64f), new Vector2(-52f, -258f), TextAlignmentOptions.TopLeft);
+                new Vector2(640f, 56f), new Vector2(-230f, -318f), TextAlignmentOptions.TopLeft);
             descText.enableWordWrapping = true;
             TextMeshProUGUI notice = T5Util.NewText("NoticeText", page, SkillTreePlaceholderUI.PlaceholderNotice, 13f, MutedColor,
-                new Vector2(720f, 22f), new Vector2(-52f, -306f), TextAlignmentOptions.Left);
+                new Vector2(1100f, 22f), new Vector2(0f, -408f), TextAlignmentOptions.Center);
 
-            Button addPoint = BuildSpriteButton(page, "AddPointButton", "加点", "1_orange_button.png",
-                new Vector2(180f, 46f), new Vector2(300f, -348f), 17f);
+            Button addPoint = BuildSpriteButton(page, "AddPointButton", "学习并加点", "1_orange_button.png",
+                new Vector2(200f, 42f), new Vector2(455f, -234f), 17f);
             TextMeshProUGUI addPointLabel = addPoint.transform.Find("Label") != null
                 ? addPoint.transform.Find("Label").GetComponent<TextMeshProUGUI>()
                 : null;
 
+            Button equipQ = BuildSpriteButton(page, "EquipQButton", "装配到 Q 槽", "1_blue_button_s.png",
+                new Vector2(200f, 36f), new Vector2(455f, -286f), 15f);
+            TextMeshProUGUI equipQLabel = equipQ.transform.Find("Label") != null
+                ? equipQ.transform.Find("Label").GetComponent<TextMeshProUGUI>()
+                : null;
+            Button equipE = BuildSpriteButton(page, "EquipEButton", "装配到 E 槽", "1_blue_button_s.png",
+                new Vector2(200f, 36f), new Vector2(455f, -330f), 15f);
+            TextMeshProUGUI equipELabel = equipE.transform.Find("Label") != null
+                ? equipE.transform.Find("Label").GetComponent<TextMeshProUGUI>()
+                : null;
+            TextMeshProUGUI detailStatus = T5Util.NewText("DetailStatusText", page, string.Empty, 13f, MutedColor,
+                new Vector2(1100f, 22f), new Vector2(0f, -382f), TextAlignmentOptions.Center);
+
+            TextMeshProUGUI pointsHint = T5Util.NewText("PointsHintText", page,
+                "可用技能点：0  击杀进度：0/" + Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint),
+                12f, MutedColor, new Vector2(640f, 20f), new Vector2(-230f, -358f), TextAlignmentOptions.Left);
+
+            // ── 序列化绑定 ──────────────────────────────────────────────────
             SerializedObject so = new SerializedObject(tree);
             T5Util.SetObject(so, "titleText", title);
             T5Util.SetObject(so, "pointsText", points);
-            SetObjectArray(so, "professionTabs", professionTabs);
-            SetObjectArray(so, "professionTabHighlights", professionTabHighlights);
-            SetObjectArray(so, "professionTabLabels", professionTabLabels);
+            T5Util.SetObject(so, "expText", exp);
+            T5Util.SetObject(so, "summaryText", summary);
+            T5Util.SetObject(so, "canvasContent", content);
+            T5Util.SetObject(so, "resetViewButton", reset);
+            T5Util.SetObject(so, "resetViewLabel", resetLabel);
             SetObjectArray(so, "nodeButtons", nodeButtons);
             SetObjectArray(so, "nodeLabels", nodeLabels);
             SetObjectArray(so, "nodeHighlights", nodeHighlights);
+            SetObjectArray(so, "nodeBackgrounds", nodeBackgrounds);
+            SetObjectArray(so, "nodeBorders", nodeBorders);
+            SetObjectArray(so, "nodeStateLabels", nodeStateLabels);
             SetObjectArray(so, "nodeLinkGroups", linkGroups);
+            SetObjectArray(so, "edgeImages", edgeImages);
             T5Util.SetObject(so, "descriptionTitleText", descTitle);
             T5Util.SetObject(so, "descriptionMetaText", descMeta);
             T5Util.SetObject(so, "descriptionText", descText);
             T5Util.SetObject(so, "noticeText", notice);
             T5Util.SetObject(so, "addPointButton", addPoint);
             T5Util.SetObject(so, "addPointLabel", addPointLabel);
+            T5Util.SetObject(so, "equipQButton", equipQ);
+            T5Util.SetObject(so, "equipQLabel", equipQLabel);
+            T5Util.SetObject(so, "equipEButton", equipE);
+            T5Util.SetObject(so, "equipELabel", equipELabel);
+            T5Util.SetObject(so, "detailStatusText", detailStatus);
             T5Util.SetObject(so, "pointsHintText", pointsHint);
             T5Util.Apply(so);
 
@@ -1208,108 +1302,501 @@ namespace Rouge.EditorTools
             return tree;
         }
 
-        /// <summary>职业页签：160×52，正常态 Shop_tab，选中态叠一层 Shop_tab_picked。</summary>
-        private static Button BuildSkillProfessionTab(RectTransform parent, int index, Vector2 position,
-            out Image highlight, out TextMeshProUGUI labelText)
+        // ───────────────────── 技能树几何（M5 端口 + 拐点 / 色带 / 图例） ─────────────────────
+
+        private struct TreeEdgeRoute
         {
-            Image bg = T5Util.NewImage("Tab" + index, parent, Color.white, new Vector2(160f, 52f), position, true);
-            T5NineSlice.ApplySliced(bg, "Shop_tab.png");
+            public Vector2 From;
+            public Vector2 To;
+            public Vector2[] Bends;
 
-            Button button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
+            public TreeEdgeRoute(Vector2 from, Vector2 to, Vector2[] bends)
+            {
+                From = from;
+                To = to;
+                Bends = bends ?? new Vector2[0];
+            }
+        }
 
-            highlight = T5Util.NewImage("Highlight", bg.rectTransform, Color.white, new Vector2(160f, 52f), Vector2.zero);
-            T5NineSlice.ApplySliced(highlight, "Shop_tab_picked.png");
-            highlight.enabled = index == 0;
+        /// <summary>对齐 RectTransform 左上角：内容区坐标统一以 (0,1) 为原点。</summary>
+        private static void SetTopLeft(RectTransform rect)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+        }
 
-            labelText = T5Util.NewText("Label", bg.rectTransform, SkillTreePlaceholderUI.ProfessionTitles[index], 20f,
-                index == 0 ? TextColor : MutedColor, new Vector2(150f, 42f), Vector2.zero);
+        /// <summary>把「内容区左上角为原点」的坐标写到元素上（元素 pivot 取中心）。</summary>
+        private static void SetTopLeftPosition(RectTransform rect, Vector2 contentPosition)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(contentPosition.x, -contentPosition.y);
+        }
+
+        private static void BuildTreeBand(RectTransform parent, string name, Color color, Vector2 center, Vector2 size)
+        {
+            Image band = T5Util.NewImage(name, parent, new Color(color.r, color.g, color.b, 0.05f), size, Vector2.zero, false);
+            SetTopLeftPosition(band.rectTransform, center);
+            band.raycastTarget = false;
+        }
+
+        private static void BuildTreeBandLabel(RectTransform parent, string label, Vector2 center, Color color)
+        {
+            Image background = T5Util.NewImage("BranchBanner_" + label, parent,
+                new Color(0.03f, 0.035f, 0.05f, 0.62f), new Vector2(104f, 26f), Vector2.zero, false);
+            SetTopLeftPosition(background.rectTransform, center);
+            background.raycastTarget = false;
+            T5Util.NewText("Text", background.rectTransform, label, 20f, color, new Vector2(100f, 24f), Vector2.zero);
+        }
+
+        /// <summary>视口左下角图例：单行紧凑排布，位于最低一排卡片下方，不遮节点。</summary>
+        private static void BuildTreeLegend(RectTransform viewport)
+        {
+            Image background = T5Util.NewImage("TreeLegend", viewport,
+                new Color(0.02f, 0.025f, 0.04f, 0.78f), new Vector2(340f, 24f), Vector2.zero, false);
+            RectTransform rect = background.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(12f, 1f);
+            background.raycastTarget = false;
+
+            BuildLegendRow(rect, "已解锁", SkillTreePlaceholderUI.UnlockedFillColor, -160f, false, 52f);
+            BuildLegendRow(rect, "可加点", SkillTreePlaceholderUI.EdgeUnlockableColor, -80f, false, 52f);
+            BuildLegendRow(rect, "锁定", SkillTreePlaceholderUI.EdgeLockedColor, 4f, false, 52f);
+            BuildLegendRow(rect, "占位（虚线）", SkillTreePlaceholderUI.EdgePlaceholderColor, 88f, true, 90f);
+        }
+
+        private static void BuildLegendRow(RectTransform parent, string label, Color color, float x, bool dashed, float textWidth)
+        {
+            if (dashed)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    T5Util.NewImage("LegendDash", parent, color, new Vector2(4f, 2f),
+                        new Vector2(x - 8f + i * 7f, 0f), false);
+                }
+            }
+            else
+            {
+                T5Util.NewImage("LegendLine", parent, color, new Vector2(14f, 3f),
+                    new Vector2(x - 8f, 0f), false);
+            }
+
+            TextMeshProUGUI text = T5Util.NewText("LegendText", parent, label, 12.5f, new Color(0.78f, 0.80f, 0.86f),
+                new Vector2(textWidth, 20f), new Vector2(x + 20f, 0f), TextAlignmentOptions.Left);
+            text.raycastTarget = false;
+        }
+
+        /// <summary>§6 端口/拐点路由表（键为 from|to），与设计稿逐条对应。</summary>
+        private static readonly Dictionary<string, TreeEdgeRoute> TreeEdgeRoutes = BuildTreeEdgeRoutes();
+
+        private static TreeEdgeRoute Route(Vector2 from, Vector2 to, params Vector2[] bends)
+        {
+            return new TreeEdgeRoute(from, to, bends);
+        }
+
+        private static Dictionary<string, TreeEdgeRoute> BuildTreeEdgeRoutes()
+        {
+            return new Dictionary<string, TreeEdgeRoute>
+            {
+                { "u0|u3", Route(new Vector2(764f, 516f), new Vector2(414f, 600f), new Vector2(414f, 516f)) },
+                { "u0|u4", Route(new Vector2(896f, 516f), new Vector2(1246f, 600f), new Vector2(1246f, 516f)) },
+                { "u3|u7", Route(new Vector2(326f, 640f), new Vector2(294f, 640f)) },
+                { "u3|u10", Route(new Vector2(414f, 680f), new Vector2(622f, 712f)) },
+                { "u3|u8", Route(new Vector2(414f, 680f), new Vector2(206f, 712f)) },
+                { "u4|u19", Route(new Vector2(1246f, 680f), new Vector2(1038f, 712f)) },
+                { "u4|u21", Route(new Vector2(1246f, 680f), new Vector2(1454f, 712f)) },
+                { "u10|u11", Route(new Vector2(622f, 792f), new Vector2(414f, 824f)) },
+                { "u8|u11", Route(new Vector2(206f, 792f), new Vector2(414f, 824f)) },
+                { "u19|u20", Route(new Vector2(1038f, 792f), new Vector2(1246f, 824f)) },
+                { "u21|u20", Route(new Vector2(1454f, 792f), new Vector2(1246f, 824f)) },
+                { "u10|u9", Route(new Vector2(622f, 792f), new Vector2(622f, 824f)) },
+                { "u10|u23", Route(new Vector2(710f, 752f), new Vector2(950f, 864f)) },
+                { "u4|u9", Route(new Vector2(1158f, 640f), new Vector2(622f, 824f),
+                    new Vector2(890f, 640f), new Vector2(890f, 804f), new Vector2(622f, 804f)) },
+                { "u19|u23", Route(new Vector2(1038f, 792f), new Vector2(1038f, 824f)) },
+                { "u1|u40", Route(new Vector2(830f, 420f), new Vector2(622f, 228f),
+                    new Vector2(830f, 324f), new Vector2(622f, 324f)) },
+                { "u1|u41", Route(new Vector2(830f, 420f), new Vector2(1038f, 228f),
+                    new Vector2(830f, 324f), new Vector2(1038f, 324f)) },
+                { "u0|u1", Route(new Vector2(830f, 450f), new Vector2(830f, 420f)) },
+                { "u40|u42", Route(new Vector2(622f, 228f), new Vector2(830f, 196f),
+                    new Vector2(622f, 212f), new Vector2(830f, 212f)) },
+                { "u41|u42", Route(new Vector2(1038f, 228f), new Vector2(830f, 196f),
+                    new Vector2(1038f, 212f), new Vector2(830f, 212f)) },
+                { "u4|u22", Route(new Vector2(1334f, 640f), new Vector2(1366f, 640f)) },
+                { "u11|u36", Route(new Vector2(414f, 904f), new Vector2(800f, 936f),
+                    new Vector2(414f, 916f), new Vector2(800f, 916f)) },
+                { "u23|u36", Route(new Vector2(1038f, 904f), new Vector2(830f, 936f),
+                    new Vector2(1038f, 924f), new Vector2(830f, 924f)) },
+                { "u20|u36", Route(new Vector2(1246f, 904f), new Vector2(860f, 936f),
+                    new Vector2(1246f, 932f), new Vector2(860f, 932f)) },
+                { "u21|u25", Route(new Vector2(1542f, 752f), new Vector2(1542f, 864f),
+                    new Vector2(1580f, 752f), new Vector2(1580f, 864f)) },
+                { "u25|u24", Route(new Vector2(1454f, 904f), new Vector2(1454f, 936f)) }
+            };
+        }
+
+        /// <summary>
+        /// 构建一条前置派生连线：目标为占位节点 → 3px 虚线（dash 10 / gap 6），
+        /// 其余 → 4px 实线；返回整组 RectTransform 与首段 Image 供运行时统一着色。
+        /// </summary>
+        private static void BuildTreeEdge(RectTransform parent, int index, SkillTreeEdgeDefinition edge,
+            out RectTransform group, out Image first)
+        {
+            group = null;
+            first = null;
+            if (parent == null || edge == null)
+            {
+                return;
+            }
+
+            SkillTreeNodeDefinition fromNode = SkillTreeCatalog.GetNode(edge.From);
+            SkillTreeNodeDefinition toNode = SkillTreeCatalog.GetNode(edge.To);
+            if (fromNode == null || toNode == null)
+            {
+                return;
+            }
+
+            GameObject go = new GameObject("EdgeGroup_" + index + "_" + edge.From + "_" + edge.To, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            SetTopLeft(rect);
+            rect.sizeDelta = SkillTreePlaceholderUI.DefaultCanvasContentSize;
+            rect.anchoredPosition = Vector2.zero;
+            group = rect;
+
+            TreeEdgeRoute route;
+            if (!TreeEdgeRoutes.TryGetValue(edge.From + "|" + edge.To, out route))
+            {
+                route = new TreeEdgeRoute(
+                    SkillTreePlaceholderUI.GetContentPosition(fromNode),
+                    SkillTreePlaceholderUI.GetContentPosition(toNode),
+                    new Vector2[0]);
+            }
+
+            bool dashed = toNode.Type == SkillTreeNodeType.Placeholder;
+            Color color = dashed ? SkillTreePlaceholderUI.EdgePlaceholderColor : SkillTreePlaceholderUI.EdgeLockedColor;
+            float thickness = dashed ? 3f : 4f;
+
+            Vector2 previous = route.From;
+            for (int i = 0; i <= route.Bends.Length; i++)
+            {
+                Vector2 next = i < route.Bends.Length ? route.Bends[i] : route.To;
+                Image image = dashed
+                    ? BuildEdgeDashes(rect, previous, next, thickness, color)
+                    : BuildEdgeSegment(rect, previous, next, thickness, color);
+                if (first == null)
+                {
+                    first = image;
+                }
+
+                previous = next;
+            }
+        }
+
+        /// <summary>用中心点 + 角度绘制一条实线段（坐标原点为内容区左上角）。</summary>
+        private static Image BuildEdgeSegment(RectTransform parent, Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 delta = to - from;
+            float length = delta.magnitude;
+            if (length < 0.01f)
+            {
+                return null;
+            }
+
+            Image image = T5Util.NewImage("Segment", parent, color, new Vector2(length, thickness), Vector2.zero, false);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            Vector2 middle = (from + to) * 0.5f;
+            rect.anchoredPosition = new Vector2(middle.x, -middle.y);
+            rect.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(-delta.y, delta.x) * Mathf.Rad2Deg);
+            return image;
+        }
+
+        /// <summary>把一段折线切成 dash 10 / gap 6 的小段；返回第一段。</summary>
+        private static Image BuildEdgeDashes(RectTransform parent, Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 delta = to - from;
+            float length = delta.magnitude;
+            if (length < 0.01f)
+            {
+                return null;
+            }
+
+            const float dash = 10f;
+            const float gap = 6f;
+            Vector2 direction = delta / length;
+            Image first = null;
+            for (float offset = 0f; offset < length; offset += dash + gap)
+            {
+                float segmentLength = Mathf.Min(dash, length - offset);
+                if (segmentLength <= 0.5f)
+                {
+                    break;
+                }
+
+                Vector2 start = from + direction * offset;
+                Image segment = BuildEdgeSegment(parent, start, start + direction * segmentLength, thickness, color);
+                if (first == null)
+                {
+                    first = segment;
+                }
+            }
+
+            return first;
+        }
+
+        /// <summary>占位卡虚线边框（节点自身 Image 关闭后使用），返回首段供运行时统一着色。</summary>
+        private static Image BuildDashedCardBorder(RectTransform parent, Vector2 size, Color color)
+        {
+            GameObject container = new GameObject("DashedBorder", typeof(RectTransform));
+            container.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)container.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = Vector2.zero;
+
+            Image first = null;
+            float halfWidth = size.x * 0.5f;
+            float halfHeight = size.y * 0.5f;
+            const float dash = 8f;
+            const float gap = 7f;
+
+            for (float x = -halfWidth; x < halfWidth; x += dash + gap)
+            {
+                float length = Mathf.Min(dash, halfWidth - x);
+                first = first ?? BuildLocalSegment(rect, new Vector2(x, halfHeight), new Vector2(x + length, halfHeight), 1f, color);
+                first = first ?? BuildLocalSegment(rect, new Vector2(x, -halfHeight), new Vector2(x + length, -halfHeight), 1f, color);
+            }
+
+            for (float y = -halfHeight; y < halfHeight; y += dash + gap)
+            {
+                float length = Mathf.Min(dash, halfHeight - y);
+                first = first ?? BuildLocalSegment(rect, new Vector2(-halfWidth, y), new Vector2(-halfWidth, y + length), 1f, color);
+                first = first ?? BuildLocalSegment(rect, new Vector2(halfWidth, y), new Vector2(halfWidth, y + length), 1f, color);
+            }
+
+            return first;
+        }
+
+        /// <summary>节点内局部坐标虚线段（父节点 pivot 为中心）。</summary>
+        private static Image BuildLocalSegment(RectTransform parent, Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 delta = to - from;
+            float length = delta.magnitude;
+            if (length < 0.01f)
+            {
+                return null;
+            }
+
+            Image image = T5Util.NewImage("Dash", parent, color, new Vector2(length, thickness), Vector2.zero, false);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = (from + to) * 0.5f;
+            rect.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            return image;
+        }
+
+        /// <summary>
+        /// M5 真树节点卡：176×96（根 132×132）/ 类型图标 / 名称 / 状态角标 / 点数徽章；
+        /// 占位节点用虚线边框与半透明填充，节点本体 Image 关闭但 Button 仍可点。
+        /// </summary>
+        private static Button BuildSkillTreeNode(RectTransform parent, SkillTreeNodeDefinition node,
+            out TextMeshProUGUI label, out Image highlight, out Image background, out Image border,
+            out TextMeshProUGUI stateLabel)
+        {
+            label = null;
+            highlight = null;
+            background = null;
+            border = null;
+            stateLabel = null;
+            if (node == null)
+            {
+                return null;
+            }
+
+            bool isRoot = node.Type == SkillTreeNodeType.Root;
+            bool isPlaceholder = node.Type == SkillTreeNodeType.Placeholder;
+            bool isJunction = node.Id == "u9" || node.Id == "u23";
+            Vector2 size = SkillTreePlaceholderUI.GetNodeSize(node);
+            Vector2 position = SkillTreePlaceholderUI.GetContentPosition(node);
+            Color branchColor = SkillTreePlaceholderUI.BranchColorOf(node);
+
+            GameObject go = new GameObject("Node_" + node.Id, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+
+            Image fill = go.AddComponent<Image>();
+            fill.color = isPlaceholder ? SkillTreePlaceholderUI.PlaceholderFillColor : SkillTreePlaceholderUI.LockedFillColor;
+            fill.raycastTarget = true;
+            T5NineSlice.ApplySliced(fill, isRoot ? "1_orange_button.png" : "1_gray_button_s.png");
+            if (isPlaceholder)
+            {
+                // 占位卡：纯色 #17181C 填充（去掉九宫格贴图），边框另用虚线。
+                fill.sprite = null;
+                fill.type = Image.Type.Simple;
+                fill.color = SkillTreePlaceholderUI.PlaceholderFillColor;
+            }
+
+            background = fill;
+
+            Button button = go.AddComponent<Button>();
+            button.targetGraphic = fill;
+
+            Image selection = T5Util.NewImage("Highlight", rect, SkillTreePlaceholderUI.SelectionColor,
+                size + new Vector2(20f, 20f), Vector2.zero, false);
+            T5NineSlice.ApplySliced(selection, "Inventory_gold_frame.png");
+            selection.enabled = false;
+            selection.transform.SetAsFirstSibling();
+            highlight = selection;
+
+            if (isPlaceholder)
+            {
+                border = BuildDashedCardBorder(rect, size, SkillTreePlaceholderUI.PlaceholderBorderColor);
+            }
+            else
+            {
+                Image frame = T5Util.NewImage("Border", rect, SkillTreePlaceholderUI.LockedBorderColor,
+                    size + new Vector2(8f, 8f), Vector2.zero, false);
+                T5NineSlice.ApplySliced(frame, "Inventory_gold_frame.png");
+                frame.raycastTarget = false;
+                border = frame;
+            }
+
+            // 类型图标：盾/剑/光/占位用不同色块，不做额外贴图依赖；字号已按 1/0.68 放大以保证全览可读。
+            Vector2 iconPosition = isRoot ? new Vector2(0f, 34f) : new Vector2(-66f, 8f);
+            float iconSize = isRoot ? 22f : 26f;
+            Image icon = T5Util.NewImage("TypeIcon", rect,
+                isPlaceholder ? SkillTreePlaceholderUI.PlaceholderBorderColor : branchColor,
+                new Vector2(iconSize, iconSize), iconPosition, false);
+            icon.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+
+            if (isJunction)
+            {
+                // 双分支交点（§8.1）：四边双色描边，左剑右光，缩放到 0.68 后仍一眼可辨。
+                float halfWidth = size.x * 0.5f;
+                float halfHeight = size.y * 0.5f;
+                T5Util.NewImage("JunctionSword", rect, SkillTreePlaceholderUI.SwordBranchColor,
+                    new Vector2(halfWidth, 5f), new Vector2(-halfWidth * 0.5f, halfHeight - 2.5f), false);
+                T5Util.NewImage("JunctionHoly", rect, SkillTreePlaceholderUI.HolyBranchColor,
+                    new Vector2(halfWidth, 5f), new Vector2(halfWidth * 0.5f, halfHeight - 2.5f), false);
+                T5Util.NewImage("JunctionSwordBottom", rect, SkillTreePlaceholderUI.SwordBranchColor,
+                    new Vector2(halfWidth, 4f), new Vector2(-halfWidth * 0.5f, -halfHeight + 2f), false);
+                T5Util.NewImage("JunctionHolyBottom", rect, SkillTreePlaceholderUI.HolyBranchColor,
+                    new Vector2(halfWidth, 4f), new Vector2(halfWidth * 0.5f, -halfHeight + 2f), false);
+                T5Util.NewImage("JunctionSwordSide", rect, SkillTreePlaceholderUI.SwordBranchColor,
+                    new Vector2(5f, size.y), new Vector2(-halfWidth + 2.5f, 0f), false);
+                T5Util.NewImage("JunctionHolySide", rect, SkillTreePlaceholderUI.HolyBranchColor,
+                    new Vector2(5f, size.y), new Vector2(halfWidth - 2.5f, 0f), false);
+            }
+
+            if (isRoot)
+            {
+                stateLabel = T5Util.NewText("StateLabel", rect, "核心", 17f, SkillTreePlaceholderUI.LockedTextColor,
+                    new Vector2(size.x - 20f, 20f), new Vector2(0f, -54f), TextAlignmentOptions.Center);
+                string rootNameText = SkillTreePlaceholderUI.SafeText(node.DisplayName).Replace("·", "·\n");
+                TextMeshProUGUI rootName = T5Util.NewText("NameLabel", rect, rootNameText,
+                    22f, SkillTreePlaceholderUI.LockedTextColor, new Vector2(size.x - 12f, 56f),
+                    new Vector2(0f, -10f), TextAlignmentOptions.Center);
+                rootName.enableWordWrapping = false;
+                label = rootName;
+            }
+            else
+            {
+                TextMeshProUGUI nameLabel = T5Util.NewText("NameLabel", rect, SkillTreePlaceholderUI.SafeText(node.DisplayName),
+                    21f, SkillTreePlaceholderUI.LockedTextColor, new Vector2(122f, 30f),
+                    new Vector2(16f, 8f), TextAlignmentOptions.Left);
+                nameLabel.enableWordWrapping = false;
+                nameLabel.overflowMode = TextOverflowModes.Overflow;
+                label = nameLabel;
+
+                stateLabel = T5Util.NewText("StateLabel", rect, "未初始化", 17f,
+                    SkillTreePlaceholderUI.LockedTextColor, new Vector2(118f, 20f),
+                    new Vector2(size.x * 0.5f - 64f, -size.y * 0.5f + 18f), TextAlignmentOptions.Right);
+
+                if (!isPlaceholder && node.PointCost > 0)
+                {
+                    Image badge = T5Util.NewImage("PointBadge", rect, new Color(0.10f, 0.09f, 0.06f, 0.92f),
+                        new Vector2(28f, 20f), new Vector2(size.x * 0.5f - 15f, size.y * 0.5f - 13f), false);
+                    T5NineSlice.ApplySliced(badge, "Title_frame_0m.png");
+                    T5Util.NewText("Cost", badge.rectTransform, node.PointCost.ToString(), 17f,
+                        new Color(1f, 0.86f, 0.45f), new Vector2(26f, 18f), Vector2.zero);
+                }
+            }
+
             return button;
         }
 
-        /// <summary>技能树节点：190×64 贴图按钮 + 两行（[类型] / 名称）+ 金边选中框（默认隐藏）。</summary>
-        private static Button BuildSkillNode(RectTransform graph, int globalIndex, bool active,
-            out TextMeshProUGUI label, out Image selection)
+        /// <summary>
+        /// 技能树页签下折叠后的左栏（280 宽）：头像 / 名字 / 生命 / 理智 / 腐化 + 提示。
+        /// 仅做显示镜像，真实数值仍写在原左栏控件上，由 SkillTreePlaceholderUI.LateUpdate 同步。
+        /// </summary>
+        private static GameObject BuildCompactLeftColumn(RectTransform parent,
+            out TextMeshProUGUI hpText, out TextMeshProUGUI sanityText, out TextMeshProUGUI corruptionText,
+            out Image sanityFill, out Image corruptionFill)
         {
-            SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.NodeCatalog[globalIndex];
-            string spriteFile = "1_orange_button_s.png";
-            switch (definition.Kind)
-            {
-                case SkillTreePlaceholderUI.NodeKind.StatBoost:
-                    spriteFile = "1_blue_button_s.png";
-                    break;
-                case SkillTreePlaceholderUI.NodeKind.Placeholder:
-                    spriteFile = "1_gray_button_s.png";
-                    break;
-            }
+            GameObject root = new GameObject("LeftColumnCompact", typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)root.transform;
+            rect.sizeDelta = new Vector2(280f, 870f);
+            rect.anchoredPosition = Vector2.zero;
 
-            Button node = BuildSpriteButton(graph, "Node" + globalIndex, string.Empty, spriteFile,
-                new Vector2(190f, 64f), definition.GraphPosition, 13f);
-            node.gameObject.SetActive(active);
+            Image portrait = T5Util.NewImage("CompactPortrait", rect, Color.white, new Vector2(140f, 140f), new Vector2(0f, 300f));
+            T5NineSlice.ApplySimple(portrait, "Avatar_ref.png", true);
+            Image frame = T5Util.NewImage("CompactPortraitFrame", rect, Color.white, new Vector2(150f, 150f), new Vector2(0f, 300f));
+            T5NineSlice.ApplySliced(frame, "HP_Portrait_frame.png");
 
-            label = node.transform.Find("Label") != null
-                ? node.transform.Find("Label").GetComponent<TextMeshProUGUI>()
-                : null;
-            if (label != null)
-            {
-                label.text = SkillTreePlaceholderUI.BadgeOf(definition.Kind) + "\n" + definition.Title;
-                label.color = SkillTreePlaceholderUI.LabelColorOf(definition.Kind);
-                label.fontSize = 13f;
-                label.alignment = TextAlignmentOptions.Center;
-            }
+            T5Util.NewText("CompactName", rect, "乔安娜", 24f, TextColor, new Vector2(260f, 30f), new Vector2(0f, 205f));
+            T5Util.NewText("CompactSubtitle", rect, "圣盾使 · 乔安娜", 13f, MutedColor, new Vector2(260f, 20f), new Vector2(0f, 180f));
 
-            selection = T5Util.NewImage("Selection", node.transform, Color.white, new Vector2(198f, 72f), Vector2.zero);
-            T5NineSlice.ApplySliced(selection, "Inventory_gold_frame.png");
-            selection.raycastTarget = false;
-            selection.enabled = false;
-            selection.transform.SetAsFirstSibling();
-            return node;
-        }
+            T5Util.NewText("CompactHpCaption", rect, "生命", 15f, TextColor, new Vector2(90f, 22f),
+                new Vector2(-85f, 150f), TextAlignmentOptions.Left);
+            hpText = T5Util.NewText("CompactHpText", rect, "—", 15f, TextColor, new Vector2(150f, 22f),
+                new Vector2(58f, 150f), TextAlignmentOptions.Right);
 
-        /// <summary>一条前置依赖（父→子）的折线组：竖-横-竖三段 + 45° 菱形箭头，子节点索引即数组下标。</summary>
-        private static RectTransform BuildSkillEdgeGroup(RectTransform graph, int childIndex, bool active)
-        {
-            RectTransform group = T5Util.NewRect("Edge" + childIndex, graph, Vector2.zero, Vector2.zero);
-            group.gameObject.SetActive(active);
+            Image hpBg = T5Util.NewImage("CompactHpBar", rect, Color.white, new Vector2(230f, 12f), new Vector2(0f, 130f));
+            T5NineSlice.ApplySliced(hpBg, "Hp_frame_short.png");
+            Image hpFill = T5Util.NewImage("CompactHpFill", rect, Color.white, new Vector2(220f, 7f), new Vector2(0f, 130f));
+            T5NineSlice.ApplySimple(hpFill, "Hp_red.png");
+            hpFill.type = Image.Type.Filled;
+            hpFill.fillMethod = Image.FillMethod.Horizontal;
+            hpFill.fillOrigin = 0;
+            hpFill.fillAmount = 1f;
 
-            SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.NodeCatalog[childIndex];
-            if (definition.PrerequisiteA >= 0)
-            {
-                BuildSkillEdgeLine(group, definition.PrerequisiteA, childIndex, "A");
-            }
+            sanityText = T5Util.NewText("CompactSanityText", rect, "理智 100%", 14f, TextColor,
+                new Vector2(260f, 20f), new Vector2(0f, 102f), TextAlignmentOptions.Left);
+            Image sanityBg = T5Util.NewImage("CompactSanityBar", rect, Color.white, new Vector2(230f, 10f), new Vector2(0f, 84f));
+            T5NineSlice.ApplySliced(sanityBg, "HP_MP_little_frame.png");
+            sanityFill = T5Util.NewImage("CompactSanityFill", rect, Color.white, new Vector2(222f, 6f), new Vector2(0f, 84f));
+            T5NineSlice.ApplySimple(sanityFill, "Hp_blue.png");
 
-            if (definition.PrerequisiteB >= 0)
-            {
-                BuildSkillEdgeLine(group, definition.PrerequisiteB, childIndex, "B");
-            }
+            corruptionText = T5Util.NewText("CompactCorruptionText", rect, "腐化 0%", 14f, TextColor,
+                new Vector2(260f, 20f), new Vector2(0f, 58f), TextAlignmentOptions.Left);
+            Image corruptionBg = T5Util.NewImage("CompactCorruptionBar", rect, Color.white, new Vector2(230f, 10f), new Vector2(0f, 40f));
+            T5NineSlice.ApplySliced(corruptionBg, "HP_MP_little_frame.png");
+            corruptionFill = T5Util.NewImage("CompactCorruptionFill", rect, Color.white, new Vector2(222f, 6f), new Vector2(0f, 40f));
+            T5NineSlice.ApplySimple(corruptionFill, "Hp_orange.png");
 
-            return group;
-        }
-
-        private static void BuildSkillEdgeLine(RectTransform group, int parentIndex, int childIndex, string tag)
-        {
-            SkillTreePlaceholderUI.NodeDefinition parent = SkillTreePlaceholderUI.NodeCatalog[parentIndex];
-            SkillTreePlaceholderUI.NodeDefinition child = SkillTreePlaceholderUI.NodeCatalog[childIndex];
-            Color color = SkillTreePlaceholderUI.AccentOf(child.Kind);
-            color.a = 0.28f;
-
-            const float halfNodeHeight = 32f;
-            const float thickness = 3f;
-            float yStart = parent.GraphPosition.y - halfNodeHeight;
-            float yEnd = child.GraphPosition.y + halfNodeHeight;
-            float turn = (yStart + yEnd) * 0.5f;
-
-            T5Util.NewImage(tag + "SegA", group, color, new Vector2(thickness, Mathf.Max(2f, yStart - turn)),
-                new Vector2(parent.GraphPosition.x, (yStart + turn) * 0.5f));
-            T5Util.NewImage(tag + "SegB", group, color,
-                new Vector2(Mathf.Max(2f, Mathf.Abs(child.GraphPosition.x - parent.GraphPosition.x)), thickness),
-                new Vector2((parent.GraphPosition.x + child.GraphPosition.x) * 0.5f, turn));
-            T5Util.NewImage(tag + "SegC", group, color, new Vector2(thickness, Mathf.Max(2f, turn - yEnd)),
-                new Vector2(child.GraphPosition.x, (turn + yEnd) * 0.5f));
-
-            Image arrow = T5Util.NewImage(tag + "Arrow", group, color, new Vector2(9f, 9f),
-                new Vector2(child.GraphPosition.x, yEnd + 5f));
-            arrow.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+            TextMeshProUGUI hint = T5Util.NewText("CompactHint", rect,
+                "双轴状态实时同步。\n右侧技能树页可消耗技能点永久成长。", 12f, MutedColor,
+                new Vector2(250f, 60f), new Vector2(0f, -40f), TextAlignmentOptions.TopLeft);
+            hint.enableWordWrapping = true;
+            return root;
         }
 
         private static void SetObjectArray(SerializedObject so, string field, UnityEngine.Object[] values)

@@ -411,7 +411,7 @@ namespace Rouge.Hub.UI
             BuildDetailHeader(service, mercenary);
             BuildDetailAttributes(service, mercenary);
             BuildDetailSkills(service, mercenary);
-            BuildDetailSkillTree();
+            BuildDetailSkillTree(service, mercenary);
             BuildDetailHistory(mercenary);
             BuildDetailActions(service, mercenary);
         }
@@ -519,7 +519,8 @@ namespace Rouge.Hub.UI
             for (int i = 0; i < skillIds.Count; i++)
             {
                 string skillId = skillIds[i];
-                BuildSkillPoolRow(skillId, qSkillId, eSkillId, i);
+                bool unlocked = service.IsSkillUnlockedForMercenary(mercenary.id, skillId);
+                BuildSkillPoolRow(skillId, qSkillId, eSkillId, i, unlocked);
             }
         }
 
@@ -565,15 +566,33 @@ namespace Rouge.Hub.UI
                 1.2f);
         }
 
-        private void BuildSkillPoolRow(string skillId, string qSkillId, string eSkillId, int index)
+        private void BuildSkillPoolRow(string skillId, string qSkillId, string eSkillId, int index, bool unlocked)
         {
             bool equippedQ = skillId == qSkillId;
             bool equippedE = skillId == eSkillId;
+            bool equipped = equippedQ || equippedE;
+            // 门禁以技能树解锁为准：未解锁技能即使旧档已装备，按钮也保持置灰，只展示当前装配状态。
+            bool usable = unlocked;
 
             RectTransform row = HubUIFactory.CreateRow(detailContent, 52f, index % 2 == 1, "SkillPoolRow_" + index);
 
             SkillDefinitionSO skill = Catalog != null ? Catalog.GetSkill(skillId) : null;
-            string suffix = equippedQ && equippedE ? " · Q / E 已装配" : (equippedQ ? " · 已装配 Q" : (equippedE ? " · 已装配 E" : string.Empty));
+            string suffix;
+            if (!unlocked)
+            {
+                // 未解锁：按钮置灰，并在同一行显示门禁说明；旧档已装备时同时标注槽位，避免误以为配置丢失。
+                string equippedSuffix = equippedQ && equippedE
+                    ? " · 已装配 Q/E"
+                    : (equippedQ ? " · 已装配 Q" : (equippedE ? " · 已装配 E" : string.Empty));
+                suffix = equippedSuffix + " · 需在技能树解锁";
+            }
+            else
+            {
+                suffix = equippedQ && equippedE
+                    ? " · Q / E 已装配"
+                    : (equippedQ ? " · 已装配 Q" : (equippedE ? " · 已装配 E" : string.Empty));
+            }
+
             // 技能池行只保留「名字 + 装配按钮」：右栏宽度有限，冷却/伤害改由槽位行展示，避免名称被挤成省略号。
             string skillName = skill != null && !string.IsNullOrEmpty(skill.displayName) ? skill.displayName : SkillName(skillId);
             HubUIFactory.AddCell(
@@ -581,7 +600,7 @@ namespace Rouge.Hub.UI
                 "Name",
                 skillName + suffix,
                 0f,
-                equippedQ || equippedE ? HubPalette.AccentSoft : HubPalette.Text,
+                !usable ? HubPalette.TextFaint : (equipped ? HubPalette.AccentSoft : HubPalette.Text),
                 TextAlignmentOptions.Left,
                 fontAsset,
                 HubPalette.SmallSize,
@@ -592,23 +611,23 @@ namespace Rouge.Hub.UI
                 row,
                 "装配 Q",
                 80f,
-                equippedQ ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
+                !usable || equippedQ ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
                 fontAsset,
                 () => OnAssignSkill(capturedSkillId, true),
                 16f,
                 34f);
-            qButton.interactable = !equippedQ;
+            qButton.interactable = usable && !equippedQ;
 
             Button eButton = HubUIFactory.AddRowButton(
                 row,
                 "装配 E",
                 80f,
-                equippedE ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
+                !usable || equippedE ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
                 fontAsset,
                 () => OnAssignSkill(capturedSkillId, false),
                 16f,
                 34f);
-            eButton.interactable = !equippedE;
+            eButton.interactable = usable && !equippedE;
         }
 
         private void OnAssignSkill(string skillId, bool toQSlot)
@@ -649,37 +668,139 @@ namespace Rouge.Hub.UI
             RequestRefresh();
         }
 
-        // ── 右栏：技能树（演示占位） ──────────────────────────────────────────
+        // ── 右栏：真技能树进度（与战斗内 20 节点目录一致） ────────────────────
 
-        private void BuildDetailSkillTree()
+        // 与战斗内 SkillTreePlaceholderUI.ResolveBranchName 的分支归属保持一致：
+        // u1 起为盾卫分支（u42 为盾系终极占位）；u3 起为剑术分支；
+        // u4 起为圣光分支（u20 只依赖 u19/u21，归入圣光）；u9/u23/u36 需要剑术 + 圣光，归入汇聚。
+        private static readonly string[] ShieldBranchNodeIds = { "u1", "u40", "u41", "u42" };
+        private static readonly string[] SwordBranchNodeIds = { "u3", "u10", "u7", "u8", "u11" };
+        private static readonly string[] HolyBranchNodeIds = { "u4", "u19", "u21", "u22", "u25", "u24", "u20" };
+        private static readonly string[] ConvergeBranchNodeIds = { "u9", "u23", "u36" };
+
+        private void BuildDetailSkillTree(HubDataService service, SaveMercenary mercenary)
         {
-            HubUIFactory.CreateSectionHeader(detailContent, "技能树（演示占位）", out _);
+            IReadOnlyList<string> unlockedIds = service.GetUnlockedSkillNodeIds(mercenary.id);
+            HashSet<string> unlocked = new HashSet<string>(System.StringComparer.Ordinal);
+            for (int i = 0; i < unlockedIds.Count; i++)
+            {
+                if (string.IsNullOrEmpty(unlockedIds[i])) continue;
+                if (SkillTreeCatalog.Contains(unlockedIds[i])) unlocked.Add(unlockedIds[i]);
+            }
 
-            RectTransform preview = HubUIFactory.CreateRow(detailContent, 52f, false, "SkillTreePreview");
-            AddSkillTreeNodeCell(preview, "① 基础");
-            AddSkillTreeNodeCell(preview, "② 强化");
-            AddSkillTreeNodeCell(preview, "③ 终式");
+            int totalNodes = SkillTreeCatalog.NodeCount;
+            int unlockedCount = unlocked.Count;
+            int spentPoints = 0;
+            for (int i = 0; i < SkillTreeCatalog.Nodes.Count; i++)
+            {
+                SkillTreeNodeDefinition node = SkillTreeCatalog.Nodes[i];
+                if (node != null && unlocked.Contains(node.Id)) spentPoints += node.PointCost;
+            }
+
+            int earnedPoints = Mathf.Max(0, mercenary.skillKillExp) / SkillTreeCatalog.ExpPerSkillPoint;
+            int availablePoints = Mathf.Max(0, earnedPoints - spentPoints);
+
+            HubUIFactory.CreateSectionHeader(detailContent, "技能树进度（已解锁 " + unlockedCount + " / " + totalNodes + "）", out _);
+            HubUIFactory.CreateHint(
+                detailContent,
+                "20 节点真技能树：加点在战斗内进行，撤离结算后写回存档；据点只展示永久进度。占位符节点尚未开放。",
+                fontAsset,
+                HubPalette.TextFaint,
+                62f);
+
+            AddAttributeRow("技能点", "可用 " + availablePoints + " · 已获得 " + earnedPoints + " · 已消耗 " + spentPoints);
+            AddAttributeRow("累计击杀经验", Mathf.Max(0, mercenary.skillKillExp) + " / 每 " + SkillTreeCatalog.ExpPerSkillPoint + " 经验 1 点");
+            AddAttributeRow("核心节点", unlocked.Contains(SkillTreeCatalog.RootNodeId)
+                ? "已解锁（起始节点 u0）"
+                : "未解锁（进入战斗后自动点亮）");
+            AddAttributeRow("盾卫分支", FormatNodeProgress(ShieldBranchNodeIds, unlocked, availablePoints, ShieldBranchNodeIds.Length));
+            AddAttributeRow("剑术分支", FormatNodeProgress(SwordBranchNodeIds, unlocked, availablePoints, SwordBranchNodeIds.Length));
+            AddAttributeRow("圣光分支", FormatNodeProgress(HolyBranchNodeIds, unlocked, availablePoints, HolyBranchNodeIds.Length));
+            AddAttributeRow("双分支汇聚", FormatNodeProgress(ConvergeBranchNodeIds, unlocked, availablePoints, ConvergeBranchNodeIds.Length));
+            AddAttributeRow("占位节点", SkillTreeCatalog.PlaceholderNodeIds.Count + " 个 · 敬请期待（"
+                + string.Join(" / ", SkillTreeCatalog.PlaceholderNodeIds) + "）");
 
             HubUIFactory.CreateHint(
                 detailContent,
-                "上述为单职业 3 节点技能树的结构预览，仅用于占位排版；真实加点、前置解锁与 Q / E 联动将在后续版本接入。",
+                "已解锁节点：" + BuildUnlockedNodeList(unlocked),
                 fontAsset,
-                HubPalette.TextFaint,
-                68f);
+                HubPalette.AccentSoft,
+                96f);
         }
 
-        private void AddSkillTreeNodeCell(RectTransform row, string label)
+        private static string FormatNodeProgress(string[] nodeIds, HashSet<string> unlocked, int availablePoints, int total)
         {
-            HubUIFactory.AddCell(
-                row,
-                "Node",
-                label + " · 占位",
-                0f,
-                HubPalette.AccentSoft,
-                TextAlignmentOptions.Center,
-                fontAsset,
-                HubPalette.SmallSize,
-                1f);
+            int unlockedCount = 0;
+            int unlockableCount = 0;
+            int affordableMissing = 0;
+            int reachableCount = 0;
+            for (int i = 0; i < nodeIds.Length; i++)
+            {
+                string nodeId = nodeIds[i];
+                SkillTreeNodeDefinition node = SkillTreeCatalog.GetNode(nodeId);
+                bool placeholder = node == null || node.IsPlaceholder;
+                if (!placeholder) reachableCount++;
+
+                if (unlocked.Contains(nodeId))
+                {
+                    unlockedCount++;
+                    continue;
+                }
+
+                if (placeholder || node.IsRoot) continue;
+
+                bool prerequisitesMet = true;
+                IReadOnlyList<string> prerequisites = node.Prerequisites;
+                for (int k = 0; k < prerequisites.Count; k++)
+                {
+                    if (!unlocked.Contains(prerequisites[k]))
+                    {
+                        prerequisitesMet = false;
+                        break;
+                    }
+                }
+
+                if (!prerequisitesMet) continue;
+                if (node.PointCost > availablePoints) affordableMissing++;
+                else unlockableCount++;
+            }
+
+            string state;
+            if (reachableCount > 0 && unlockedCount >= reachableCount)
+            {
+                state = "分支完成";
+            }
+            else if (unlockableCount > 0)
+            {
+                state = "可解锁 " + unlockableCount;
+            }
+            else if (affordableMissing > 0)
+            {
+                state = "技能点不足";
+            }
+            else
+            {
+                state = "未满足前置";
+            }
+
+            string placeholderNote = total > reachableCount ? "（另 " + (total - reachableCount) + " 个占位）" : string.Empty;
+            return "已解锁 " + unlockedCount + " / " + reachableCount + placeholderNote + " · " + state;
+        }
+
+        private static string BuildUnlockedNodeList(HashSet<string> unlocked)
+        {
+            if (unlocked.Count == 0) return "（无，战斗内加点并撤离后会同步到此）";
+
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
+            for (int i = 0; i < SkillTreeCatalog.Nodes.Count; i++)
+            {
+                SkillTreeNodeDefinition node = SkillTreeCatalog.Nodes[i];
+                if (node == null || !unlocked.Contains(node.Id)) continue;
+                if (builder.Length > 0) builder.Append("、");
+                builder.Append(node.DisplayName);
+            }
+
+            return builder.ToString();
         }
 
         // ── 右栏：战绩（占位说明） ────────────────────────────────────────────

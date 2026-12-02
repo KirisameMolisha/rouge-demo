@@ -47,7 +47,7 @@ namespace Rouge.Battle.UI
         [SerializeField] private TextMeshProUGUI titleText;
 
         [Header("三栏内容区")]
-        [Tooltip("右轨页签（u4 背包 / u5 技能树）；点击后在内容区切换主背包网格与技能树占位页。")]
+        [Tooltip("右轨页签（u4 背包 / u5 技能树）；点击后在内容区切换主背包网格与真技能树页。")]
         [SerializeField] private InventoryTabRailUI tabRail;
 
         [Tooltip("左栏属性区：Joanna 头像。")]
@@ -79,7 +79,7 @@ namespace Rouge.Battle.UI
         [Tooltip("内容区：主背包网格页根节点（u5 页签时隐藏）。")]
         [SerializeField] private GameObject backpackPage;
 
-        [Tooltip("内容区：局内技能树占位页（技能树页签时显示）。")]
+        [Tooltip("内容区：局内真技能树页（技能树页签时显示）。")]
         [SerializeField] private SkillTreePlaceholderUI skillTreePage;
 
         [Tooltip("内容区：角色详情页（原独立角色面板；角色详情页签时经由 CanvasGroup 显示）。")]
@@ -134,7 +134,7 @@ namespace Rouge.Battle.UI
         /// <summary>右轨页签（供探针点击 u4 / u5）。</summary>
         public InventoryTabRailUI TabRail { get { return tabRail; } }
 
-        /// <summary>局内技能树占位页（供探针断言）。</summary>
+        /// <summary>局内真技能树页（供探针断言）。</summary>
         public SkillTreePlaceholderUI SkillTreePage { get { return skillTreePage; } }
 
         /// <summary>角色详情页（原独立角色面板，现为第三个页签的内容视图）。</summary>
@@ -165,7 +165,7 @@ namespace Rouge.Battle.UI
         public PlayerMotor Motor { get { return motor; } }
 
         /// <summary>
-        /// 切换内容区：背包网格 ↔ 局内技能树占位页（u4 / u5 页签调用）。
+        /// 切换内容区：背包网格 ↔ 局内真技能树页（u4 / u5 页签调用）。
         /// 只切显示，不改背包数据。
         /// </summary>
         public void ShowTab(InventoryTab tab)
@@ -504,7 +504,7 @@ namespace Rouge.Battle.UI
             }
         }
 
-        /// <summary>应用页签：背包网格 / 技能树占位页 / 角色详情页三者互斥。</summary>
+        /// <summary>应用页签：背包网格 / 真技能树页 / 角色详情页三者互斥。</summary>
         private void ApplyTab(InventoryTab tab)
         {
             bool backpack = tab == InventoryTab.Backpack;
@@ -519,6 +519,14 @@ namespace Rouge.Battle.UI
 
             if (backpackPage != null)
             {
+                // 背包整列（BackpackColumn：背景 + 标题 + 网格）随页签整列隐藏，
+                // 否则技能树 / 角色详情页右上方会露出“主背包”页头与背景板。
+                Transform backpackColumn = backpackPage.transform.parent;
+                if (backpackColumn != null && backpackColumn != transform)
+                {
+                    backpackColumn.gameObject.SetActive(backpack);
+                }
+
                 backpackPage.SetActive(backpack);
             }
 

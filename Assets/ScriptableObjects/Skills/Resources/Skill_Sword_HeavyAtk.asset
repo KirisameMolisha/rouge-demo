@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d4dfe3f915f14428cbc05f4e2e4136, type: 3}
+  m_Name: Skill_Sword_HeavyAtk
+  m_EditorClassIdentifier: 
+  id: skill_sword_heavyatk
+  displayName: 破阵重斩
+  icon: {fileID: 21300000, guid: 47385e86fdcbbc747b03ad6b436c232f, type: 3}
+  cooldown: 7
+  clipDuration: 1.4166666
+  hitTimeRatio: 0.45
+  damageMultiplier: 2.4
+  knockbackForce: 6
+  hitShape: 1
+  hitRange: 1.8
+  hitAngle: 90
+  hitBoxSize: {x: 2.6, y: 1.5}
+  hitOffset: 0.9
+  sweepDegrees: 40
+  hasDash: 0
+  dashDistance: 0
+  dashSpeed: 0
+  dashStartNormalized: 0
+  dashEndNormalized: 0
+  dashUsesAimDirection: 1
+  skillTag: slash
+  secondarySkillTag: heavy
+  description: 破阵重斩：向前跨步并以巨力劈砍，对身前矩形范围内的敌人造成高额伤害并将其击退。
+  corruptedDescription: 
+  animatorStateName: SkillHeavyAtk
+  healMaxHpPercent: 0

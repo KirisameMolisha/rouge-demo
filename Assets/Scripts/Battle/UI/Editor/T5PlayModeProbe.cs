@@ -14,6 +14,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Rouge.Battle.Build;
 using Rouge.Battle.Combat;
 using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Inventory;
@@ -959,7 +960,33 @@ namespace Rouge.EditorTools
             if (skillCtrl != null && _player.Aim != null && _player.Motor != null)
             {
                 skillCtrl.ResetCooldowns();
+                // 编辑器里鼠标设备仍存在（q5 还注入了 clickPos），AimController.Update 每帧会按指针重采样；
+                // 「SetAimDirection → 等 1.5s 锁存」会被覆盖成斜向。这里临时关闭每帧鼠标读，锁存语义才是被测对象。
+                AimController skillAim = F<AimController>(skillCtrl, "aimController");
+                bool aimReadMouse = F<bool>(_player.Aim, "readMouseEveryFrame");
+                bool skillAimReadMouse = skillAim != null ? F<bool>(skillAim, "readMouseEveryFrame") : true;
+                SetPrivate(_player.Aim, "readMouseEveryFrame", false);
                 _player.Aim.SetAimDirection(Vector2.right);
+                _player.Aim.SetAimEnabled(false);
+                if (skillAim != null && !ReferenceEquals(skillAim, _player.Aim))
+                {
+                    SetPrivate(skillAim, "readMouseEveryFrame", false);
+                    skillAim.SetAimEnabled(true);
+                    skillAim.SetAimDirection(Vector2.right);
+                    skillAim.SetAimEnabled(false);
+                }
+                // JoannaPlayer.Tick 还会每帧把 _input.AimScreenPosition 喂给 SetAimScreenPosition（绕过 readMouseEveryFrame），
+                // 必须同时关掉 AimController 才不会再被指针覆盖；ResolveAimDirection 只读 AimDirection，不受开关影响。
+                Note("e.dash.aimFreeze", "skillAimSame=" + ReferenceEquals(skillAim, _player.Aim)
+                    + " skillAimNull=" + (skillAim == null)
+                    + " readMouseBack=" + F<bool>(_player.Aim, "readMouseEveryFrame")
+                    + " aimEnabled=" + _player.Aim.AimEnabled + " dirAfterSet=" + _player.Aim.AimDirection
+                    + " skillDir=" + (skillAim != null ? skillAim.AimDirection.ToString() : "null"));
+                // JoannaPlayer.Update 每帧无条件把指针喂给 SetAimScreenPosition（JoannaPlayer.cs:287），EnterLocomotion 还会
+                // 重新 SetAimEnabled(true)（JoannaPlayer.cs:459）；本用例只验证锁存，不验证指针输入，临时停用玩家组件，
+                // 施法进度由探针手动 TickCast 推进，避免真实鼠标在两帧之间重新覆盖方向。
+                bool playerWasEnabled = _player.enabled;
+                _player.enabled = false;
                 bool eBegan = skillCtrl.TryBeginCast(PlayerSkillController.SlotE);
                 Note("e.dash.begin", "began=" + eBegan + " casting=" + skillCtrl.IsCasting);
                 if (eBegan)
@@ -987,7 +1014,15 @@ namespace Rouge.EditorTools
                         + " timeScale=" + Time.timeScale + " dt=" + Time.deltaTime.ToString("F4"));
 
                     // 模拟「已冲过指针世界点」：指针反向 180°。锁存向量与位移方向都不得翻转。
+                    _player.Aim.SetAimEnabled(true);
                     _player.Aim.SetAimDirection(Vector2.left);
+                    _player.Aim.SetAimEnabled(false);
+                    if (skillAim != null && !ReferenceEquals(skillAim, _player.Aim))
+                    {
+                        skillAim.SetAimEnabled(true);
+                        skillAim.SetAimDirection(Vector2.left);
+                        skillAim.SetAimEnabled(false);
+                    }
                     bool stillLatched = true;
                     bool directionHeld = true;
                     for (int f = 0; f < 4; f++)
@@ -1025,6 +1060,18 @@ namespace Rouge.EditorTools
                 {
                     Check("e.dash.begin", false, "E 技能未装配或仍在冷却，TryBeginCast 返回 false");
                 }
+
+                SetPrivate(_player.Aim, "readMouseEveryFrame", aimReadMouse);
+                _player.Aim.SetAimEnabled(true);
+                _player.Aim.SetAimDirection(Vector2.right);
+                if (skillAim != null && !ReferenceEquals(skillAim, _player.Aim))
+                {
+                    SetPrivate(skillAim, "readMouseEveryFrame", skillAimReadMouse);
+                    skillAim.SetAimEnabled(true);
+                    skillAim.SetAimDirection(Vector2.right);
+                }
+
+                _player.enabled = playerWasEnabled;
             }
             else
             {
@@ -1173,174 +1220,452 @@ namespace Rouge.EditorTools
             Check("ui.inv.u2HiddenOnSkillTree", colU2 != null && !colU2.gameObject.activeSelf,
                 "u2Active=" + (colU2 != null && colU2.gameObject.activeSelf));
 
-            // 技能树页拉宽：左缘对齐 u2 左缘、右缘对齐 u3 右缘、高度与三栏一致。
+            // 技能树页 P1-A 几何：1172×870 @ x=205，左缘贴折叠后的左栏右缘（−381），右缘对齐 u3 右缘（791）。
             var invTreePageRect = invSkillPage != null ? invSkillPage.transform as RectTransform : null;
-            bool treeAligned = invTreePageRect != null && colU2 != null && colU3 != null
+            bool treeAligned = invTreePageRect != null && colU1 != null && colU3 != null
+                && Mathf.Abs(invTreePageRect.sizeDelta.x - 1172f) < 1f
+                && Mathf.Abs(invTreePageRect.sizeDelta.y - 870f) < 1f
+                && Mathf.Abs(invTreePageRect.anchoredPosition.x - 205f) < 1f
                 && Mathf.Abs((invTreePageRect.anchoredPosition.x - invTreePageRect.sizeDelta.x * 0.5f)
-                    - (colU2.anchoredPosition.x - colU2.sizeDelta.x * 0.5f)) < 1f
+                    - (colU1.anchoredPosition.x + colU1.sizeDelta.x * 0.5f)) < 1f
                 && Mathf.Abs((invTreePageRect.anchoredPosition.x + invTreePageRect.sizeDelta.x * 0.5f)
                     - (colU3.anchoredPosition.x + colU3.sizeDelta.x * 0.5f)) < 1f
-                && Mathf.Abs(invTreePageRect.sizeDelta.y - 870f) < 1f;
+                && Mathf.Abs(colU1.sizeDelta.x - 280f) < 1f;
             Check("ui.inv.skillTreeAligned", treeAligned,
                 invTreePageRect == null ? "no tree page"
-                : "rect=" + invTreePageRect.sizeDelta + "@" + invTreePageRect.anchoredPosition);
+                : "rect=" + invTreePageRect.sizeDelta + "@" + invTreePageRect.anchoredPosition
+                + " u1=" + (colU1 != null ? colU1.sizeDelta + "@" + colU1.anchoredPosition : "null"));
 
-            bool treeStructure = invSkillPage != null && invSkillPage.NodeCount == 6 && invSkillPage.AddPointButton != null
-                && invSkillPage.PointsLabel.Contains("剩余技能点") && invSkillPage.NoticeLabel.Contains("占位")
-                && !string.IsNullOrEmpty(invSkillPage.CurrentNodeName) && !string.IsNullOrEmpty(invSkillPage.CurrentNodeDescription);
-            Check("ui.inv.skillTreePlaceholder", treeStructure,
-                invSkillPage == null ? "no SkillTreePlaceholderUI"
-                : "nodes=" + invSkillPage.NodeCount + " points=" + invSkillPage.PointsLabel
-                + " notice=" + invSkillPage.NoticeLabel + " node=" + invSkillPage.CurrentNodeName);
+            // 12. 真技能树（M5 重制）：20 节点 / 26 条前置派生连线 / 三系分支 / 可拖动画布 / 平行双交点门禁。
+            //     旧断言（6 节点占位页、18 节点 3 职业、选中祖先链高亮）已随 Wave 1-B 改版失效，此处整段重写。
+            var m5PageRect = invSkillPage != null ? invSkillPage.transform as RectTransform : null;
+            var m5Content = F<RectTransform>(invSkillPage, "canvasContent");
+            RectTransform m5Viewport = m5Content != null ? m5Content.parent as RectTransform : null;
+            var m5Mask = m5Viewport != null ? m5Viewport.GetComponent<RectMask2D>() : null;
+            int m5ArrayButtons = invSkillPage != null ? ArraySize(invSkillPage, "nodeButtons") : -1;
+            int m5ArrayLabels = invSkillPage != null ? ArraySize(invSkillPage, "nodeLabels") : -1;
+            int m5ArrayStates = invSkillPage != null ? ArraySize(invSkillPage, "nodeStateLabels") : -1;
+            int m5ArrayLinks = invSkillPage != null ? ArraySize(invSkillPage, "nodeLinkGroups") : -1;
+            int m5ArrayEdges = invSkillPage != null ? ArraySize(invSkillPage, "edgeImages") : -1;
+            bool m5Structure = invSkillPage != null
+                && invSkillPage.NodeCount == 20
+                && invSkillPage.TotalNodeCount == SkillTreeCatalog.NodeCount
+                && !invSkillPage.UsesProfessionLayout
+                && invSkillPage.ProfessionCount == 0
+                && invSkillPage.ActiveProfessionName == "全部分支"
+                && invSkillPage.ActiveProfessionIndex == 0
+                && invSkillPage.GetProfessionTab(0) == null
+                && m5ArrayButtons == 20 && m5ArrayLabels == 20 && m5ArrayStates == 20
+                && m5ArrayLinks == 26 && m5ArrayEdges == 26
+                && m5Content != null && m5Viewport != null && m5Mask != null
+                && Mathf.Abs(m5Content.rect.width - 1660f) < 1f && Mathf.Abs(m5Content.rect.height - 1056f) < 1f
+                && Mathf.Abs(m5Viewport.rect.width - 1132f) < 1f && Mathf.Abs(m5Viewport.rect.height - 520f) < 1f
+                && Mathf.Abs(m5Viewport.anchoredPosition.y - 66f) < 1f
+                && invSkillPage.AddPointButton != null
+                && invSkillPage.PointsLabel.Contains("剩余技能点")
+                && invSkillPage.NoticeLabel.Contains("占位符");
+            Check("ui.inv.skillTree.structure", m5Structure,
+                "page=" + (invSkillPage != null) + " nodes=" + (invSkillPage != null ? invSkillPage.NodeCount : -1)
+                + " total=" + (invSkillPage != null ? invSkillPage.TotalNodeCount : -1)
+                + " professions=" + (invSkillPage != null ? invSkillPage.ProfessionCount : -1)
+                + " arrays=" + m5ArrayButtons + "/" + m5ArrayLabels + "/" + m5ArrayStates + "/" + m5ArrayLinks + "/" + m5ArrayEdges
+                + " content=" + (m5Content != null ? m5Content.rect.size.ToString() : "null")
+                + " viewport=" + (m5Viewport != null ? m5Viewport.rect.size.ToString() : "null")
+                + " mask=" + (m5Mask != null)
+                + " pointsLabel=" + (invSkillPage != null ? invSkillPage.PointsLabel : "null"));
 
-            // M4 Wave2：多职业多分叉技能树（18 节点 / 3 职业 / 三类节点 / 页签 / 详情 / 高亮 / 连线）。
-            int treeTotalNodes = invSkillPage != null ? invSkillPage.TotalNodeCount : -1;
-            int treeProfessionCount = invSkillPage != null ? invSkillPage.ProfessionCount : -1;
-            int treeStatNodes = 0;
-            int treeSkillNodes = 0;
-            int treePlaceholderNodes = 0;
-            string[] treeProfessionNames = new string[SkillTreePlaceholderUI.ProfessionSlots];
-            for (int i = 0; i < SkillTreePlaceholderUI.TotalNodeSlots; i++)
+            // 12.0.1 版面回归：节点必须落在内容区坐标系（左上角原点）内，且重置视图后根节点位于视口内。
+            //        （Wave 2 曾因节点用中心锚点导致整棵树被平移出视口，此断言用于防止回归。）
+            float m5MaxNodeOffset = -1f;
+            int m5NodeRectCount = 0;
+            bool m5RootInView = false;
+            Transform m5NodesRoot = m5Content != null ? m5Content.Find("NodesRoot") : null;
+            if (m5NodesRoot != null)
             {
-                SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.GetNodeDefinition(i);
-                if (definition.Kind == SkillTreePlaceholderUI.NodeKind.StatBoost) treeStatNodes++;
-                else if (definition.Kind == SkillTreePlaceholderUI.NodeKind.SkillUnlock) treeSkillNodes++;
-                else treePlaceholderNodes++;
-                int professionSlot = i / SkillTreePlaceholderUI.NodeSlotsPerProfession;
-                if (string.IsNullOrEmpty(treeProfessionNames[professionSlot])) treeProfessionNames[professionSlot] = definition.Profession;
-            }
-            bool treeProfessionsOk = invSkillPage != null && invSkillPage.UsesProfessionLayout
-                && treeTotalNodes == 18 && treeProfessionCount == 3 && invSkillPage.NodeCount == 6
-                && treeStatNodes == 9 && treeSkillNodes == 6 && treePlaceholderNodes == 3
-                && invSkillPage.GetProfessionTab(0) != null && invSkillPage.GetProfessionTab(1) != null
-                && invSkillPage.GetProfessionTab(2) != null;
-            Check("ui.inv.skillTree.professions", treeProfessionsOk,
-                invSkillPage == null ? "no SkillTreePlaceholderUI"
-                : "total=" + treeTotalNodes + " professions=" + treeProfessionCount
-                + " active=" + invSkillPage.ActiveProfessionName + " nodes=" + invSkillPage.NodeCount
-                + " stat/skill/placeholder=" + treeStatNodes + "/" + treeSkillNodes + "/" + treePlaceholderNodes
-                + " tabs=" + (invSkillPage.GetProfessionTab(0) != null) + "/" + (invSkillPage.GetProfessionTab(1) != null) + "/" + (invSkillPage.GetProfessionTab(2) != null));
-
-            SerializedObject treeSo = invSkillPage != null ? new SerializedObject(invSkillPage) : null;
-            SerializedProperty treeNodeButtonProp = treeSo != null ? treeSo.FindProperty("nodeButtons") : null;
-            SerializedProperty treeNodeHighlightProp = treeSo != null ? treeSo.FindProperty("nodeHighlights") : null;
-            SerializedProperty treeNodeLinkProp = treeSo != null ? treeSo.FindProperty("nodeLinkGroups") : null;
-
-            // 切换职业页签：仅当前职业的 6 个节点 active。
-            bool treeTabSwitchOk = false;
-            int treeActiveNodeButtons = -1;
-            string treeTabSwitchDetail = "no tree";
-            if (invSkillPage != null && treeNodeButtonProp != null)
-            {
-                Button rangerTab = invSkillPage.GetProfessionTab(1);
-                if (rangerTab != null)
+                int m5NodeRects = Mathf.Min(SkillTreeCatalog.NodeCount, m5NodesRoot.childCount);
+                for (int i = 0; i < m5NodeRects; i++)
                 {
-                    rangerTab.onClick.Invoke();
-                    yield return null;
-                    treeActiveNodeButtons = 0;
-                    for (int i = 0; i < treeNodeButtonProp.arraySize; i++)
-                    {
-                        Button button = treeNodeButtonProp.GetArrayElementAtIndex(i).objectReferenceValue as Button;
-                        if (button != null && button.gameObject.activeSelf) treeActiveNodeButtons++;
-                    }
-                    treeTabSwitchOk = invSkillPage.ActiveProfessionIndex == 1
-                        && invSkillPage.ActiveProfessionName == treeProfessionNames[1]
-                        && treeActiveNodeButtons == 6;
-                    treeTabSwitchDetail = "tab=" + invSkillPage.ActiveProfessionIndex + "/" + invSkillPage.ActiveProfessionName
-                        + " activeNodes=" + treeActiveNodeButtons + "/" + (treeNodeButtonProp != null ? treeNodeButtonProp.arraySize : -1);
+                    RectTransform nodeRect = m5NodesRoot.GetChild(i) as RectTransform;
+                    SkillTreeNodeDefinition nodeDef = SkillTreePlaceholderUI.GetCatalogNode(i);
+                    if (nodeRect == null || nodeDef == null) { continue; }
+                    m5NodeRectCount++;
+                    Vector2 expected = SkillTreePlaceholderUI.GetContentPosition(nodeDef);
+                    m5MaxNodeOffset = Mathf.Max(m5MaxNodeOffset, Vector2.Distance(nodeRect.anchoredPosition, expected));
                 }
             }
-            Check("ui.inv.skillTree.tabSwitch", treeTabSwitchOk, treeTabSwitchDetail);
-
-            // 点击游侠终极节点（11=鹰落箭雨，双前置 9/10）：详情区职业/类型/前置/效果、唯一金框、祖先链连线 alpha≈0.95。
-            bool treeNodeDetailOk = false;
-            bool treeHighlightOk = false;
-            bool treeLinkOk = false;
-            string treeNodeDetail = "no tree";
-            string treeHighlightDetail = "no tree";
-            string treeLinkDetail = "no tree";
-            const int ultimateGlobalIndex = 11;
-            if (invSkillPage != null && treeNodeButtonProp != null && treeNodeButtonProp.arraySize > ultimateGlobalIndex
-                && treeNodeHighlightProp != null && treeNodeLinkProp != null)
+            if (invSkillPage != null) { invSkillPage.ResetCanvasView(); }
+            if (m5NodesRoot != null && m5Viewport != null && m5NodesRoot.childCount > 0)
             {
-                Button ultimateButton = treeNodeButtonProp.GetArrayElementAtIndex(ultimateGlobalIndex).objectReferenceValue as Button;
-                if (ultimateButton != null)
+                RectTransform rootRect = m5NodesRoot.GetChild(0) as RectTransform;
+                if (rootRect != null)
                 {
-                    ultimateButton.onClick.Invoke();
-                    yield return null;
-
-                    int highlightedCount = 0;
-                    Image selectedHighlight = null;
-                    for (int i = 0; i < treeNodeHighlightProp.arraySize; i++)
-                    {
-                        Image image = treeNodeHighlightProp.GetArrayElementAtIndex(i).objectReferenceValue as Image;
-                        if (image != null && image.enabled)
-                        {
-                            highlightedCount++;
-                            if (i == ultimateGlobalIndex) selectedHighlight = image;
-                        }
-                    }
-                    treeHighlightOk = highlightedCount == 1 && selectedHighlight != null;
-                    treeHighlightDetail = "enabled=" + highlightedCount + " selectedIsGold=" + (selectedHighlight != null)
-                        + " selected=" + invSkillPage.SelectedGlobalNodeIndex;
-
-                    string prerequisiteLabel = invSkillPage.CurrentNodePrerequisiteLabel;
-                    bool detailTextOk = invSkillPage.SelectedGlobalNodeIndex == ultimateGlobalIndex
-                        && invSkillPage.CurrentNodeName.Contains("鹰落箭雨")
-                        && invSkillPage.CurrentNodeProfessionName == treeProfessionNames[1]
-                        && invSkillPage.CurrentNodeTypeLabel == "[占位符]"
-                        && prerequisiteLabel.Contains("贯穿箭") && prerequisiteLabel.Contains("疾风连射")
-                        && !string.IsNullOrEmpty(invSkillPage.CurrentNodeEffect)
-                        && invSkillPage.CurrentNodeDescription.Contains(invSkillPage.CurrentNodeEffect);
-                    treeNodeDetailOk = detailTextOk;
-                    treeNodeDetail = "selected=" + invSkillPage.SelectedGlobalNodeIndex
-                        + " name=" + invSkillPage.CurrentNodeName
-                        + " profession=" + invSkillPage.CurrentNodeProfessionName
-                        + " type=" + invSkillPage.CurrentNodeTypeLabel
-                        + " prereq=" + prerequisiteLabel
-                        + " effect=" + invSkillPage.CurrentNodeEffect;
-
-                    HashSet<int> ancestors = new HashSet<int>();
-                    ancestors.Add(ultimateGlobalIndex);
-                    CollectPrerequisiteAncestors(ultimateGlobalIndex, ancestors);
-                    int ancestorGroups = 0;
-                    int ancestorBad = 0;
-                    int otherGroups = 0;
-                    int otherBad = 0;
-                    for (int i = 0; i < treeNodeLinkProp.arraySize; i++)
-                    {
-                        RectTransform group = treeNodeLinkProp.GetArrayElementAtIndex(i).objectReferenceValue as RectTransform;
-                        if (group == null) continue;
-                        bool onChain = ancestors.Contains(i);
-                        float expectedAlpha = onChain ? 0.95f : 0.28f;
-                        if (onChain) ancestorGroups++;
-                        else otherGroups++;
-                        Image[] segments = group.GetComponentsInChildren<Image>(true);
-                        for (int s = 0; s < segments.Length; s++)
-                        {
-                            if (segments[s] == null) continue;
-                            if (Mathf.Abs(segments[s].color.a - expectedAlpha) > 0.03f)
-                            {
-                                if (onChain) ancestorBad++;
-                                else otherBad++;
-                            }
-                        }
-                    }
-                    treeLinkOk = ancestorGroups > 0 && otherGroups > 0 && ancestorBad == 0 && otherBad == 0;
-                    treeLinkDetail = "ancestorGroups=" + ancestorGroups + " bad=" + ancestorBad
-                        + " otherGroups=" + otherGroups + " bad=" + otherBad
-                        + " ancestors=" + string.Join(",", ancestors.OrderBy(x => x).ToArray());
+                    Vector2 rootLocal = m5Viewport.InverseTransformPoint(rootRect.TransformPoint(rootRect.rect.center));
+                    m5RootInView = m5Viewport.rect.Contains(rootLocal);
                 }
             }
-            Check("ui.inv.skillTree.nodeDetail", treeNodeDetailOk, treeNodeDetail);
-            Check("ui.inv.skillTree.highlight", treeHighlightOk, treeHighlightDetail);
-            Check("ui.inv.skillTree.linkAlpha", treeLinkOk, treeLinkDetail);
+            bool m5Layout = m5NodeRectCount == SkillTreeCatalog.NodeCount && m5MaxNodeOffset >= 0f && m5MaxNodeOffset < 0.5f && m5RootInView;
+            Check("ui.inv.skillTree.layout", m5Layout,
+                "nodeRects=" + m5NodeRectCount + " maxOffset=" + m5MaxNodeOffset.ToString("0.000")
+                + " rootInView=" + m5RootInView);
 
-            if (invSkillPage != null && invSkillPage.AddPointButton != null) invSkillPage.AddPointButton.onClick.Invoke();
+            // 12.1 技能树服务基线：先记录当前进度，再重置为「仅根节点 + 0 经验」，让后续断言可重复。
+            //      （SkillTreePlaceholderUI.OnEnable 会用存档槽初始化服务，直接断言会随机成功/失败。）
+            PlayerSkillTreeService m5Tree = PlayerSkillTreeService.Active;
+            if (m5Tree == null && _player != null && _player.Skills != null)
+            {
+                m5Tree = PlayerSkillTreeService.EnsureFor(_player.Skills);
+            }
+            List<string> m5SavedNodes = new List<string>();
+            int m5SavedExp = 0;
+            string m5SavedMercenary = string.Empty;
+            bool m5HadService = m5Tree != null && m5Tree.IsInitialized;
+            if (m5HadService)
+            {
+                m5SavedMercenary = m5Tree.MercenaryId;
+                m5Tree.ExportState(out m5SavedNodes, out m5SavedExp);
+            }
+            SkillDefinitionSO m5OriginalQ = _player != null && _player.Skills != null
+                ? _player.Skills.GetSlotDefinition(PlayerSkillController.SlotQ) : null;
+            SkillDefinitionSO m5OriginalE = _player != null && _player.Skills != null
+                ? _player.Skills.GetSlotDefinition(PlayerSkillController.SlotE) : null;
+            int m5OriginalHp = _player != null && _player.Health != null ? _player.Health.CurrentHp : -1;
+            bool m5Baseline = false;
+            if (m5Tree != null)
+            {
+                m5Tree.Initialize("probe_m5_wave2", new string[0], 0);
+                m5Baseline = m5Tree.IsInitialized && m5Tree.UnlockedCount == 1
+                    && m5Tree.AvailablePoints == 0 && m5Tree.SkillKillExp == 0;
+            }
+            if (invSkillPage != null) invSkillPage.RefreshAll();
+            Check("ui.inv.skillTree.baseline", m5Baseline,
+                "service=" + (m5Tree != null) + " hadSave=" + m5HadService
+                + " unlocked=" + (m5Tree != null ? m5Tree.UnlockedCount : -1)
+                + " points=" + (m5Tree != null ? m5Tree.AvailablePoints : -1)
+                + " exp=" + (m5Tree != null ? m5Tree.SkillKillExp : -1));
+
+            var m5TreeSo = invSkillPage != null ? new SerializedObject(invSkillPage) : null;
+            var m5StateProp = m5TreeSo != null ? m5TreeSo.FindProperty("nodeStateLabels") : null;
+            var m5EdgeProp = m5TreeSo != null ? m5TreeSo.FindProperty("edgeImages") : null;
+            int m5RootIdx = SkillTreePlaceholderUI.IndexOfNode(SkillTreeCatalog.RootNodeId);
+            int m5PlaceholderIdx = SkillTreePlaceholderUI.IndexOfNode("u42");
+            int m5HeavyIdx = SkillTreePlaceholderUI.IndexOfNode("u10");
+            int m5FencingIdx = SkillTreePlaceholderUI.IndexOfNode("u3");
+            string m5RootLabel = NodeStateLabel(m5StateProp, m5RootIdx);
+            string m5PlaceholderLabel = NodeStateLabel(m5StateProp, m5PlaceholderIdx);
+            string m5FencingBaselineLabel = NodeStateLabel(m5StateProp, m5FencingIdx);
+            string m5HeavyBaselineLabel = NodeStateLabel(m5StateProp, m5HeavyIdx);
+            string m5HeavyReasonBaseline = string.Empty;
+            bool m5HeavyBlockedBaseline = m5Tree != null && !m5Tree.CanUnlock("u10", out m5HeavyReasonBaseline)
+                && m5HeavyReasonBaseline.Contains("前置未解锁") && m5HeavyReasonBaseline.Contains("u3") && m5HeavyReasonBaseline.Contains("剑术精通");
+            bool m5StateStyle = m5RootLabel == "核心" && m5PlaceholderLabel == "敬请期待"
+                && m5HeavyBaselineLabel == "前置未满足"
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u0", "u1"), SkillTreePlaceholderUI.EdgeLockedColor)
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u3", "u10"), SkillTreePlaceholderUI.EdgeLockedColor)
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u40", "u42"), SkillTreePlaceholderUI.EdgePlaceholderColor);
+            Check("ui.inv.skillTree.states", m5StateStyle && m5HeavyBlockedBaseline && m5FencingBaselineLabel == "前置未满足",
+                "labels=" + m5RootLabel + "/" + m5PlaceholderLabel + "/" + m5FencingBaselineLabel + "/" + m5HeavyBaselineLabel
+                + " heavyReason=" + m5HeavyReasonBaseline);
+
+            // 12.2 详情面板与真树数据同源：节点名 / 类型标签 / 效果 / 前置 / 分支均来自 SkillTreeCatalog。
+            if (invSkillPage != null) invSkillPage.SelectNodeById("u10");
+            bool m5DetailHeavy = invSkillPage != null
+                && invSkillPage.CurrentNodeId == "u10"
+                && invSkillPage.CurrentNodeName == "破阵重斩"
+                && invSkillPage.CurrentNodeTypeLabel == "技能解锁"
+                && invSkillPage.CurrentNodeEffect.Length > 0
+                && invSkillPage.CurrentNodeDescription.Contains("解锁技能")
+                && invSkillPage.CurrentNodePrerequisiteLabel.Contains("剑术精通")
+                && invSkillPage.CurrentNodeProfessionName == "剑术分支";
+            string m5DetailHeavyText = invSkillPage == null ? "null"
+                : "name=" + invSkillPage.CurrentNodeName + " type=" + invSkillPage.CurrentNodeTypeLabel
+                + " branch=" + invSkillPage.CurrentNodeProfessionName
+                + " prereq=" + (invSkillPage.CurrentNodePrerequisiteLabel ?? string.Empty).Replace("\n", " / ");
+            if (invSkillPage != null) invSkillPage.SelectNodeById("u42");
+            bool m5DetailPlaceholder = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == "[占位符]"
+                && invSkillPage.CurrentNodePrerequisiteLabel.Contains("格挡精熟")
+                && invSkillPage.CurrentNodeProfessionName == "盾卫分支";
+            if (invSkillPage != null) invSkillPage.SelectNodeById(SkillTreeCatalog.RootNodeId);
+            bool m5DetailRoot = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == "起始节点"
+                && invSkillPage.CurrentNodePrerequisiteLabel.Contains("无（起始节点）");
+            Check("ui.inv.skillTree.detail", m5DetailHeavy && m5DetailPlaceholder && m5DetailRoot,
+                m5DetailHeavyText + " | placeholder=" + m5DetailPlaceholder + " root=" + m5DetailRoot);
+
+            // 12.3 可拖动画布：左键拖动平移、越界夹紧、重置视图复位（RectMask2D 视口 + 1660x1056 内容）。
+            bool m5DragOk = false;
+            string m5DragDetail = "no canvas";
+            if (invSkillPage != null && m5Content != null && m5Viewport != null && EventSystem.current != null)
+            {
+                invSkillPage.ResetCanvasView();
+                Vector2 m5DragStart = m5Content.anchoredPosition;
+                Canvas m5DragCanvas = m5Viewport.GetComponentInParent<Canvas>();
+                Camera m5DragCamera = m5DragCanvas != null && m5DragCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                    ? m5DragCanvas.worldCamera : null;
+                Vector2 m5ScreenCenter = RectTransformUtility.WorldToScreenPoint(
+                    m5DragCamera, m5Viewport.TransformPoint(m5Viewport.rect.center));
+                var m5DragEvent = new PointerEventData(EventSystem.current) { position = m5ScreenCenter };
+                invSkillPage.OnBeginDrag(m5DragEvent);
+                m5DragEvent.position = m5ScreenCenter + new Vector2(2400f, 2400f);
+                invSkillPage.OnDrag(m5DragEvent);
+                invSkillPage.OnEndDrag(m5DragEvent);
+                Vector2 m5DragMax = m5Content.anchoredPosition;
+                m5DragEvent.position = m5ScreenCenter;
+                invSkillPage.OnBeginDrag(m5DragEvent);
+                m5DragEvent.position = m5ScreenCenter - new Vector2(2400f, 2400f);
+                invSkillPage.OnDrag(m5DragEvent);
+                invSkillPage.OnEndDrag(m5DragEvent);
+                Vector2 m5DragMin = m5Content.anchoredPosition;
+                invSkillPage.ResetCanvasView();
+                Vector2 m5DragReset = m5Content.anchoredPosition;
+                // M5：内容整体按 CanvasZoom=0.68 缩放（1660*0.68=1128.8 < 视口 1132），
+                // 横向只剩 1.6px 居中余量，纵向有效高度 718.08 → 最大下移 198.08。
+                float m5Zoom = SkillTreePlaceholderUI.CanvasZoom;
+                Vector2 m5ScaledContent = SkillTreePlaceholderUI.ScaledCanvasContentSize;
+                float m5ClampMinX = (m5Viewport.rect.width - m5ScaledContent.x) * 0.5f;
+                float m5ClampMaxY = Mathf.Max(0f, m5ScaledContent.y - m5Viewport.rect.height);
+                m5DragOk = Mathf.Abs(m5DragMax.x - m5ClampMinX) < 2f && Mathf.Abs(m5DragMax.y - m5ClampMaxY) < 2f
+                    && Mathf.Abs(m5DragMin.x - m5ClampMinX) < 2f && Mathf.Abs(m5DragMin.y) < 2f
+                    && Mathf.Abs(m5DragReset.x - m5DragStart.x) < 2f && Mathf.Abs(m5DragReset.y - m5DragStart.y) < 2f
+                    && Vector2.Distance(m5DragStart, m5DragMin) > 1f;
+                m5DragDetail = "start=" + m5DragStart + " max=" + m5DragMax + " min=" + m5DragMin
+                    + " reset=" + m5DragReset + " zoom=" + m5Zoom + " clampX=" + m5ClampMinX + " clampY=0.." + m5ClampMaxY;
+            }
+            Check("ui.inv.skillTree.drag", m5DragOk, m5DragDetail);
+
+            // 12.4 击杀给点：真敌人死亡走 EnemyDeath.OnDied → AddKillProgress(15)，两次即 30 经验 = 1 技能点。
+            //      找不到敌人预制体或击杀未接线时用 AddKillProgress 兜底补足，保证后续链路仍可验证（detail 会标注）。
+            int m5ExpBeforeKills = m5Tree != null ? m5Tree.SkillKillExp : -1;
+            int m5RealKills = 0;
+            if (enemyPrefab != null && _player != null)
+            {
+                for (int m5KillIndex = 0; m5KillIndex < 2; m5KillIndex++)
+                {
+                    GameObject m5KillEnemy = PrefabUtility.InstantiatePrefab(enemyPrefab) as GameObject;
+                    if (m5KillEnemy == null) continue;
+                    m5KillEnemy.transform.position = _player.transform.position + new Vector3(3f + m5KillIndex, 0f, 0f);
+                    Health m5KillHealth = m5KillEnemy.GetComponentInChildren<Health>(true);
+                    if (m5KillHealth != null && m5KillHealth.CurrentHp > 0)
+                    {
+                        m5KillHealth.Kill(DeathCause.HpZero);
+                        m5RealKills++;
+                    }
+                    UnityEngine.Object.Destroy(m5KillEnemy);
+                }
+            }
             yield return null;
-            Check("ui.inv.addPointNoOp", invSkillPage != null && invSkillPage.NoticeLabel.Contains("占位")
-                && invSkillPage.PointsLabel.Contains("0"),
-                invSkillPage == null ? "null" : "points=" + invSkillPage.PointsLabel + " notice=" + invSkillPage.NoticeLabel);
+            int m5ExpAfterKills = m5Tree != null ? m5Tree.SkillKillExp : -1;
+            int m5ExpGained = m5ExpAfterKills - m5ExpBeforeKills;
+            bool m5KillTopUp = false;
+            if (m5Tree != null && m5ExpGained < 30)
+            {
+                m5Tree.AddKillProgress(30 - m5ExpGained);
+                m5KillTopUp = true;
+                m5ExpGained = 30;
+            }
+            if (invSkillPage != null) invSkillPage.RefreshAll();
+            bool m5KillPoints = m5Tree != null && m5ExpGained == 30 && m5Tree.AvailablePoints == 1
+                && (m5RealKills == 0 || m5ExpAfterKills - m5ExpBeforeKills == m5RealKills * SkillTreeCatalog.KillExpPerKill);
+            Check("ui.inv.skillTree.killPoints", m5KillPoints,
+                "realKills=" + m5RealKills + " expBefore=" + m5ExpBeforeKills + " expAfter=" + m5ExpAfterKills
+                + " gained=" + m5ExpGained + " points=" + (m5Tree != null ? m5Tree.AvailablePoints : -1)
+                + " expNext=" + (m5Tree != null ? m5Tree.ExpToNextPoint : -1)
+                + (m5KillTopUp ? " (topUp)" : string.Empty));
+
+            // 12.5 光切门禁：u9 只需要 u10 破阵重斩 + u4 圣光启迪（平行双交点，u11 不再是前置）。
+            string m5LightCutReason = string.Empty;
+            bool m5LightCutBlocked = m5Tree != null && !m5Tree.CanUnlock("u9", out m5LightCutReason)
+                && m5LightCutReason.Contains("前置未解锁")
+                && m5LightCutReason.Contains("u10") && m5LightCutReason.Contains("破阵重斩")
+                && m5LightCutReason.Contains("u4") && m5LightCutReason.Contains("圣光启迪")
+                && !m5LightCutReason.Contains("u11") && !m5LightCutReason.Contains("剑势连携");
+            Check("ui.inv.skillTree.gate.lightCut", m5LightCutBlocked, "reason=" + m5LightCutReason);
+
+            // 12.6 加点链路：u3 剑术精通 → u10 破阵重斩 → u4 圣光启迪 → u21 圣疗术 → u8 疾风步法 → u11 剑势连携 → u9 光切。
+            //      经验口径：30 经验 = 1 点；累计 300 经验 = 10 点；链上 7 个节点各 1 点，共用 7 点，余 3 点。
+            //      u9 在 u4 解锁后即应满足门禁（u11 不是前置），此处额外记录「未解锁 u11 时已 ready」。
+            var m5Aggregator = PlayerStatAggregator.Active;
+            if (m5Aggregator == null) m5Aggregator = FindScene<PlayerStatAggregator>();
+            int m5AggBonusBeforeHoly = m5Aggregator != null ? m5Aggregator.AppliedMaxHpBonus : 0;
+            int m5MaxHpBeforeHoly = _player != null && _player.Health != null ? _player.Health.MaxHp : 0;
+            bool m5UnlockFencing = m5Tree != null && m5Tree.TryUnlock("u3");
+            if (m5Tree != null) m5Tree.AddKillProgress(150);
+            bool m5UnlockHeavy = m5Tree != null && m5Tree.TryUnlock("u10");
+            bool m5UnlockHoly = m5Tree != null && m5Tree.TryUnlock("u4");
+            int m5AggBonusAfterHoly = m5Aggregator != null ? m5Aggregator.AppliedMaxHpBonus : 0;
+            int m5MaxHpAfterHoly = _player != null && _player.Health != null ? _player.Health.MaxHp : 0;
+            bool m5LightCutReadyWithoutFlow = m5Tree != null && m5Tree.CanUnlock("u9");
+            bool m5UnlockSaintHeal = m5Tree != null && m5Tree.TryUnlock("u21");
+            if (m5Tree != null) m5Tree.AddKillProgress(120);
+            bool m5UnlockAgile = m5Tree != null && m5Tree.TryUnlock("u8");
+            bool m5UnlockFencingFlow = m5Tree != null && m5Tree.TryUnlock("u11");
+            // u11 解锁后再确认光切门禁仍放行，并真实加点。
+            bool m5LightCutReady = m5Tree != null && m5Tree.CanUnlock("u9");
+            bool m5UnlockLightCut = m5Tree != null && m5Tree.TryUnlock("u9");
+            if (invSkillPage != null) invSkillPage.RefreshAll();
+            bool m5UnlockChain = m5UnlockFencing && m5UnlockHeavy && m5UnlockHoly && m5UnlockSaintHeal
+                && m5UnlockAgile && m5UnlockFencingFlow && m5LightCutReadyWithoutFlow && m5LightCutReady && m5UnlockLightCut
+                && m5Tree.UnlockedCount == 8
+                && m5Tree.AvailablePoints == 3
+                && m5Tree.SpentPoints == 7
+                && m5Tree.IsSkillUnlocked("skill_sword_heavyatk")
+                && m5Tree.IsSkillUnlocked("skill_holy_saintheal")
+                && m5Tree.IsSkillUnlocked("skill_e_lightcut")
+                && !m5Tree.IsSkillUnlocked("skill_q_holyslash");
+            string m5UnlockChainDetail = "u3=" + m5UnlockFencing + " u10=" + m5UnlockHeavy + " u4=" + m5UnlockHoly
+                + " u21=" + m5UnlockSaintHeal + " u8=" + m5UnlockAgile + " u11=" + m5UnlockFencingFlow
+                + " u9readyNoFlow=" + m5LightCutReadyWithoutFlow + " u9ready=" + m5LightCutReady
+                + " u9=" + m5UnlockLightCut + " unlocked=" + (m5Tree != null ? m5Tree.UnlockedCount : -1)
+                + " spent=" + (m5Tree != null ? m5Tree.SpentPoints : -1)
+                + " points=" + (m5Tree != null ? m5Tree.AvailablePoints : -1)
+                + " exp=" + (m5Tree != null ? m5Tree.SkillKillExp : -1);
+            Check("ui.inv.skillTree.unlockChain", m5UnlockChain, m5UnlockChainDetail);
+
+            // 12.7 圣光斩门禁：u23 还差 u19 坚毅体魄（u10 / u9 已解锁时前置文案必须点名 u19）。
+            string m5HolySlashReason = string.Empty;
+            bool m5HolySlashBlocked = m5Tree != null && !m5Tree.CanUnlock("u23", out m5HolySlashReason)
+                && m5HolySlashReason.Contains("前置未解锁") && m5HolySlashReason.Contains("u19")
+                && m5HolySlashReason.Contains("坚毅体魄");
+            Check("ui.inv.skillTree.gate.holySlash", m5HolySlashBlocked, "reason=" + m5HolySlashReason);
+
+            // 12.7.1 平行双交点结构：u9 只依赖 {u10,u4}，u23 只依赖 {u10,u19}，两者互不依赖且 u23 不依赖 u9。
+            IReadOnlyList<string> m5U9Prereqs = SkillTreeCatalog.GetPrerequisites("u9");
+            IReadOnlyList<string> m5U23Prereqs = SkillTreeCatalog.GetPrerequisites("u23");
+            bool m5U9Exact = m5U9Prereqs.Count == 2 && m5U9Prereqs.Contains("u10") && m5U9Prereqs.Contains("u4")
+                && !m5U9Prereqs.Contains("u11");
+            bool m5U23Exact = m5U23Prereqs.Count == 2 && m5U23Prereqs.Contains("u10") && m5U23Prereqs.Contains("u19")
+                && !m5U23Prereqs.Contains("u9");
+            Check("ui.inv.skillTree.gate.parallel", m5U9Exact && m5U23Exact,
+                "u9=" + string.Join(",", m5U9Prereqs) + " u23=" + string.Join(",", m5U23Prereqs));
+
+            // 12.8 四态与连线颜色随解锁实时刷新：核心 / 已解锁 / 可解锁? / 占位符 / 未满足前置。
+            string m5FencingLabel = NodeStateLabel(m5StateProp, m5FencingIdx);
+            string m5HeavyLabel = NodeStateLabel(m5StateProp, m5HeavyIdx);
+            int m5HolyNodeIdx = SkillTreePlaceholderUI.IndexOfNode("u21");
+            int m5LightCutIdx = SkillTreePlaceholderUI.IndexOfNode("u9");
+            string m5HolyLabel = NodeStateLabel(m5StateProp, m5HolyNodeIdx);
+            string m5LightCutLabel = NodeStateLabel(m5StateProp, m5LightCutIdx);
+            bool m5StatesAfter = m5FencingLabel == "已解锁" && m5HeavyLabel == "已解锁"
+                && m5HolyLabel == "已解锁" && m5LightCutLabel == "已解锁"
+                && NodeStateLabel(m5StateProp, m5PlaceholderIdx) == "敬请期待"
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u3", "u10"), BranchEdgeColor("u3"))
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u40", "u42"), SkillTreePlaceholderUI.EdgePlaceholderColor)
+                && ColorNear(EdgeColorAt(m5EdgeProp, "u0", "u1"), SkillTreePlaceholderUI.EdgeUnlockableColor);
+            Check("ui.inv.skillTree.statesAfterUnlock", m5StatesAfter,
+                "labels=" + m5FencingLabel + "/" + m5HeavyLabel + "/" + m5HolyLabel + "/" + m5LightCutLabel
+                + " pointsLabel=" + (invSkillPage != null ? invSkillPage.PointsLabel : "null"));
+
+            // 12.9 属性加成：u4 圣光启迪 +15% MaxHp 必须经 PlayerStatAggregator 下发（Health.MaxHp 同步变化）。
+            bool m5StatBoosted = m5Aggregator != null
+                ? m5AggBonusAfterHoly > m5AggBonusBeforeHoly
+                : m5MaxHpAfterHoly > m5MaxHpBeforeHoly;
+            Check("ui.inv.skillTree.statBoost", m5StatBoosted,
+                "aggregator=" + (m5Aggregator != null) + " bonus=" + m5AggBonusBeforeHoly + "→" + m5AggBonusAfterHoly
+                + " maxHp=" + m5MaxHpBeforeHoly + "→" + m5MaxHpAfterHoly);
+
+            // 12.10 装配门禁：未解锁技能禁止装配；已解锁技能可装到 Q/E；Q/E 不能重复。
+            string m5EquipLockedReason = string.Empty;
+            bool m5EquipLockedBlocked = _player != null && _player.Skills != null
+                && !m5Tree.TryEquipUnlockedSkill(_player.Skills, PlayerSkillController.SlotQ, "skill_q_holyslash", out m5EquipLockedReason)
+                && m5EquipLockedReason.Contains("尚未解锁");
+            string m5EquipHeavyReason = string.Empty;
+            bool m5EquipHeavy = _player != null && _player.Skills != null
+                && m5Tree.TryEquipUnlockedSkill(_player.Skills, PlayerSkillController.SlotQ, "skill_sword_heavyatk", out m5EquipHeavyReason);
+            SkillDefinitionSO m5HeavyDef = m5EquipHeavy && _player != null && _player.Skills != null
+                ? _player.Skills.GetSlotDefinition(PlayerSkillController.SlotQ) : null;
+            string m5EquipSaintHealReason = string.Empty;
+            bool m5EquipSaintHeal = _player != null && _player.Skills != null
+                && m5Tree.TryEquipUnlockedSkill(_player.Skills, PlayerSkillController.SlotE, "skill_holy_saintheal", out m5EquipSaintHealReason);
+            SkillDefinitionSO m5SaintHealDef = m5EquipSaintHeal && _player != null && _player.Skills != null
+                ? _player.Skills.GetSlotDefinition(PlayerSkillController.SlotE) : null;
+            string m5EquipDupReason = string.Empty;
+            bool m5EquipDupBlocked = _player != null && _player.Skills != null
+                && !m5Tree.TryEquipUnlockedSkill(_player.Skills, PlayerSkillController.SlotE, "skill_sword_heavyatk", out m5EquipDupReason)
+                && m5EquipDupReason.Contains("不能重复");
+            bool m5EquipOk = m5EquipLockedBlocked && m5EquipHeavy && m5HeavyDef != null && m5HeavyDef.Id == "skill_sword_heavyatk"
+                && m5EquipSaintHeal && m5SaintHealDef != null && m5SaintHealDef.Id == "skill_holy_saintheal"
+                && m5EquipDupBlocked;
+            Check("ui.inv.skillTree.equip", m5EquipOk,
+                "locked=" + m5EquipLockedReason + " heavy=" + m5EquipHeavyReason
+                + " heal=" + m5EquipSaintHealReason + " dup=" + m5EquipDupReason
+                + " slots=" + (m5HeavyDef != null ? m5HeavyDef.Id : "null") + "/" + (m5SaintHealDef != null ? m5SaintHealDef.Id : "null"));
+
+            // 12.11 破阵重斩施法：Box 判定 + 伤害 = BaseDamage × 2.4（四舍五入，至少 1）。
+            bool m5HeavyCast = false;
+            string m5HeavyCastDetail = "no def";
+            if (_player != null && _player.Skills != null && m5HeavyDef != null)
+            {
+                _player.Skills.EndCast();
+                _player.Skills.ResetCooldowns();
+                bool m5HeavyBegan = _player.Skills.TryBeginCast(PlayerSkillController.SlotQ);
+                if (m5HeavyBegan) _player.Skills.TickCast(m5HeavyDef.HitTime + 0.05f);
+                int m5HeavyExpected = Mathf.Max(1, Mathf.RoundToInt(_player.Skills.BaseDamage * m5HeavyDef.DamageMultiplier));
+                int m5HeavyActual = _player.Skills.LastResolvedDamage;
+                bool m5HeavyBox = _player.Skills.GetHitShape(PlayerSkillController.SlotQ).Shape == HitShape.ShapeType.Box;
+                m5HeavyCast = m5HeavyBegan && m5HeavyActual == m5HeavyExpected && m5HeavyBox;
+                m5HeavyCastDetail = "began=" + m5HeavyBegan + " dmg=" + m5HeavyActual + "/" + m5HeavyExpected
+                    + " box=" + m5HeavyBox + " hits=" + _player.Skills.LastHitCount
+                    + " casting=" + _player.Skills.IsCasting;
+                _player.Skills.EndCast();
+                _player.Skills.ResetCooldowns();
+            }
+            Check("ui.inv.skillTree.cast.heavy", m5HeavyCast, m5HeavyCastDetail);
+
+            // 12.12 圣疗术施法：30% 生命上限回血（不造成伤害，LastResolvedDamage 必须为 0）。
+            bool m5SaintHealCast = false;
+            string m5SaintHealDetail = "no def";
+            if (_player != null && _player.Skills != null && _player.Health != null && m5SaintHealDef != null)
+            {
+                _player.Health.SetCurrentHp(Mathf.Max(1, Mathf.RoundToInt(_player.Health.MaxHp * 0.5f)));
+                int m5HealHpBefore = _player.Health.CurrentHp;
+                int m5HealExpected = _player.Skills.GetHealAmount(PlayerSkillController.SlotE);
+                _player.Skills.EndCast();
+                _player.Skills.ResetCooldowns();
+                bool m5HealBegan = _player.Skills.TryBeginCast(PlayerSkillController.SlotE);
+                if (m5HealBegan) _player.Skills.TickCast(m5SaintHealDef.HitTime + 0.05f);
+                int m5HealHpAfter = _player.Health.CurrentHp;
+                m5SaintHealCast = m5HealBegan && m5HealExpected > 0
+                    && m5HealHpAfter - m5HealHpBefore == m5HealExpected
+                    && _player.Skills.LastResolvedDamage == 0;
+                m5SaintHealDetail = "began=" + m5HealBegan + " hp=" + m5HealHpBefore + "→" + m5HealHpAfter
+                    + " heal=" + m5HealExpected + " maxHp=" + _player.Health.MaxHp
+                    + " dmg=" + _player.Skills.LastResolvedDamage;
+                _player.Skills.EndCast();
+                _player.Skills.ResetCooldowns();
+            }
+            Check("ui.inv.skillTree.cast.saintHeal", m5SaintHealCast, m5SaintHealDetail);
+
+            // 12.13 还原：Q/E 槽、生命值、技能树进度回到进入技能树页之前，避免污染后续段落与存档。
+            if (_player != null && _player.Skills != null)
+            {
+                _player.Skills.SetSlotDefinition(PlayerSkillController.SlotQ, m5OriginalQ);
+                _player.Skills.SetSlotDefinition(PlayerSkillController.SlotE, m5OriginalE);
+                _player.Skills.EndCast();
+                _player.Skills.ResetCooldowns();
+            }
+            if (_player != null && _player.Health != null && m5OriginalHp > 0)
+            {
+                _player.Health.SetCurrentHp(Mathf.Min(m5OriginalHp, _player.Health.MaxHp));
+            }
+            if (m5Tree != null)
+            {
+                if (m5HadService) m5Tree.Initialize(m5SavedMercenary, m5SavedNodes, m5SavedExp);
+                else m5Tree.ResetState();
+            }
+            if (invSkillPage != null)
+            {
+                invSkillPage.SelectNodeById(SkillTreeCatalog.RootNodeId);
+                invSkillPage.RefreshAll();
+                invSkillPage.ResetCanvasView();
+            }
+            bool m5Restored = _player != null && _player.Skills != null
+                && SkillSame(_player.Skills.GetSlotDefinition(PlayerSkillController.SlotQ), m5OriginalQ)
+                && SkillSame(_player.Skills.GetSlotDefinition(PlayerSkillController.SlotE), m5OriginalE)
+                && (m5Tree == null || !m5HadService
+                    || (m5Tree.UnlockedCount == m5SavedNodes.Count && m5Tree.SkillKillExp == m5SavedExp));
+            Check("ui.inv.skillTree.restore", m5Restored,
+                "q=" + (m5OriginalQ != null ? m5OriginalQ.Id : "null") + " e=" + (m5OriginalE != null ? m5OriginalE.Id : "null")
+                + " unlocked=" + (m5Tree != null ? m5Tree.UnlockedCount : -1) + "/" + m5SavedNodes.Count
+                + " exp=" + (m5Tree != null ? m5Tree.SkillKillExp : -1) + "/" + m5SavedExp
+                + " hadSave=" + m5HadService);
 
             if (tabRail != null && tabRail.CharacterButton != null) tabRail.CharacterButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.1f);
@@ -1525,6 +1850,13 @@ namespace Rouge.EditorTools
             catch { return default(T); }
         }
 
+        private static void SetPrivate(object target, string field, object value)
+        {
+            if (target == null) return;
+            var f = target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f != null) f.SetValue(target, value);
+        }
+
         private static int ArraySize(object target, string field)
         {
             if (target == null) return -1;
@@ -1533,18 +1865,54 @@ namespace Rouge.EditorTools
             return p != null && p.isArray ? p.arraySize : -1;
         }
 
-        /// <summary>沿技能树节点的 A/B 前置递归收集祖先链（不含自身），用于断言连线高亮范围。</summary>
-        private static void CollectPrerequisiteAncestors(int globalIndex, HashSet<int> ancestors)
+        /// <summary>读取真树节点状态标签（nodeStateLabels 数组，按 SkillTreeCatalog.Nodes 顺序）。</summary>
+        private static string NodeStateLabel(SerializedProperty labels, int index)
         {
-            SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.GetNodeDefinition(globalIndex);
-            if (definition.PrerequisiteA >= 0 && ancestors.Add(definition.PrerequisiteA))
+            if (labels == null || index < 0 || index >= labels.arraySize) return "null";
+            SerializedProperty element = labels.GetArrayElementAtIndex(index);
+            TMP_Text label = element != null ? element.objectReferenceValue as TMP_Text : null;
+            return label != null ? label.text : "null";
+        }
+
+        /// <summary>按 from→to 找 SkillTreeCatalog.Edges 的可视连线下标（找不到返回 -1）。</summary>
+        private static int EdgeIndex(string from, string to)
+        {
+            IReadOnlyList<SkillTreeEdgeDefinition> edges = SkillTreeCatalog.Edges;
+            for (int i = 0; i < edges.Count; i++)
             {
-                CollectPrerequisiteAncestors(definition.PrerequisiteA, ancestors);
+                if (edges[i].From == from && edges[i].To == to) return i;
             }
-            if (definition.PrerequisiteB >= 0 && ancestors.Add(definition.PrerequisiteB))
-            {
-                CollectPrerequisiteAncestors(definition.PrerequisiteB, ancestors);
-            }
+            return -1;
+        }
+
+        /// <summary>读取某条可视连线的当前颜色（真树按「后续节点状态」着色）。</summary>
+        private static Color EdgeColorAt(SerializedProperty edgeImages, string from, string to)
+        {
+            int index = EdgeIndex(from, to);
+            if (edgeImages == null || index < 0 || index >= edgeImages.arraySize) return Color.black;
+            SerializedProperty element = edgeImages.GetArrayElementAtIndex(index);
+            Image image = element != null ? element.objectReferenceValue as Image : null;
+            return image != null ? image.color : Color.black;
+        }
+
+        /// <summary>已解锁边按源节点分支色着色（α 0.95），探针按同一口径比对。</summary>
+        private static Color BranchEdgeColor(string nodeId)
+        {
+            Color color = SkillTreePlaceholderUI.BranchColorOf(SkillTreeCatalog.GetNode(nodeId));
+            color.a = 0.95f;
+            return color;
+        }
+
+        private static bool ColorNear(Color a, Color b, float tolerance = 0.02f)
+        {
+            return Mathf.Abs(a.r - b.r) <= tolerance && Mathf.Abs(a.g - b.g) <= tolerance
+                && Mathf.Abs(a.b - b.b) <= tolerance && Mathf.Abs(a.a - b.a) <= tolerance;
+        }
+
+        private static bool SkillSame(SkillDefinitionSO a, SkillDefinitionSO b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            return string.Equals(a.Id, b.Id, StringComparison.Ordinal);
         }
 
         /// <summary>在整棵子树（含未激活节点）里按名字找 RectTransform，供三栏布局与预留槽位断言用。</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Rouge.Battle.Build;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Player;
@@ -559,6 +560,10 @@ namespace Rouge.Battle.Run
                 axesFloor,
                 gainedExp);
 
+            // M5：技能树是永久成长，任何结局（含真死 / 疯狂 / 篡夺）都把本局解锁与击杀经验写回佣兵档案。
+            // 必须在 SaveSlot（line 591）之前写，SaveSlot 会先 Clone 再落盘。
+            ApplySkillTreeOutcome(mercenary, slotIndex);
+
             // v3 修复：其他正在疗养的佣兵，每完成一局结算就消耗 1 局疗养时长，归零后恢复可用。
             // 本局出战佣兵自己的 recoveryRunsRemaining 由 ApplyMercenaryOutcome 的结局分支管理，
             // 因此这里显式跳过它，避免在结算时把所有疗养计数错误清零。
@@ -823,6 +828,40 @@ namespace Rouge.Battle.Run
 
                 lost.Add(stack);
             }
+        }
+
+        /// <summary>
+        /// M5：把本局技能树状态写回佣兵档案。技能树是永久成长，任何结局（含真死）都保留解锁与击杀经验。
+        /// 优先取仍在场的服务；玩家对象已销毁时回退到服务维护的静态快照；
+        /// 两者都拿不到时（无据点载荷直启战斗 / 从未初始化技能树）不动存档，避免把旧档清空。
+        /// </summary>
+        private static void ApplySkillTreeOutcome(SaveMercenary mercenary, int slotIndex)
+        {
+            if (mercenary == null)
+            {
+                return;
+            }
+
+            List<string> unlockedNodeIds;
+            int skillKillExp;
+            PlayerSkillTreeService service = PlayerSkillTreeService.Active;
+            if (service != null
+                && service.IsInitialized
+                && string.Equals(service.MercenaryId, mercenary.id, StringComparison.Ordinal))
+            {
+                service.ExportState(out unlockedNodeIds, out skillKillExp);
+            }
+            else if (!PlayerSkillTreeService.TryGetLastKnownState(
+                         mercenary.id,
+                         slotIndex,
+                         out unlockedNodeIds,
+                         out skillKillExp))
+            {
+                return;
+            }
+
+            mercenary.unlockedSkillNodeIds = unlockedNodeIds;
+            mercenary.skillKillExp = Mathf.Max(0, skillKillExp);
         }
 
         private static int ApplyMercenaryOutcome(

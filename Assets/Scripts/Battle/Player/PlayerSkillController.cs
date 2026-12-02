@@ -107,6 +107,9 @@ namespace Rouge.Battle.Player
         [Tooltip("角色表现朝向；冲刺不跟随指针时用它决定前冲方向（左 / 右）。")]
         [SerializeField] private VisualFacing visualFacing;
 
+        [Tooltip("自身生命组件：治疗类技能（healMaxHpPercent > 0）在命中帧按最大生命比例回血；留空时自动 GetComponent。")]
+        [SerializeField] private Health health;
+
         [Header("默认技能配置（Q / E 槽）")]
         [Tooltip("Q 槽默认技能（Joanna-HolySlash-Full 对应配置）。")]
         [SerializeField] private SkillDefinitionSO skillQ;
@@ -121,6 +124,12 @@ namespace Rouge.Battle.Player
 
         private readonly SkillDefinitionSO[] _slotDefinitions = new SkillDefinitionSO[SlotCapacity];
         private readonly SkillErosionModifier[] _slotErosion = new SkillErosionModifier[SlotCapacity];
+
+        /// <summary>
+        /// 槽位是否被显式清空（技能树未解锁时不装配任何技能）。
+        /// 与 _slotDefinitions[slot] == null 区分：后者表示「回退到预制体 Inspector 默认技能」。
+        /// </summary>
+        private readonly bool[] _slotCleared = new bool[SlotCapacity];
         private readonly float[] _cooldownDuration = new float[SlotCapacity];
         private readonly float[] _cooldownRemaining = new float[SlotCapacity];
 
@@ -157,13 +166,16 @@ namespace Rouge.Battle.Player
         /// <summary>命中帧结算完成（槽位, 伤害, 命中目标数）。供打击感 / 音效 / 顿帧等表现层订阅。</summary>
         public event Action<int, int, int> CastHitResolved;
 
+        /// <summary>治疗技能在命中帧结算完成（槽位, 实际回复量）。治疗技能不会触发对敌伤害。</summary>
+        public event Action<int, int> HealResolved;
+
         /// <summary>腐化代价请求（槽位, 代价数值）；2.3 腐化资源系统接管具体扣减。</summary>
         public event Action<int, int> CorruptionCostRequested;
 
         /// <summary>槽位的腐化修饰符变化（槽位, 新修饰符）。</summary>
         public event Action<int, SkillErosionModifier> SlotErosionChanged;
 
-        /// <summary>槽位的技能定义被替换（槽位, 新定义；null 表示回退到序列化默认值）。</summary>
+        /// <summary>槽位的技能定义被替换（槽位, 新定义；null 表示该槽已清空 / 无技能可放）。</summary>
         public event Action<int, SkillDefinitionSO> SlotDefinitionChanged;
 
         /// <summary>是否正在施放技能。</summary>
@@ -262,6 +274,8 @@ namespace Rouge.Battle.Player
             skillE = e;
             _slotDefinitions[SlotQ] = q;
             _slotDefinitions[SlotE] = e;
+            _slotCleared[SlotQ] = false;
+            _slotCleared[SlotE] = false;
             _slotErosion[SlotQ] = SkillErosionModifier.CreateNone();
             _slotErosion[SlotE] = SkillErosionModifier.CreateNone();
             CancelCast();
@@ -289,6 +303,11 @@ namespace Rouge.Battle.Player
             }
 
             EnsureInitialized();
+            if (_slotCleared[slot])
+            {
+                return null;
+            }
+
             if (_slotDefinitions[slot] != null)
             {
                 return _slotDefinitions[slot];
@@ -311,11 +330,12 @@ namespace Rouge.Battle.Player
                 CancelCast();
             }
 
-            if (_slotDefinitions[slot] == definition)
+            if (!_slotCleared[slot] && _slotDefinitions[slot] == definition)
             {
                 return;
             }
 
+            _slotCleared[slot] = false;
             _slotDefinitions[slot] = definition;
             if (_cooldownRemaining[slot] <= 0f)
             {
@@ -327,6 +347,45 @@ namespace Rouge.Battle.Player
             {
                 SlotDefinitionChanged(slot, definition);
             }
+        }
+
+        /// <summary>
+        /// 清空槽位（技能树未解锁该技能时使用）：此后该槽没有可释放技能，
+        /// 不会回退到预制体 Inspector 的默认技能。再次 <see cref="SetSlotDefinition"/> 即恢复。
+        /// </summary>
+        public void ClearSlotDefinition(int slot)
+        {
+            if (!IsValidSlot(slot))
+            {
+                return;
+            }
+
+            EnsureInitialized();
+            if (_slotCleared[slot] && _slotDefinitions[slot] == null)
+            {
+                return;
+            }
+
+            if (_isCasting && _activeSlot == slot)
+            {
+                CancelCast();
+            }
+
+            _slotCleared[slot] = true;
+            _slotDefinitions[slot] = null;
+            _cooldownRemaining[slot] = 0f;
+            _cooldownDuration[slot] = 0f;
+            RaiseCooldownChanged(slot);
+            if (SlotDefinitionChanged != null)
+            {
+                SlotDefinitionChanged(slot, null);
+            }
+        }
+
+        /// <summary>槽位是否被显式清空（无技能）。</summary>
+        public bool IsSlotCleared(int slot)
+        {
+            return IsValidSlot(slot) && _slotCleared[slot];
         }
 
         /// <summary>槽位是否就绪（有技能定义且冷却归零）。</summary>
@@ -556,11 +615,16 @@ namespace Rouge.Battle.Player
             return ResolveConfiguredCooldown(slot);
         }
 
-        /// <summary>该槽位本次释放会造成的伤害（基础伤害 × 倍率，最少 1）。</summary>
+        /// <summary>该槽位本次释放会造成的伤害（基础伤害 × 倍率，最少 1；治疗技能恒为 0）。</summary>
         public int GetCastDamage(int slot)
         {
             SkillDefinitionSO definition = GetSlotDefinition(slot);
             if (definition == null)
+            {
+                return 0;
+            }
+
+            if (definition.IsHealSkill)
             {
                 return 0;
             }
@@ -572,6 +636,27 @@ namespace Rouge.Battle.Player
             }
 
             return Mathf.Max(1, Mathf.RoundToInt(baseDamage * multiplier));
+        }
+
+        /// <summary>
+        /// 该槽位本次释放的自身治疗量（最大生命 × healMaxHpPercent，四舍五入）。
+        /// 非治疗技能或找不到生命组件时返回 0。
+        /// </summary>
+        public int GetHealAmount(int slot)
+        {
+            SkillDefinitionSO definition = GetSlotDefinition(slot);
+            if (definition == null || !definition.IsHealSkill)
+            {
+                return 0;
+            }
+
+            Health target = ResolveSelfHealth();
+            if (target == null)
+            {
+                return 0;
+            }
+
+            return Mathf.Max(0, Mathf.RoundToInt(target.MaxHp * definition.HealMaxHpPercent));
         }
 
         /// <summary>该槽位当前生效的命中判定（含腐化词条的范围 / 张角加成）。</summary>
@@ -794,6 +879,13 @@ namespace Rouge.Battle.Player
                 return;
             }
 
+            // 治疗类技能：命中帧只给自己回血，不进入 HitResolver，也不结算腐化代价（不改理智 / 腐化双轴）。
+            if (definition.IsHealSkill)
+            {
+                ResolveHeal(slot, definition);
+                return;
+            }
+
             Vector2 direction = ResolveAimDirection();
             HitShape shape = GetHitShape(slot);
             int damageAmount = GetCastDamage(slot);
@@ -824,11 +916,57 @@ namespace Rouge.Battle.Player
                 CastHitResolved(slot, damageAmount, LastHitCount);
             }
 
+            ApplyCorruptionCost(slot);
+        }
+
+        /// <summary>治疗技能命中帧：按最大生命比例回复自身，广播 HealResolved 与 CastHitResolved(0 命中)。</summary>
+        private void ResolveHeal(int slot, SkillDefinitionSO definition)
+        {
+            Health target = ResolveSelfHealth();
+            int requested = target != null
+                ? Mathf.Max(0, Mathf.RoundToInt(target.MaxHp * definition.HealMaxHpPercent))
+                : 0;
+            int healed = 0;
+
+            if (target != null && requested > 0)
+            {
+                int before = target.CurrentHp;
+                target.Heal(requested);
+                healed = Mathf.Max(0, target.CurrentHp - before);
+            }
+
+            // 治疗不造成伤害：显式归零，避免 HUD / 测试读到上一次施法的残留值。
+            LastResolvedDamage = 0;
+            LastHitCount = 0;
+
+            if (HealResolved != null)
+            {
+                HealResolved(slot, healed);
+            }
+
+            if (CastHitResolved != null)
+            {
+                CastHitResolved(slot, 0, 0);
+            }
+        }
+
+        private void ApplyCorruptionCost(int slot)
+        {
             SkillErosionModifier erosion = GetSlotErosion(slot);
             if (erosion.corruptionCost > 0 && CorruptionCostRequested != null)
             {
                 CorruptionCostRequested(slot, erosion.corruptionCost);
             }
+        }
+
+        private Health ResolveSelfHealth()
+        {
+            if (health == null)
+            {
+                health = GetComponent<Health>();
+            }
+
+            return health;
         }
 
         private Vector2 ResolveAimDirection()

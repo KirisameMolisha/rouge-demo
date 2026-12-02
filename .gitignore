@@ -44,3 +44,7 @@ __pycache__/
 *_request.txt
 *.legacy*.controller
 *.legacy*.prefab
+
+# 开发期截图（探针/验收取证，不入库）
+/Assets/Screenshots/
+/Assets/Screenshots.meta

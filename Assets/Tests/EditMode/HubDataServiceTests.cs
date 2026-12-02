@@ -232,7 +232,8 @@ namespace Rouge.Tests
             bool loaded = _saveService.TryLoadSlot(0, out data, out error, out message);
 
             Assert.IsTrue(loaded, "v3 存档应能通过 v3→v4 迁移加载，实际错误：" + error + " / " + message);
-            Assert.AreEqual(4, SaveConstants.CurrentSlotSchemaVersion);
+            // Wave 1-A 起存档版本升到 v5（技能树进度），这里只守护「不得低于 v3→v4 迁移基线」，避免每次升版都改断言。
+            Assert.GreaterOrEqual(SaveConstants.CurrentSlotSchemaVersion, 4, "存档版本不得低于 v3→v4 迁移基线。");
             Assert.AreEqual(150, data.hub.debtAmount, "多名佣兵的旧欠债应汇总为玩家级欠债。");
             Assert.IsFalse(data.hub.mercenaries[0].isInDebt, "迁移后旧字段应清零。");
             Assert.AreEqual(0, data.hub.mercenaries[0].debtAmount);

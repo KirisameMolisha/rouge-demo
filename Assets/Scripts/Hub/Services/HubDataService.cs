@@ -251,6 +251,10 @@ namespace Rouge.Hub.Services
                 for (int i = 0; i < DefaultSkillIds.Length; i++) _availableSkillIds.Add(DefaultSkillIds[i]);
             }
 
+            // 技能树目录里的技能必须始终可见：Resources 只装了新增技能 SO 时，
+            // 默认技能（圣光斩 / 光切）也不会从据点技能池里消失。
+            AppendSkillTreeSkills(_availableSkillIds);
+
             _random = randomSeed != 0 ? new System.Random(randomSeed) : new System.Random();
         }
 
@@ -301,6 +305,51 @@ namespace Rouge.Hub.Services
 
         /// <summary>全局可用技能 id 池（Q/E 配装校验用）。</summary>
         public IReadOnlyList<string> AvailableSkillIds { get { return _availableSkillIds; } }
+
+        /// <summary>返回指定佣兵已解锁的技能树节点 id（只读副本，保持存档顺序）。</summary>
+        public IReadOnlyList<string> GetUnlockedSkillNodeIds(string mercenaryId)
+        {
+            SaveMercenary mercenary = FindMercenary(mercenaryId);
+            if (mercenary == null) return Array.Empty<string>();
+
+            // 起始节点 u0 无消耗、恒为已解锁：存档里可能还没来得及写（迁移注释说明由服务加载时按前置关系重建），
+            // 据点展示必须与战斗内 PlayerSkillTreeService.Initialize 的口径一致，否则会出现「据点 0 / 17、战斗 1 / 17」。
+            List<string> nodes = new List<string>((mercenary.unlockedSkillNodeIds != null ? mercenary.unlockedSkillNodeIds.Count : 0) + 1);
+            nodes.Add(SkillTreeCatalog.RootNodeId);
+            if (mercenary.unlockedSkillNodeIds != null)
+            {
+                for (int i = 0; i < mercenary.unlockedSkillNodeIds.Count; i++)
+                {
+                    string nodeId = mercenary.unlockedSkillNodeIds[i];
+                    if (string.IsNullOrEmpty(nodeId) || nodes.Contains(nodeId)) continue;
+                    nodes.Add(nodeId);
+                }
+            }
+
+            return nodes;
+        }
+
+        /// <summary>
+        /// 只读查询：该佣兵是否已在技能树里点亮指定技能（用于据点技能池的置灰判断）。
+        /// 非技能树门禁技能（目录里找不到对应节点）按旧行为视为可用。
+        /// </summary>
+        public bool IsSkillUnlockedForMercenary(string mercenaryId, string skillId)
+        {
+            return IsSkillUnlockedFor(FindMercenary(mercenaryId), skillId);
+        }
+
+        /// <summary>该技能是否受技能树门禁（true 表示必须点亮对应节点才能装配）。</summary>
+        public static bool IsSkillTreeGated(string skillId)
+        {
+            return SkillTreeCatalog.GetNodeBySkillId(skillId) != null;
+        }
+
+        /// <summary>技能对应的技能树节点 id；非技能树技能返回空串。</summary>
+        public static string GetSkillTreeNodeId(string skillId)
+        {
+            SkillTreeNodeDefinition node = SkillTreeCatalog.GetNodeBySkillId(skillId);
+            return node != null ? node.Id : string.Empty;
+        }
 
         /// <summary>工作台 max_hp 提供的生命上限加成。</summary>
         public int WorkshopMaxHpBonus
@@ -1059,6 +1108,22 @@ namespace Rouge.Hub.Services
                 return HubOperationResult.Fail(HubError.InvalidArgument, "E 技能不在可用技能池中：" + eSkillId);
             }
 
+            // 技能树门禁：必须点亮对应节点后才能装配。
+            // 兼容旧档：技能已在该佣兵 Q/E 任意槽位装备时放行（旧档可能带着未解锁节点的技能）。
+            if (!IsSkillUnlockedFor(mercenary, qSkillId) && !IsSkillEquipped(mercenary, qSkillId))
+            {
+                return HubOperationResult.Fail(
+                    HubError.InvalidArgument,
+                    "Q 技能" + SkillDisplayForGate(qSkillId) + "尚未在技能树解锁，请先在战斗内点亮对应节点。");
+            }
+
+            if (!IsSkillUnlockedFor(mercenary, eSkillId) && !IsSkillEquipped(mercenary, eSkillId))
+            {
+                return HubOperationResult.Fail(
+                    HubError.InvalidArgument,
+                    "E 技能" + SkillDisplayForGate(eSkillId) + "尚未在技能树解锁，请先在战斗内点亮对应节点。");
+            }
+
             mercenary.equippedQSkillId = qSkillId;
             mercenary.equippedESkillId = eSkillId;
             return SaveInternal("已保存 " + mercenary.name + " 的 Q/E 配装");
@@ -1266,6 +1331,87 @@ namespace Rouge.Hub.Services
         private string RollRecruitName()
         {
             return RecruitNamePool[_random.Next(RecruitNamePool.Length)];
+        }
+
+        private SaveMercenary FindMercenary(string mercenaryId)
+        {
+            if (_slotData == null || _slotData.hub == null || string.IsNullOrEmpty(mercenaryId)) return null;
+            return _slotData.hub.FindMercenary(mercenaryId);
+        }
+
+        private static string ResolveSkillId(string skillId, string fallback)
+        {
+            return string.IsNullOrEmpty(skillId) ? fallback : skillId;
+        }
+
+        /// <summary>技能树门禁判断：目录内技能必须出现在佣兵的已解锁节点列表中。</summary>
+        private static bool IsSkillUnlockedFor(SaveMercenary mercenary, string skillId)
+        {
+            if (string.IsNullOrEmpty(skillId)) return false;
+
+            SkillTreeNodeDefinition node = SkillTreeCatalog.GetNodeBySkillId(skillId);
+            if (node == null) return true; // 非技能树技能：沿用旧行为直接放行
+
+            if (mercenary == null || mercenary.unlockedSkillNodeIds == null) return false;
+
+            for (int i = 0; i < mercenary.unlockedSkillNodeIds.Count; i++)
+            {
+                string unlockedId = mercenary.unlockedSkillNodeIds[i];
+                if (string.IsNullOrEmpty(unlockedId)) continue;
+                if (string.Equals(unlockedId, node.Id, StringComparison.Ordinal)) return true;
+
+                // 兼容早期存档：节点列表里可能记录的是技能 id 而非节点 id。
+                SkillTreeNodeDefinition legacy = SkillTreeCatalog.GetNode(unlockedId);
+                if (legacy != null && !string.IsNullOrEmpty(legacy.SkillId)
+                    && string.Equals(legacy.SkillId, skillId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>兼容旧档：该技能当前已装备在此佣兵的 Q 或 E 槽位（旧档可能带着未解锁节点的技能）。</summary>
+        private static bool IsSkillEquipped(SaveMercenary mercenary, string skillId)
+        {
+            if (mercenary == null || string.IsNullOrEmpty(skillId)) return false;
+
+            string q = ResolveSkillId(mercenary.equippedQSkillId, SaveConstants.DefaultQSkillId);
+            string e = ResolveSkillId(mercenary.equippedESkillId, SaveConstants.DefaultESkillId);
+            return string.Equals(q, skillId, StringComparison.Ordinal)
+                || string.Equals(e, skillId, StringComparison.Ordinal);
+        }
+
+        private static string SkillDisplayForGate(string skillId)
+        {
+            SkillTreeNodeDefinition node = SkillTreeCatalog.GetNodeBySkillId(skillId);
+            if (node != null && !string.IsNullOrEmpty(node.DisplayName)) return "【" + node.DisplayName + "】";
+            return "（" + skillId + "）";
+        }
+
+        private static void AppendSkillTreeSkills(List<string> skillIds)
+        {
+            if (skillIds == null) return;
+
+            IReadOnlyList<SkillTreeNodeDefinition> nodes = SkillTreeCatalog.Nodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                SkillTreeNodeDefinition node = nodes[i];
+                if (node == null || !node.UnlocksSkill || string.IsNullOrEmpty(node.SkillId)) continue;
+
+                bool exists = false;
+                for (int k = 0; k < skillIds.Count; k++)
+                {
+                    if (string.Equals(skillIds[k], node.SkillId, StringComparison.Ordinal))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists) skillIds.Add(node.SkillId);
+            }
         }
 
         private bool IsSkillAvailable(string skillId)

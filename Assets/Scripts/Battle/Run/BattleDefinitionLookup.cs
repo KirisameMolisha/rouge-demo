@@ -164,6 +164,14 @@ namespace Rouge.Battle.Run
             s_scanning = true;
             try
             {
+                // 先加载 Resources 目录下的技能资产：新增技能 SO（如破阵重斩 / 圣疗术）不一定被场景或
+                // 预制体引用，单靠 FindObjectsOfTypeAll 在真机运行时可能根本不会把它们载入内存。
+                SkillDefinitionSO[] resourceSkills = Resources.LoadAll<SkillDefinitionSO>(string.Empty);
+                for (int i = 0; i < resourceSkills.Length; i++)
+                {
+                    RegisterSkill(resourceSkills[i]);
+                }
+
                 SkillDefinitionSO[] loaded = Resources.FindObjectsOfTypeAll<SkillDefinitionSO>();
                 for (int i = 0; i < loaded.Length; i++)
                 {

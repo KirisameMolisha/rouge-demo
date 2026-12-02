@@ -119,6 +119,14 @@ namespace Rouge.Core.Data
         [TextArea(2, 5)]
         public string corruptedDescription = string.Empty;
 
+        [Header("动画与治疗")]
+        [Tooltip("施法时播放的 Animator 状态名（Player.controller 中的 m_Name）；留空则按槽位回退 SkillQ / SkillE。")]
+        public string animatorStateName = string.Empty;
+
+        [Tooltip("命中帧为自身回复最大生命的比例（0 = 不治疗）；> 0 时该技能不再对敌人结算伤害，也不改理智 / 腐化双轴。")]
+        [Range(0f, 1f)]
+        public float healMaxHpPercent = 0f;
+
         /// <summary>稳定 ID：优先 id，未配置时回退为资产名。</summary>
         public string Id
         {
@@ -251,6 +259,24 @@ namespace Rouge.Core.Data
             get { return !string.IsNullOrEmpty(corruptedDescription); }
         }
 
+        /// <summary>施法时要播放的 Animator 状态名（已 Trim；空串表示由调用方按槽位回退）。</summary>
+        public string AnimatorStateName
+        {
+            get { return animatorStateName != null ? animatorStateName.Trim() : string.Empty; }
+        }
+
+        /// <summary>命中帧为自身回复最大生命的比例（0~1）。</summary>
+        public float HealMaxHpPercent
+        {
+            get { return Mathf.Clamp01(healMaxHpPercent); }
+        }
+
+        /// <summary>是否为治疗技能（命中帧只回血、不结算对敌伤害）。</summary>
+        public bool IsHealSkill
+        {
+            get { return HealMaxHpPercent > 0f; }
+        }
+
         /// <summary>按是否腐化挑选展示描述：腐化且已配置变体时返回堕化描述，否则返回原始描述。</summary>
         public string GetDisplayDescription(bool corrupted)
         {
@@ -286,6 +312,16 @@ namespace Rouge.Core.Data
             dashSpeed = Mathf.Max(0f, dashSpeed);
             dashStartNormalized = Mathf.Clamp01(dashStartNormalized);
             dashEndNormalized = Mathf.Max(dashStartNormalized, Mathf.Clamp01(dashEndNormalized));
+            healMaxHpPercent = Mathf.Clamp01(healMaxHpPercent);
+
+            if (animatorStateName == null)
+            {
+                animatorStateName = string.Empty;
+            }
+            else
+            {
+                animatorStateName = animatorStateName.Trim();
+            }
 
             if (id == null)
             {

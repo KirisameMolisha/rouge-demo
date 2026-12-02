@@ -609,6 +609,7 @@ MonoBehaviour:
   aimController: {fileID: 5244200454085062132}
   motor: {fileID: 0}
   visualFacing: {fileID: 0}
+  health: {fileID: 0}
   skillQ: {fileID: 11400000, guid: ed200c25a67f9094f88049d4c522a59f, type: 2}
   skillE: {fileID: 11400000, guid: a0bb2ca3f5e040348af80b94879487f6, type: 2}
   baseDamage: 12

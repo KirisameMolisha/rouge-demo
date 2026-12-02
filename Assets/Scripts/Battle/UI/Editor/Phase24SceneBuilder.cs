@@ -41,7 +41,6 @@ namespace Rouge.EditorTools
         public const string PausePanelName = "暂停菜单（Esc 暂停）";
         public const string ConfirmDialogName = "放弃撤离二次确认";
         public const string SettingsPanelName = "战斗内设置面板";
-        public const string SkillTreePageName = "技能树页（占位）";
         public const string AffixPoolPath = "Assets/ScriptableObjects/Corruption/CorruptionAffixPool.asset";
 
         private static readonly Color PlateColor = new Color(0.07f, 0.075f, 0.10f, 0.98f);
@@ -244,22 +243,6 @@ namespace Rouge.EditorTools
             if (font != null) text.font = font;
         }
 
-        private static void SetObjectArray(SerializedObject so, string field, params UnityEngine.Object[] values)
-        {
-            SerializedProperty array = so.FindProperty(field);
-            if (array == null)
-            {
-                Log("WARN 缺少数组字段 " + field);
-                return;
-            }
-
-            array.arraySize = values == null ? 0 : values.Length;
-            for (int i = 0; i < array.arraySize; i++)
-            {
-                array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            }
-        }
-
         private static void ApplyField(UnityEngine.Object target, string field, bool value)
         {
             if (target == null) return;
@@ -442,85 +425,9 @@ namespace Rouge.EditorTools
             return panel;
         }
 
-        private static SkillTreePlaceholderUI BuildSkillTreePage(Transform parent, out GameObject root)
-        {
-            GameObject page = new GameObject(SkillTreePageName, typeof(RectTransform));
-            page.transform.SetParent(parent, false);
-            RectTransform rect = (RectTransform)page.transform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(1220f, 760f);
-            rect.anchoredPosition = Vector2.zero;
-            root = page;
-
-            TextMeshProUGUI title = T5Util.NewText(
-                "Title", page.transform, "技能树（占位）", 24f, TextColor,
-                new Vector2(400f, 32f), new Vector2(-360f, 330f), TextAlignmentOptions.Left);
-            TextMeshProUGUI points = T5Util.NewText(
-                "PointsText", page.transform, SkillTreePlaceholderUI.PointsPrefix + "0（占位）", 17f, MutedColor,
-                new Vector2(500f, 26f), new Vector2(-300f, 292f), TextAlignmentOptions.Left);
-            TextMeshProUGUI pointsHint = T5Util.NewText(
-                "PointsHintText", page.transform, "本阶段不结算技能点，加点按钮仅占位。", 13f, MutedColor,
-                new Vector2(600f, 24f), new Vector2(-240f, 264f), TextAlignmentOptions.Left);
-
-            Button[] nodes = new Button[3];
-            TMP_Text[] labels = new TMP_Text[3];
-            string[] nodeNames = { "铁卫 · 重击", "游侠 · 疾风", "秘术 · 蚀刻" };
-            for (int i = 0; i < 3; i++)
-            {
-                float x = (i - 1) * 340f;
-                RectTransform node = BattleSystemPanelBuilder.CreateRect(
-                    "Node" + i, page.transform, new Vector2(0.5f, 0.5f), new Vector2(x, 120f), new Vector2(260f, 72f));
-                Image bg = node.gameObject.AddComponent<Image>();
-                bg.color = ButtonColor;
-                Button button = node.gameObject.AddComponent<Button>();
-                button.targetGraphic = bg;
-                TextMeshProUGUI label = T5Util.NewText(
-                    "Label", node, nodeNames[i], 20f, TextColor, new Vector2(240f, 32f), Vector2.zero);
-                ApplyFont(label);
-                nodes[i] = button;
-                labels[i] = label;
-            }
-
-            TextMeshProUGUI descTitle = T5Util.NewText(
-                "DescriptionTitleText", page.transform, "技能节点", 19f, new Color(0.9f, 0.86f, 0.66f),
-                new Vector2(600f, 28f), new Vector2(0f, 30f), TextAlignmentOptions.Left);
-            TextMeshProUGUI desc = T5Util.NewText(
-                "DescriptionText", page.transform, string.Empty, 15f, TextColor,
-                new Vector2(760f, 120f), new Vector2(0f, -50f), TextAlignmentOptions.TopLeft);
-            desc.enableWordWrapping = true;
-            TextMeshProUGUI notice = T5Util.NewText(
-                "NoticeText", page.transform, SkillTreePlaceholderUI.PlaceholderNotice, 14f, new Color(1f, 0.78f, 0.5f),
-                new Vector2(760f, 48f), new Vector2(0f, -150f), TextAlignmentOptions.Left);
-
-            RectTransform addRect = BattleSystemPanelBuilder.CreateRect(
-                "AddPointButton", page.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(180f, 52f));
-            Image addBg = addRect.gameObject.AddComponent<Image>();
-            addBg.color = ButtonColor;
-            Button addButton = addRect.gameObject.AddComponent<Button>();
-            addButton.targetGraphic = addBg;
-            TextMeshProUGUI addLabel = T5Util.NewText(
-                "Label", addRect, "加点", 20f, TextColor, new Vector2(160f, 30f), Vector2.zero);
-            ApplyFont(addLabel);
-
-            SkillTreePlaceholderUI tree = page.AddComponent<SkillTreePlaceholderUI>();
-            SerializedObject so = new SerializedObject(tree);
-            T5Util.SetObject(so, "titleText", title);
-            T5Util.SetObject(so, "pointsText", points);
-            T5Util.SetObject(so, "pointsHintText", pointsHint);
-            T5Util.SetObject(so, "descriptionTitleText", descTitle);
-            T5Util.SetObject(so, "descriptionText", desc);
-            T5Util.SetObject(so, "noticeText", notice);
-            T5Util.SetObject(so, "addPointButton", addButton);
-            T5Util.SetObject(so, "addPointLabel", addLabel);
-            SetObjectArray(so, "nodeButtons", nodes);
-            SetObjectArray(so, "nodeLabels", labels);
-            T5Util.Apply(so);
-
-            page.SetActive(false);
-            return tree;
-        }
+        // 技能树页（SkillTreePage）的唯一构建入口是 T5SceneBuilder.BuildSkillTreePage：
+        // Wave 1-B 已把 17 节点 / 22 连线的真树结构写进 BattleLootCanvas.prefab。
+        // Phase 2.4 曾在此自建 3 节点演示页（且从未被 BuildAll 调用），Wave 2 起删除，避免两份结构分叉。
 
         // ───────────────────────────── 确认弹窗 ─────────────────────────────
 

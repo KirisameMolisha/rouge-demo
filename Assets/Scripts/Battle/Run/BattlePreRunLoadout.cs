@@ -7,6 +7,7 @@ using Rouge.Battle.Player;
 using Rouge.Battle.UI;
 using Rouge.Core.Data;
 using Rouge.Save;
+using Rouge.UI;
 using UnityEngine;
 
 namespace Rouge.Battle.Run
@@ -172,6 +173,7 @@ namespace Rouge.Battle.Run
             }
 
             ApplyWorkshopMaxHpBonus();
+            ApplySkillTree();
             ApplyEquippedSkills();
             ApplyPreRunItems();
             RefreshBattleUi();
@@ -269,7 +271,38 @@ namespace Rouge.Battle.Run
             }
         }
 
-        // ── 2. Q/E 配装 ──
+        // ── 2. 技能树 ──
+
+        /// <summary>
+        /// 初始化本局技能树服务：从当前存档槽的佣兵档案读取永久解锁节点与击杀经验，
+        /// 并把已解锁的属性节点注册到 PlayerStatAggregator（必须在 Q/E 配装之前完成）。
+        /// 无据点载荷直启 battle.unity 时本方法不会被调用，技能树服务也不会创建，旧探针行为不变。
+        /// </summary>
+        private void ApplySkillTree()
+        {
+            string mercenaryId = RunSessionContext.ResolveActiveMercenaryId(AppServices.Save);
+            PlayerSkillTreeService service = PlayerSkillTreeService.EnsureFor(this);
+            if (service == null)
+            {
+                Debug.LogWarning("[BattlePreRunLoadout] 无法创建 PlayerSkillTreeService，技能树本次不生效。");
+                return;
+            }
+
+            bool found = service.InitializeFromSave(AppServices.Save, RunSessionContext.ActiveSlotIndex, mercenaryId);
+
+            if (logLoadout)
+            {
+                Debug.Log(string.Format(
+                    "[BattlePreRunLoadout] 技能树已初始化：佣兵 {0}，{1}，已解锁 {2} 个节点，击杀经验 {3}，可用点数 {4}。",
+                    mercenaryId,
+                    found ? "存档命中" : "存档未命中（按初始节点）",
+                    service.UnlockedCount,
+                    service.SkillKillExp,
+                    service.AvailablePoints));
+            }
+        }
+
+        // ── 3. Q/E 配装 ──
 
         private void ApplyEquippedSkills()
         {
@@ -292,20 +325,37 @@ namespace Rouge.Battle.Run
 
         private void ApplySkillSlot(PlayerSkillController skills, int slot, string skillId, bool isQSkill)
         {
-            if (string.IsNullOrEmpty(skillId))
-            {
-                // 上下文约定不返回空串，但保留防御：空值 = 沿用预制体默认。
-                return;
-            }
+            // 技能树运行期间：槽位严格由技能树决定。未解锁（或技能定义解析失败）一律清空槽位，
+            // 不再回退到预制体 Inspector 的默认技能——圣光斩 / 光切已不再是默认解锁技能。
+            // 无技能树服务（无据点载荷直启 battle.unity 的旧探针）时保持旧行为：沿用预制体默认。
+            PlayerSkillTreeService skillTree = PlayerSkillTreeService.Active;
+            bool skillTreeActive = skillTree != null && skillTree.IsInitialized;
+            SkillDefinitionSO definition = string.IsNullOrEmpty(skillId) ? null : BattleDefinitionLookup.FindSkill(skillId);
 
-            SkillDefinitionSO definition = BattleDefinitionLookup.FindSkill(skillId);
-            if (definition == null)
+            if (skillTreeActive)
             {
-                Debug.LogWarning("[BattlePreRunLoadout] 未找到技能定义「" + skillId + "」，槽位 " + slot + " 保持预制体默认。");
-                return;
-            }
+                if (definition == null || !skillTree.IsSkillUnlocked(definition.Id))
+                {
+                    skills.ClearSlotDefinition(slot);
+                    Debug.LogWarning(
+                        "[BattlePreRunLoadout] 技能「" + (skillId ?? string.Empty) +
+                        "」未在技能树解锁（或无法解析），槽位 " + slot + " 已清空；" +
+                        "请在技能树中先解锁对应节点，再通过 TryEquipUnlockedSkill 装配。");
+                    return;
+                }
 
-            skills.SetSlotDefinition(slot, definition);
+                skills.SetSlotDefinition(slot, definition);
+            }
+            else
+            {
+                if (definition == null)
+                {
+                    Debug.LogWarning("[BattlePreRunLoadout] 未找到技能定义「" + skillId + "」，槽位 " + slot + " 保持预制体默认。");
+                    return;
+                }
+
+                skills.SetSlotDefinition(slot, definition);
+            }
 
             if (isQSkill)
             {
