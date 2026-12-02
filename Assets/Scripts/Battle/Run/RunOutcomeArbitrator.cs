@@ -220,11 +220,12 @@ namespace Rouge.Battle.Run
         }
 
         /// <summary>
-        /// 由暂停菜单的「放弃撤离」调用：主动结束本局，按失败结算。
+        /// 由暂停菜单的「放弃撤离」调用：测试与试玩阶段的快速离场入口 —— 主动结束本局，
+        /// 并按失败丢包逻辑结算（返回据点），不改变任何撤离、终局与存档规则。
         ///
         /// 结算口径（与 <see cref="RunEndReason.Abandoned"/> 的注释一致）：
         ///   · 随身补给槽 + 主背包全部物品计入 lost，不写入据点仓库
-        ///     —— 严禁保留普通背包物品，否则玩家可借“放弃撤离”变相撤离，形成 S/L 漏洞；
+        ///     —— 快速离场同样执行失败口径，本局资源不会带回据点；
         ///   · 佣兵保持 <see cref="MercenaryStatus.Available"/>，经验/等级回退到出战前 baseline，
         ///     本局经验不结算（gainedExpApplied = 0）；
         ///   · 当前腐化/理智写入存档，清空当局快照，随后触发 <see cref="RunEnded"/>。
@@ -558,12 +559,24 @@ namespace Rouge.Battle.Run
                 axesFloor,
                 gainedExp);
 
+            // v3 修复：其他正在疗养的佣兵，每完成一局结算就消耗 1 局疗养时长，归零后恢复可用。
+            // 本局出战佣兵自己的 recoveryRunsRemaining 由 ApplyMercenaryOutcome 的结局分支管理，
+            // 因此这里显式跳过它，避免在结算时把所有疗养计数错误清零。
+            TickRecoveringMercenaries(slotData.hub, mercenary.id);
+
             if (reason == RunEndReason.ExtractedNormal || reason == RunEndReason.ExtractedQuick)
             {
                 for (int i = 0; i < extracted.Count; i++)
                 {
                     slotData.hub.warehouseItems.Add(ToWarehouseStack(extracted[i]));
                 }
+            }
+
+            // 战前预装补给只服务本局：本局结束（撤离/死亡/放弃）后必须清空仓库侧副本，
+            // 否则下一局会重复带入同一批消耗品。未接入战斗背包服务的旧流程不做清理，避免误删。
+            if (usedInventoryService && slotData.hub.preRunLoadoutItems != null)
+            {
+                slotData.hub.preRunLoadoutItems.Clear();
             }
 
             slotData.run.corruption = corruption;
@@ -707,24 +720,52 @@ namespace Rouge.Battle.Run
                     continue;
                 }
 
-                ItemPlacement placement;
-                if (record.isQuickSlot)
-                {
-                    placement = ItemPlacement.CarrySlot;
-                }
-                else if (record.slotIndex >= 0 && record.slotIndex < safeSlotCount)
-                {
-                    placement = ItemPlacement.SafePocket;
-                }
-                else
-                {
-                    placement = ItemPlacement.Backpack;
-                }
-
+                ItemPlacement placement = ResolvePlacement(record, safeSlotCount);
                 result.Add(SaveItemStack.Create(record.itemId, record.count, record.slotIndex, placement));
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 放置语义收敛：优先使用 <see cref="InventoryItemRecord.placement"/> 显式值，
+        /// 其次按「随身槽标记 / 主背包安全格区间」兼容推导。
+        ///
+        /// · 存档 v3 起 InventoryModel.ExportItems() 会写入真实 placement：
+        ///   随身槽 → CarrySlot、安全格 → SafePocket、普通主包 → Backpack；
+        /// · 旧调用 / 旧测试若只用 (itemId, count, slotIndex, isQuickSlot) 构造记录，
+        ///   placement 默认为 Backpack，这里仍按 slotIndex 落在安全格区间时识别为 SafePocket，
+        ///   保证与 v2 行为一致；一旦显式标注为 SafePocket 则不再依赖 slotIndex 猜测。
+        /// </summary>
+        private static ItemPlacement ResolvePlacement(InventoryItemRecord record, int safeSlotCount)
+        {
+            if (record == null)
+            {
+                return ItemPlacement.Backpack;
+            }
+
+            if (record.placement == ItemPlacement.SafePocket)
+            {
+                return ItemPlacement.SafePocket;
+            }
+
+            if (record.isQuickSlot)
+            {
+                return ItemPlacement.CarrySlot;
+            }
+
+            if (record.placement == ItemPlacement.CarrySlot)
+            {
+                return ItemPlacement.CarrySlot;
+            }
+
+            // 兼容旧构造：未显式标注 placement 时，按锚点是否落在贴身安全格推导。
+            if (record.slotIndex >= 0 && record.slotIndex < safeSlotCount)
+            {
+                return ItemPlacement.SafePocket;
+            }
+
+            return ItemPlacement.Backpack;
         }
 
         private static List<SaveItemStack> ExportSnapshotItems(IList<SaveItemStack> source)
@@ -765,9 +806,9 @@ namespace Rouge.Battle.Run
 
                 if (reason == RunEndReason.ExtractedQuick)
                 {
-                    bool isSafe = stack.placement == ItemPlacement.SafePocket
-                        && stack.slotIndex >= 0
-                        && stack.slotIndex < safeSlotCount;
+                    // placement 是导出时写下的“实际放置语义”，优先级高于 slotIndex：
+                    // 已经离开安全格的道具即便 slotIndex 仍是旧值也不会被误判成安全格物品。
+                    bool isSafe = stack.placement == ItemPlacement.SafePocket;
                     if (isSafe)
                     {
                         extracted.Add(stack);
@@ -816,7 +857,7 @@ namespace Rouge.Battle.Run
                     return gainedExp;
 
                 case RunEndReason.Abandoned:
-                    // 主动放弃：佣兵安全归队，但本局经验不结算（回到出战前 baseline）。
+                    // 主动放弃（测试/试玩快速离场）：佣兵安全归队，但本局经验不结算（回到出战前 baseline）。
                     mercenary.status = MercenaryStatus.Available;
                     mercenary.experience = Mathf.Max(0, baselineExperience);
                     mercenary.level = Mathf.Max(1, baselineLevel);
@@ -901,6 +942,13 @@ namespace Rouge.Battle.Run
 
             if (slotData != null && slotData.hub != null && slotData.hub.mercenaries != null)
             {
+                // v3：据点记录优先（玩家在据点面板选的出战佣兵），失效才回退首名可出战佣兵。
+                SaveMercenary active = slotData.hub.FindMercenary(slotData.hub.activeMercenaryId);
+                if (active != null && active.CanDeploy())
+                {
+                    return active.id;
+                }
+
                 for (int i = 0; i < slotData.hub.mercenaries.Count; i++)
                 {
                     SaveMercenary mercenary = slotData.hub.mercenaries[i];
@@ -962,6 +1010,57 @@ namespace Rouge.Battle.Run
             {
                 slotData.hub.mercenaries = new List<SaveMercenary>();
             }
+
+            if (slotData.hub.workshopUpgrades == null)
+            {
+                slotData.hub.workshopUpgrades = new List<SaveWorkshopUpgrade>();
+            }
+
+            if (slotData.hub.warehouseItems == null)
+            {
+                slotData.hub.warehouseItems = new List<SaveItemStack>();
+            }
+
+            if (slotData.hub.preRunLoadoutItems == null)
+            {
+                slotData.hub.preRunLoadoutItems = new List<SaveItemStack>();
+            }
+        }
+
+        /// <summary>
+        /// 疗养倒计时：每完成一局结算，其他处于 Recovering 的佣兵 recoveryRunsRemaining -1；
+        /// 归零当次结算后恢复 Available。返回本次恢复可用的人数。
+        /// 本局出战佣兵（deployedMercenaryId）的计数由结局分支单独管理，这里跳过。
+        /// </summary>
+        private static int TickRecoveringMercenaries(SaveHubSnapshot hub, string deployedMercenaryId)
+        {
+            if (hub == null || hub.mercenaries == null)
+            {
+                return 0;
+            }
+
+            int recovered = 0;
+            for (int i = 0; i < hub.mercenaries.Count; i++)
+            {
+                SaveMercenary mercenary = hub.mercenaries[i];
+                if (mercenary == null
+                    || mercenary.status != MercenaryStatus.Recovering
+                    || string.Equals(mercenary.id, deployedMercenaryId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                mercenary.recoveryRunsRemaining = Mathf.Max(0, mercenary.recoveryRunsRemaining - 1);
+                if (mercenary.recoveryRunsRemaining > 0)
+                {
+                    continue;
+                }
+
+                mercenary.status = MercenaryStatus.Available;
+                recovered++;
+            }
+
+            return recovered;
         }
 
         private static void ClearRunSnapshot(SaveSlotData slotData)
@@ -975,6 +1074,8 @@ namespace Rouge.Battle.Run
         {
             SaveItemStack copy = stack.Clone();
             copy.slotIndex = -1;
+            // 仓库没有“安全格/随身槽”概念，统一规范成普通主背包放置，避免残留本局放置语义。
+            copy.placement = ItemPlacement.Backpack;
             return copy;
         }
 
@@ -1054,7 +1155,7 @@ namespace Rouge.Battle.Run
                     break;
                 case RunEndReason.Abandoned:
                     body = string.Format(
-                        "放弃撤离：主动结束本局，背包与随身补给中的 {0} 件物品全部丢失；佣兵已安全归队，本局经验不结算。",
+                        "放弃撤离（快速离场）：主动结束本局，背包与随身补给中的 {0} 件物品按失败结算丢失；佣兵已安全归队，本局经验不结算。",
                         lostCount);
                     break;
                 default:

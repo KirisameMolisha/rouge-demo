@@ -13,8 +13,13 @@ namespace Rouge.Save
         /// <summary>存档槽数量（Demo 固定三槽）。</summary>
         public const int SlotCount = 3;
 
-        /// <summary>当前存档槽 payload 结构版本。v2：局内背包/容器状态 + 据点物资/仓库/佣兵/工作台。</summary>
-        public const int CurrentSlotSchemaVersion = 2;
+        /// <summary>
+        /// 当前存档槽 payload 结构版本。
+        /// v2：局内背包/容器状态 + 据点物资/仓库/佣兵/工作台；
+        /// v3：佣兵 Q/E 配装、据点出战佣兵与冷启动播种标记、战前预装补给；
+        /// v4：欠债从 SaveMercenary 迁至 SaveHubSnapshot.debtAmount（玩家级欠债）。
+        /// </summary>
+        public const int CurrentSlotSchemaVersion = 4;
 
         /// <summary>当前全局设置 payload 结构版本。</summary>
         public const int CurrentSettingsSchemaVersion = 1;
@@ -63,6 +68,18 @@ namespace Rouge.Save
 
         /// <summary>新建雇佣兵未经命名时使用的占位名（v2 佣兵名册）。</summary>
         public const string DefaultMercenaryName = "无名佣兵";
+
+        /// <summary>冷启动播种的固定佣兵 id（跨旧档迁移与 RunSessionContext 共用）。</summary>
+        public const string DefaultStarterMercenaryId = "mercenary_joanna";
+
+        /// <summary>冷启动播种的固定佣兵显示名。</summary>
+        public const string DefaultStarterMercenaryName = "乔安娜";
+
+        /// <summary>佣兵默认 Q 技能 id（旧档缺失字段时的回退值）。</summary>
+        public const string DefaultQSkillId = "skill_q_holyslash";
+
+        /// <summary>佣兵默认 E 技能 id（旧档缺失字段时的回退值）。</summary>
+        public const string DefaultESkillId = "skill_e_lightcut";
 
         /// <summary>各类稳定 ID（词条/物品/佣兵/强化项）的长度上限，用于清洗异常数据。</summary>
         public const int MaxIdLength = 64;

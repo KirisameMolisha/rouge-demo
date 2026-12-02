@@ -122,6 +122,13 @@ namespace Rouge.Save
             return Enum.IsDefined(typeof(T), value) ? value : fallback;
         }
 
+        /// <summary>把 id 收敛到合法长度；为空时回退到默认 id（用于旧档缺字段的兼容）。</summary>
+        public static string TrimIdOrDefault(string value, string fallbackId)
+        {
+            string trimmed = TrimId(value);
+            return trimmed.Length > 0 ? trimmed : TrimId(fallbackId);
+        }
+
         /// <summary>原地移除列表中的 null 元素。</summary>
         public static void RemoveNulls<T>(List<T> list) where T : class
         {
@@ -510,6 +517,16 @@ namespace Rouge.Save
         public string id = string.Empty;
         public string name = SaveConstants.DefaultMercenaryName;
         public string classId = string.Empty;
+
+        /// <summary>
+        /// 战前配装的 Q 技能 id（v3 新增，跨局保存）；空值由 Sanitize 回退到默认技能。
+        /// 是否存在于全局技能池由据点服务（HubDataService）校验，模型层只做 id 清洗。
+        /// </summary>
+        public string equippedQSkillId = SaveConstants.DefaultQSkillId;
+
+        /// <summary>战前配装的 E 技能 id（v3 新增，跨局保存）；空值由 Sanitize 回退到默认技能。</summary>
+        public string equippedESkillId = SaveConstants.DefaultESkillId;
+
         public int level = 1;
         public int experience;
 
@@ -518,10 +535,15 @@ namespace Rouge.Save
         /// <summary>疗养剩余局数；0 表示本局结束后可归队。仅 Recovering 有意义。</summary>
         public int recoveryRunsRemaining;
 
-        /// <summary>是否欠债（应急新兵 / 预支疗养费等）。</summary>
+        /// <summary>
+        /// 【v3 遗留字段，禁止业务代码读写】佣兵个人欠债已废弃。
+        /// v4 起欠债统一记在 <see cref="SaveHubSnapshot.debtAmount"/>（玩家级）；
+        /// 保留这两个字段只为让 v3 旧档能被反序列化 + 让迁移步骤把值搬走，
+        /// 加载后由 <see cref="SaveHubSnapshot.Sanitize"/> 汇总并清零。
+        /// </summary>
         public bool isInDebt;
 
-        /// <summary>欠债金额（物资）。</summary>
+        /// <summary>【v3 遗留字段，禁止业务代码读写】见 <see cref="isInDebt"/>。</summary>
         public int debtAmount;
 
         /// <summary>腐化值，0~100，跨局绑定的双轴之一。</summary>
@@ -588,6 +610,11 @@ namespace Rouge.Save
             if (name.Length > 24) name = name.Substring(0, 24);
 
             classId = SaveModelUtility.TrimId(classId);
+
+            // v3：Q/E 配装跨局保存；旧档缺字段（null）或空串时回退默认技能，避免局内技能槽为空。
+            equippedQSkillId = SaveModelUtility.TrimIdOrDefault(equippedQSkillId, SaveConstants.DefaultQSkillId);
+            equippedESkillId = SaveModelUtility.TrimIdOrDefault(equippedESkillId, SaveConstants.DefaultESkillId);
+
             level = Mathf.Max(1, level);
             experience = Mathf.Max(0, experience);
 
@@ -651,6 +678,12 @@ namespace Rouge.Save
         /// <summary>据点唯一软货币「物资」。</summary>
         public int supplies;
 
+        /// <summary>
+        /// 玩家欠债（玩家级，单位物资；v4 新增）。&gt;0 时一键变现收益会按比例自动扣缴还债。
+        /// 旧档记录在佣兵个人身上的欠债，会在 <see cref="Sanitize"/> 中汇总到这里并清零。
+        /// </summary>
+        public int debtAmount;
+
         /// <summary>仓库物品（无容量惩罚，格子索引复用 ItemPlacement.Backpack 语义）。</summary>
         public List<SaveItemStack> warehouseItems = new List<SaveItemStack>();
 
@@ -659,6 +692,23 @@ namespace Rouge.Save
 
         /// <summary>工作台永久强化等级列表（ID 唯一，等级 &gt; 0 才保留）。</summary>
         public List<SaveWorkshopUpgrade> workshopUpgrades = new List<SaveWorkshopUpgrade>();
+
+        /// <summary>
+        /// 当前选中的出战佣兵 id（v3 新增）。空串表示尚未指定，由 HubDataService 在出战时兜底选择。
+        /// </summary>
+        public string activeMercenaryId = string.Empty;
+
+        /// <summary>
+        /// 是否已完成冷启动播种（v3 新增）。false 时由 HubDataService.EnsureSeeded() 播种初始物资与首发佣兵。
+        /// </summary>
+        public bool isSeeded;
+
+        /// <summary>
+        /// 战前预装补给（v3 新增）：用据点物资购买、准备带进下一局的消耗品。
+        /// placement 为 CarrySlot（随身补给槽）或 Backpack（主背包），slotIndex 由据点服务分配；
+        /// 下潜时由战斗场景导入局内背包，结算后清空，避免跨局重复带入。
+        /// </summary>
+        public List<SaveItemStack> preRunLoadoutItems = new List<SaveItemStack>();
 
         /// <summary>按 ID 查找佣兵，找不到返回 null。</summary>
         public SaveMercenary FindMercenary(string mercenaryId)
@@ -738,6 +788,15 @@ namespace Rouge.Save
                 }
             }
 
+            copy.preRunLoadoutItems = new List<SaveItemStack>();
+            if (preRunLoadoutItems != null)
+            {
+                for (int i = 0; i < preRunLoadoutItems.Count; i++)
+                {
+                    if (preRunLoadoutItems[i] != null) copy.preRunLoadoutItems.Add(preRunLoadoutItems[i].Clone());
+                }
+            }
+
             return copy;
         }
 
@@ -750,9 +809,20 @@ namespace Rouge.Save
 
             if (mercenaries == null) mercenaries = new List<SaveMercenary>();
             SanitizeMercenaries();
+            MergeLegacyMercenaryDebt();
 
             if (workshopUpgrades == null) workshopUpgrades = new List<SaveWorkshopUpgrade>();
             SanitizeWorkshopUpgrades();
+
+            // v3：出战佣兵必须指向名册中真实存在的条目，否则视为未指定，交给 HubDataService 兜底。
+            activeMercenaryId = SaveModelUtility.TrimId(activeMercenaryId);
+            if (activeMercenaryId.Length > 0 && FindMercenary(activeMercenaryId) == null)
+            {
+                activeMercenaryId = string.Empty;
+            }
+
+            if (preRunLoadoutItems == null) preRunLoadoutItems = new List<SaveItemStack>();
+            SaveModelUtility.SanitizeStackList(preRunLoadoutItems);
         }
 
         private void SanitizeMercenaries()
@@ -773,6 +843,27 @@ namespace Rouge.Save
             }
 
             if (write < mercenaries.Count) mercenaries.RemoveRange(write, mercenaries.Count - write);
+        }
+
+        /// <summary>
+        /// 把 v3 旧档留在佣兵身上的欠债汇总到玩家级 <see cref="debtAmount"/>，并清空遗留字段。
+        /// 幂等：迁移完成后旧字段恒为 false / 0，正常新档不会改变 debtAmount。
+        /// </summary>
+        private void MergeLegacyMercenaryDebt()
+        {
+            long legacyDebt = 0;
+            for (int i = 0; i < mercenaries.Count; i++)
+            {
+                SaveMercenary mercenary = mercenaries[i];
+                if (mercenary == null) continue;
+
+                if (mercenary.isInDebt && mercenary.debtAmount > 0) legacyDebt += mercenary.debtAmount;
+                mercenary.isInDebt = false;
+                mercenary.debtAmount = 0;
+            }
+
+            long mergedDebt = Math.Max((long)Mathf.Max(0, debtAmount), legacyDebt);
+            debtAmount = mergedDebt > int.MaxValue ? int.MaxValue : (int)mergedDebt;
         }
 
         private void SanitizeWorkshopUpgrades()
@@ -804,7 +895,7 @@ namespace Rouge.Save
         }
     }
 
-    /// <summary>一个存档槽的完整数据（文件 payload，v2）。</summary>
+    /// <summary>一个存档槽的完整数据（文件 payload，v3）。</summary>
     [Serializable]
     public sealed class SaveSlotData
     {

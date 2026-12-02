@@ -818,8 +818,56 @@ namespace Rouge.EditorTools
                 panel.BindSettingsPanel(settings);
             }
 
+            SyncPausePanelCopy(panel);
             Log(created ? "新建暂停菜单（继续游戏 / 游戏设置 / 放弃撤离，无重开与读档）" : "复用已有暂停菜单");
             return panel;
+        }
+
+        /// <summary>
+        /// 把 PausePanelUI 当前的文案默认值写回场景实例。
+        /// 为什么需要：暂停面板是场景级叠加层，字符串字段一旦序列化就沿用旧值；M4 已把
+        /// statusLine / abandonConfirmBody 改成「快速离场 / 测试与试玩阶段」口径，复用旧节点时
+        /// 必须覆盖，否则 battle.unity / battle_test.unity 仍会显示「放弃撤离会立即结束本局」的旧说明。
+        /// 这里在内存里实例化一份未序列化的组件读取 C# 字段初始值，避免构建器手抄文案后与运行时代码漂移。
+        /// </summary>
+        private static void SyncPausePanelCopy(PausePanelUI panel)
+        {
+            if (panel == null) return;
+
+            GameObject defaultsGo = new GameObject("__PausePanelCopyDefaults__");
+            defaultsGo.SetActive(false);
+            PausePanelUI defaults = defaultsGo.AddComponent<PausePanelUI>();
+            SerializedObject defaultsSo = new SerializedObject(defaults);
+            SerializedProperty statusProperty = defaultsSo.FindProperty("statusLine");
+            SerializedProperty hintProperty = defaultsSo.FindProperty("hintLine");
+            SerializedProperty bodyProperty = defaultsSo.FindProperty("abandonConfirmBody");
+            string statusLine = statusProperty != null ? statusProperty.stringValue : string.Empty;
+            string hintLine = hintProperty != null ? hintProperty.stringValue : string.Empty;
+            string body = bodyProperty != null ? bodyProperty.stringValue : string.Empty;
+            UnityEngine.Object.DestroyImmediate(defaultsGo);
+
+            SerializedObject so = new SerializedObject(panel);
+            if (!string.IsNullOrEmpty(statusLine)) T5Util.SetString(so, "statusLine", statusLine);
+            if (!string.IsNullOrEmpty(body)) T5Util.SetString(so, "abandonConfirmBody", body);
+            T5Util.Apply(so);
+
+            // 顺带刷新场景里 TMP 的序列化预览文本：运行时会由 Assemble/Open 覆盖，
+            // 但编辑期与静态审计看到的仍应是新口径，避免场景文件里残留「本局进度尚未结算」。
+            SerializedProperty statusTextProperty = so.FindProperty("statusText");
+            TextMeshProUGUI statusText = statusTextProperty != null ? statusTextProperty.objectReferenceValue as TextMeshProUGUI : null;
+            if (statusText != null && !string.IsNullOrEmpty(statusLine))
+            {
+                statusText.text = statusLine;
+                EditorUtility.SetDirty(statusText);
+            }
+
+            SerializedProperty hintTextProperty = so.FindProperty("hintText");
+            TextMeshProUGUI hintText = hintTextProperty != null ? hintTextProperty.objectReferenceValue as TextMeshProUGUI : null;
+            if (hintText != null && !string.IsNullOrEmpty(hintLine))
+            {
+                hintText.text = hintLine;
+                EditorUtility.SetDirty(hintText);
+            }
         }
 
         private static BattlePauseCoordinator BuildPauseCoordinator(

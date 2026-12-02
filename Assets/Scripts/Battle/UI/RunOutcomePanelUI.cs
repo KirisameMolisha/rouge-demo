@@ -19,7 +19,7 @@ namespace Rouge.Battle.UI
     ///   是什么：监听 <see cref="RunOutcomeArbitrator.RunEnded"/>，一次性弹出全屏只读结算面板：
     ///           结局中文标题、带出 / 丢失物品清单、最终腐化与理智、经验结算、存档写入状态。
     ///
-    ///   红线：面板上**只有「返回主菜单」一个按钮**，严禁出现「重新挑战 / 原地重开」。
+    ///   红线：面板上**只有「返回据点 / 返回主菜单」一个按钮**，严禁出现「重新挑战 / 原地重开」。
     ///   结局判定与存档写入全部由 RunOutcomeArbitrator 完成，本组件只做展示，不参与任何结算逻辑。
     /// </summary>
     [DisallowMultipleComponent]
@@ -75,12 +75,15 @@ namespace Rouge.Battle.UI
         [Tooltip("存档写入状态文本。")]
         [SerializeField] private TextMeshProUGUI saveStatusText;
 
-        [Header("返回主菜单")]
-        [Tooltip("唯一的按钮：返回主菜单。")]
+        [Header("返回（据点 / 主菜单）")]
+        [Tooltip("唯一的按钮：返回据点（场景缺失时回退主菜单）。")]
         [SerializeField] private Button mainMenuButton;
 
         [Tooltip("按钮文字。")]
         [SerializeField] private TextMeshProUGUI mainMenuButtonText;
+
+        [Tooltip("据点场景名（M4 起为战斗的默认出口；Project Settings > Build Settings 里必须包含，否则自动回退主菜单）。")]
+        [SerializeField] private string hubSceneName = RunSessionContext.HubSceneName;
 
         [Tooltip("主菜单场景名（Project Settings > Build Settings 里必须包含）。")]
         [SerializeField] private string mainMenuSceneName = "MainMenu";
@@ -93,6 +96,8 @@ namespace Rouge.Battle.UI
         [SerializeField] private string extractedTitle = "带出物品";
         [SerializeField] private string lostTitle = "丢失物品";
         [SerializeField] private string returnButtonLabel = "返回主菜单";
+        [Tooltip("据点可加载时使用的按钮文字（M4-Wave1-B1）。")]
+        [SerializeField] private string hubReturnButtonLabel = "返回据点";
 
         [Header("样式")]
         [Tooltip("撤离成功标题色。")]
@@ -208,6 +213,34 @@ namespace Rouge.Battle.UI
 
         /// <summary>本面板当前是否持有 BattleTimeScaleLock（供终局暂停探针断言）。</summary>
         public bool IsTimeFrozen { get { return _timeFrozen; } }
+
+        /// <summary>据点场景名（可在运行时替换；空串表示禁用据点出口）。</summary>
+        public string HubSceneName
+        {
+            get { return hubSceneName; }
+            set { hubSceneName = value; }
+        }
+
+        /// <summary>据点场景是否可加载（已加入 Build Settings）。</summary>
+        public bool CanReturnToHub
+        {
+            get
+            {
+                return !string.IsNullOrEmpty(hubSceneName)
+                       && Application.CanStreamedLevelBeLoaded(hubSceneName);
+            }
+        }
+
+        /// <summary>本次点击返回时会实际加载的场景名：据点优先，缺失时回退主菜单。</summary>
+        public string ResolveReturnSceneName()
+        {
+            if (CanReturnToHub)
+            {
+                return hubSceneName;
+            }
+
+            return string.IsNullOrEmpty(mainMenuSceneName) ? "MainMenu" : mainMenuSceneName;
+        }
 
         // ───────────────────────────── 生命周期 ─────────────────────────────
 
@@ -1039,7 +1072,7 @@ namespace Rouge.Battle.UI
             scroll.verticalNormalizedPosition = 1f;
         }
 
-        // ───────────────────────────── 返回主菜单 ─────────────────────────────
+        // ───────────────────────────── 返回（据点 / 主菜单） ─────────────────────────────
 
         private void WireButton()
         {
@@ -1058,7 +1091,10 @@ namespace Rouge.Battle.UI
             mainMenuButton.onClick.AddListener(ReturnToMainMenu);
         }
 
-        /// <summary>唯一出口：返回主菜单（绝不原地重开）。</summary>
+        /// <summary>
+        /// 唯一出口：返回据点（M4 起默认），据点场景未加入 Build Settings 时回退主菜单（绝不原地重开）。
+        /// 先无条件复位时间缩放与冻结持有者，再在帧末切场景，保证 Phase24 的复位断言不受影响。
+        /// </summary>
         public void ReturnToMainMenu()
         {
             // 先无条件恢复时间缩放（并释放所有 BattleTimeScaleLock 持有者）：
@@ -1068,11 +1104,12 @@ namespace Rouge.Battle.UI
             BattleTimeScaleLock.ResetAll();
             Time.timeScale = 1f;
 
-            string sceneName = string.IsNullOrEmpty(mainMenuSceneName) ? "MainMenu" : mainMenuSceneName;
+            bool returningToHub = CanReturnToHub;
+            string sceneName = ResolveReturnSceneName();
 
             if (logOutcome)
             {
-                Debug.Log("[RunOutcomePanelUI] 返回主菜单：" + sceneName);
+                Debug.Log("[RunOutcomePanelUI] 返回" + (returningToHub ? "据点" : "主菜单（据点场景不可用）") + "：" + sceneName);
             }
 
             try
@@ -1293,7 +1330,7 @@ namespace Rouge.Battle.UI
             mainMenuButtonText = CreateText("Label", buttonObject.transform, 24, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(280f, 40f));
             mainMenuButtonText.fontStyle = FontStyles.Bold;
-            mainMenuButtonText.text = returnButtonLabel;
+            mainMenuButtonText.text = ResolveReturnButtonLabel();
 
             WireButton();
 
@@ -1303,11 +1340,22 @@ namespace Rouge.Battle.UI
             }
         }
 
+        /// <summary>据点可加载时用「返回据点」，否则保持旧文案「返回主菜单」。</summary>
+        private string ResolveReturnButtonLabel()
+        {
+            if (CanReturnToHub && !string.IsNullOrEmpty(hubReturnButtonLabel))
+            {
+                return hubReturnButtonLabel;
+            }
+
+            return returnButtonLabel;
+        }
+
         private void ApplyStaticText()
         {
             if (mainMenuButtonText != null)
             {
-                mainMenuButtonText.text = returnButtonLabel;
+                mainMenuButtonText.text = ResolveReturnButtonLabel();
             }
 
             if (extractedTitleText != null && string.IsNullOrEmpty(extractedTitleText.text))

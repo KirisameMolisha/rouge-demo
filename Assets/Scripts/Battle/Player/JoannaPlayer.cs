@@ -6,6 +6,7 @@ using Rouge.Core.Input;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
+using Rouge.Battle.Run;
 
 namespace Rouge.Battle.Player
 {
@@ -107,6 +108,7 @@ namespace Rouge.Battle.Player
 
             ResolveInteractionSystems();
             ResolveSkillSystem();
+            BattlePreRunLoadout.EnsureFor(this);
 
             _input = new InputService();
             BuildStateMachine();

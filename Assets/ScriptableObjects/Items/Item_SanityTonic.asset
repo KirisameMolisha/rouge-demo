@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc4df3dc4b1ddfd4eab5868898dab427, type: 3}
+  m_Name: Item_SanityTonic
+  m_EditorClassIdentifier: 
+  id: consumable_sanity_tonic
+  displayName: "\u7406\u667A\u8865\u5242"
+  icon: {fileID: 21300000, guid: 17e5a0649f629284f9c28e73326b9a1b, type: 3}
+  category: 1
+  slotSize: 1
+  maxStack: 3
+  weight: 0.6
+  baseValue: 45
+  description: "\u4F7F\u7528\u540E\u6062\u590D 25 \u70B9\u7406\u667A\u503C\u3002\u53EF\u5728\u968F\u8EAB\u8865\u7ED9\u69FD\u5FEB\u6377\u4F7F\u7528\u3002"
+  effectType: 3
+  effectValue: 25
+  buildFamily: 
+  buildLevel: 1
+  buildMaxLevel: 3
+  buildModifiers: []

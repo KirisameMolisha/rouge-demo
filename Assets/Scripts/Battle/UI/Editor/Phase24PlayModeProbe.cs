@@ -741,6 +741,11 @@ namespace Rouge.EditorTools
 
             Check("pause.esc.open", _pause.IsOpen && _pause.IsFrozen,
                 "IsOpen=" + _pause.IsOpen + " frozen=" + _pause.IsFrozen);
+            string pauseText = CollectText(_pause.gameObject);
+            Check("pause.copy.updated",
+                pauseText.Contains("快速离场") && !pauseText.Contains("本局进度尚未结算") && !pauseText.Contains("立即结束本局"),
+                "含快速离场=" + pauseText.Contains("快速离场")
+                + " 旧口径=" + (pauseText.Contains("本局进度尚未结算") || pauseText.Contains("立即结束本局")));
             Check("pause.freeze", Mathf.Approximately(Time.timeScale, 0f) && BattleTimeScaleLock.IsLocked,
                 "timeScale=" + Time.timeScale + " lockCount=" + BattleTimeScaleLock.LockCount);
 
@@ -904,6 +909,13 @@ namespace Rouge.EditorTools
             yield return null;
 
             List<string> labels = _dialog != null ? CollectButtonLabels(_dialog.gameObject) : new List<string>();
+            string abandonText = _dialog != null ? CollectText(_dialog.gameObject) : string.Empty;
+            Check("abandon.copy.updated",
+                abandonText.Contains("测试与试玩阶段") && abandonText.Contains("背包与随身补给槽")
+                && !abandonText.Contains("立即结束本局") && !abandonText.Contains("本局进度尚未结算"),
+                "含测试与试玩阶段=" + abandonText.Contains("测试与试玩阶段")
+                + " 含丢失说明=" + abandonText.Contains("背包与随身补给槽")
+                + " 旧口径=" + (abandonText.Contains("立即结束本局") || abandonText.Contains("本局进度尚未结算")));
             Check("abandon.confirm.show",
                 _dialog != null && _dialog.IsShowing && _dialog.HasPendingChoice,
                 "dialog=" + (_dialog != null && _dialog.IsShowing) + " pending=" + (_dialog != null && _dialog.HasPendingChoice)
@@ -1132,6 +1144,26 @@ namespace Rouge.EditorTools
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             yield return null;
+        }
+
+        private static string CollectText(GameObject root)
+        {
+            if (root == null)
+            {
+                return string.Empty;
+            }
+
+            StringBuilder builder = new StringBuilder();
+            TextMeshProUGUI[] texts = root.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] != null && !string.IsNullOrEmpty(texts[i].text))
+                {
+                    builder.AppendLine(texts[i].text);
+                }
+            }
+
+            return builder.ToString();
         }
 
         private static List<string> CollectButtonLabels(GameObject root)

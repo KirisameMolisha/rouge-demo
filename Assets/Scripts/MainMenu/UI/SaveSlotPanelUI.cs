@@ -1,8 +1,10 @@
+using System;
 using System.Collections;
 using Rouge.Battle.Run;
 using Rouge.Save;
 using Rouge.UI;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -78,13 +80,89 @@ public class SaveSlotPanelUI : UIPanel
     }
 
     /// <summary>
-    /// Phase 2.2：读档继续时把槽位写入 RunSessionContext，供战斗场景读取存档与佣兵。
-    /// 本阶段仍不直接切场景，保持 Phase 1.2 的主菜单流程不变。
+    /// M4-Wave1-B1：读档继续（以及新建存档成功后的自动进入）时，把「存档槽位 + 据点出战佣兵」
+    /// 写入 RunSessionContext，随后加载据点场景。
+    ///
+    /// 数据流：主菜单只负责「选中哪个槽 + 哪个佣兵」；据点侧 HubSceneController 读取
+    /// <see cref="RunSessionContext.ActiveSlotIndex"/> 自行 LoadSlot + EnsureSeeded，
+    /// 下潜时再由 HubDataService.PrepareDeployment 补齐 Q/E、工作台加成与预装补给。
     /// </summary>
     private void HandleContinueRequested(int slotIndex, SaveSlotData data)
     {
-        RunSessionContext.SetActiveSession(slotIndex, null);
-        Debug.Log("[SaveSlotPanelUI] 继续游戏：已记录存档槽位 " + slotIndex);
+        string mercenaryId = ResolveLaunchMercenaryId(data);
+        RunSessionContext.SetActiveSession(slotIndex, mercenaryId);
+
+        Debug.Log(string.Format(
+            "[SaveSlotPanelUI] 进入据点：存档槽 {0}，出战佣兵 {1}，目标场景 {2}。",
+            slotIndex,
+            mercenaryId,
+            RunSessionContext.HubSceneName));
+
+        LoadSceneOrLog(RunSessionContext.HubSceneName);
+    }
+
+    /// <summary>
+    /// 解析进入据点时应带上的出战佣兵：优先存档记录的 activeMercenaryId（必须可出战），
+    /// 其次首名可出战佣兵；都没有时回退默认佣兵（据点 EnsureSeeded 会补建 Starter）。
+    /// </summary>
+    private static string ResolveLaunchMercenaryId(SaveSlotData data)
+    {
+        SaveHubSnapshot hub = data != null ? data.hub : null;
+        if (hub != null)
+        {
+            if (!string.IsNullOrEmpty(hub.activeMercenaryId))
+            {
+                SaveMercenary active = hub.FindMercenary(hub.activeMercenaryId);
+                if (active != null && active.CanDeploy())
+                {
+                    return active.id;
+                }
+            }
+
+            if (hub.mercenaries != null)
+            {
+                for (int i = 0; i < hub.mercenaries.Count; i++)
+                {
+                    SaveMercenary candidate = hub.mercenaries[i];
+                    if (candidate != null && candidate.CanDeploy())
+                    {
+                        return candidate.id;
+                    }
+                }
+            }
+        }
+
+        return SaveConstants.DefaultStarterMercenaryId;
+    }
+
+    /// <summary>
+    /// 直接加载据点场景（M4 契约场景名固定为 "Hub"）。
+    /// 未加入 Build Settings 时 Unity 会拒绝加载：这里先给出明确告警，再照常发起加载，
+    /// 不做任何「静默回退主菜单」的兜底，避免掩盖接线缺失。
+    /// </summary>
+    private static void LoadSceneOrLog(string sceneName)
+    {
+        if (string.IsNullOrEmpty(sceneName))
+        {
+            Debug.LogError("[SaveSlotPanelUI] 目标场景名为空，无法进入据点。");
+            return;
+        }
+
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            Debug.LogWarning("[SaveSlotPanelUI] 场景「" + sceneName + "」尚未加入 Build Settings，"
+                             + "本次加载会失败；请把据点场景加入 Build Settings。");
+        }
+
+        try
+        {
+            SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError("[SaveSlotPanelUI] 场景「" + sceneName + "」加载失败：请确认该场景已加入 Build Settings。");
+            Debug.LogException(exception);
+        }
     }
 
     protected override void OnDestroy()
@@ -163,9 +241,16 @@ public class SaveSlotPanelUI : UIPanel
         if (presenter == null) return;
 
         SaveOperationResult result = presenter.CreateSlot(slotIndex);
-        ShowToast(result.Success
-            ? "已创建第 " + (slotIndex + 1) + " 个存档"
-            : "创建失败：" + result.Message);
+        if (!result.Success)
+        {
+            ShowToast("创建失败：" + result.Message);
+            return;
+        }
+
+        ShowToast("已创建第 " + (slotIndex + 1) + " 个存档");
+
+        // M4-Wave1-B1：新建存档 = 开始新游戏，走与「继续」相同的读档 → 写入会话 → 进入据点流程。
+        presenter.RequestContinue(slotIndex);
     }
 
     private void OnContinueSlot(int slotIndex)

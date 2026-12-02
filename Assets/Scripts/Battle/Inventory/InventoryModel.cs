@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Rouge.Core.Data;
+using Rouge.Save;
 using UnityEngine;
 
 namespace Rouge.Battle.Inventory
@@ -635,12 +636,15 @@ namespace Rouge.Battle.Inventory
                     continue;
                 }
 
-                records.Add(new InventoryItemRecord(entry.Item.Id, entry.Count, i, false));
+                // 存档 v3：导出真实放置语义——锚点位于贴身安全格 → SafePocket，
+                // 普通主背包格 → Backpack（CanPlaceAt 已保证整件物品不会跨出安全格）。
+                ItemPlacement placement = IsSlotSafe(i) ? ItemPlacement.SafePocket : ItemPlacement.Backpack;
+                records.Add(new InventoryItemRecord(entry.Item.Id, entry.Count, i, placement, false));
             }
 
             if (HasQuickSlotItem)
             {
-                records.Add(new InventoryItemRecord(_quickSlot.Item.Id, _quickSlot.Count, -1, true));
+                records.Add(new InventoryItemRecord(_quickSlot.Item.Id, _quickSlot.Count, -1, ItemPlacement.CarrySlot, true));
             }
 
             return records;

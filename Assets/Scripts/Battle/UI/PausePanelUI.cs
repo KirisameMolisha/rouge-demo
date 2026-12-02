@@ -17,8 +17,9 @@ namespace Rouge.Battle.UI
     ///         打开设置会把暂停关掉（同组互斥），此时<strong>不释放</strong>时间锁与输入暂停，
     ///         并订阅路由的 PanelClosed；设置关闭后自动重开暂停，形成「设置 → 暂停 → 游戏」
     ///         的逐层返回，全程不解除冻结。
-    ///   放弃：弹出 <see cref="ConfirmDialogUI"/> 二次确认，确认后调用
-    ///         <c>RunOutcomeArbitrator.NotifyAbandoned(out RunEndReport)</c> 按失败结算。
+    ///   放弃：测试与试玩阶段的快速离场入口 —— 弹出 <see cref="ConfirmDialogUI"/> 二次确认，
+    ///         确认后调用 <c>RunOutcomeArbitrator.NotifyAbandoned(out RunEndReport)</c>
+    ///         按失败丢包逻辑结算并返回据点；只提供离场便利，不改变撤离/终局/存档规则。
     ///   Esc ：<see cref="escapeHandledCentrally"/> 默认 true，本面板不自行处理 Esc，
     ///         统一交给 <see cref="BattlePauseCoordinator"/>，避免「关确认框」与「关暂停」
     ///         被同一次按键在同一帧触发两次。
@@ -42,7 +43,7 @@ namespace Rouge.Battle.UI
         [Tooltip("标题文本。")]
         [SerializeField] private TextMeshProUGUI titleText;
 
-        [Tooltip("状态文本（本局进度提示）。")]
+        [Tooltip("状态文本（快速离场定位与结算提示）。")]
         [SerializeField] private TextMeshProUGUI statusText;
 
         [Tooltip("底部操作提示文本。")]
@@ -68,17 +69,18 @@ namespace Rouge.Battle.UI
         [SerializeField] private string resumeLabel = "继续游戏";
         [SerializeField] private string settingsLabel = "游戏设置";
         [SerializeField] private string abandonLabel = "放弃撤离";
-        [SerializeField] private string statusLine = "本局进度尚未结算，放弃撤离将丢失全部携带物品";
+        [SerializeField] private string statusLine = "快速离场入口：确认放弃撤离将按失败丢包结算并返回据点";
         [SerializeField] private string hintLine = "Esc 返回游戏";
         [SerializeField] private string abandonConfirmTitle = "放弃撤离";
         [SerializeField]
         [TextArea(3, 8)]
         private string abandonConfirmBody =
-            "放弃撤离会立即结束本局：\n" +
+            "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n" +
+            "确认后按失败丢包逻辑结算并返回据点：\n" +
             "· 背包与随身补给槽中的全部物品都会丢失；\n" +
             "· 佣兵可安全归队，但本局经验不结算；\n" +
             "· 当前腐化 / 理智会写入存档。\n\n" +
-            "确定要放弃本局吗？";
+            "确定要放弃撤离吗？";
         [SerializeField] private string abandonConfirmYes = "确定放弃";
         [SerializeField] private string abandonConfirmNo = "再想想";
 
@@ -330,7 +332,7 @@ namespace Rouge.Battle.UI
         }
 
         /// <summary>
-        /// 「放弃撤离」按钮：先弹二次确认，确认后走 <see cref="AbandonNow"/>。
+        /// 「放弃撤离」按钮：测试与试玩阶段的快速离场入口，先弹二次确认，确认后走 <see cref="AbandonNow"/>。
         /// </summary>
         public void RequestAbandon()
         {
@@ -356,7 +358,8 @@ namespace Rouge.Battle.UI
         }
 
         /// <summary>
-        /// 执行「放弃撤离」：按失败丢包结算（详见 <see cref="RunOutcomeArbitrator.NotifyAbandoned"/>）。
+        /// 执行「放弃撤离」：测试与试玩阶段的快速离场入口，按失败丢包逻辑结算并返回据点
+        /// （详见 <see cref="RunOutcomeArbitrator.NotifyAbandoned"/>）。
         /// 结算内部会同步触发 RunEnded，结算界面可能在本方法返回前就把暂停面板与确认弹窗关闭，
         /// 因此这里的收尾全部是幂等的。
         /// </summary>

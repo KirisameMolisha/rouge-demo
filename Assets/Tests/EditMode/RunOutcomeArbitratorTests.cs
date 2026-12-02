@@ -176,8 +176,9 @@ namespace Rouge.Tests
 
             SaveSlotData saved = LoadSlot(0);
             Assert.AreEqual(2, saved.hub.warehouseItems.Count);
-            Assert.AreEqual(ItemPlacement.SafePocket, saved.hub.warehouseItems[0].placement);
-            Assert.AreEqual(ItemPlacement.SafePocket, saved.hub.warehouseItems[1].placement);
+            // 仓库没有安全格/随身槽语义，入仓时 placement 必须规范成普通主背包。
+            Assert.AreEqual(ItemPlacement.Backpack, saved.hub.warehouseItems[0].placement);
+            Assert.AreEqual(ItemPlacement.Backpack, saved.hub.warehouseItems[1].placement);
 
             SaveMercenary mercenary = saved.hub.FindMercenary(MercenaryId);
             Assert.IsNotNull(mercenary);
@@ -488,6 +489,113 @@ namespace Rouge.Tests
             Assert.AreEqual(
                 RunSessionContext.DefaultMercenaryId,
                 RunSessionContext.ResolveActiveMercenaryId(_saveService));
+        }
+
+        [Test]
+        public void ExportItems_MarksPlacementBySlotRegion()
+        {
+            SeedSlot();
+            AddMain("safe-a");
+            AddMain("safe-b");
+            AddMain("unsafe-c");
+            AddQuickItem("potion", 3);
+
+            List<InventoryItemRecord> records = _inventory.ExportItems();
+
+            AssertPlacement(records, "safe-a", ItemPlacement.SafePocket);
+            AssertPlacement(records, "safe-b", ItemPlacement.SafePocket);
+            AssertPlacement(records, "unsafe-c", ItemPlacement.Backpack);
+            AssertPlacement(records, "potion", ItemPlacement.CarrySlot);
+        }
+
+        [Test]
+        public void Settlement_TicksOtherRecoveringMercenariesAndRestoresThem()
+        {
+            SeedSlot();
+
+            SaveSlotData data = LoadSlot(0);
+            SaveMercenary soon = SaveMercenary.Create("merc-recovering-1", "快康复");
+            soon.status = MercenaryStatus.Recovering;
+            soon.recoveryRunsRemaining = 1;
+            data.hub.mercenaries.Add(soon);
+
+            SaveMercenary later = SaveMercenary.Create("merc-recovering-2", "慢康复");
+            later.status = MercenaryStatus.Recovering;
+            later.recoveryRunsRemaining = 2;
+            data.hub.mercenaries.Add(later);
+            Assert.IsTrue(_saveService.SaveSlot(0, data).Success);
+
+            AddMain("loot-a");
+            Settle(false);
+
+            SaveSlotData saved = LoadSlot(0);
+            SaveMercenary soonAfter = saved.hub.FindMercenary("merc-recovering-1");
+            Assert.IsNotNull(soonAfter);
+            Assert.AreEqual(MercenaryStatus.Available, soonAfter.status);
+            Assert.AreEqual(0, soonAfter.recoveryRunsRemaining);
+
+            SaveMercenary laterAfter = saved.hub.FindMercenary("merc-recovering-2");
+            Assert.IsNotNull(laterAfter);
+            Assert.AreEqual(MercenaryStatus.Recovering, laterAfter.status);
+            Assert.AreEqual(1, laterAfter.recoveryRunsRemaining);
+        }
+
+        [Test]
+        public void Settlement_ClearsPreRunLoadout()
+        {
+            SeedSlot();
+
+            SaveSlotData data = LoadSlot(0);
+            data.hub.preRunLoadoutItems.Add(SaveItemStack.Create("potion", 1, -1, ItemPlacement.CarrySlot));
+            Assert.IsTrue(_saveService.SaveSlot(0, data).Success);
+
+            AddMain("loot-a");
+            Settle(false);
+
+            SaveSlotData saved = LoadSlot(0);
+            Assert.AreEqual(0, saved.hub.preRunLoadoutItems.Count, "结算后预装补给应清空，避免重复携带。");
+        }
+
+        [Test]
+        public void RunSessionContext_PrefersHubActiveMercenary()
+        {
+            SaveSlotData data = SaveSlotData.CreateNew("据点记录");
+            data.hub.mercenaries.Clear();
+
+            SaveMercenary first = SaveMercenary.Create("merc-first", "首位");
+            data.hub.mercenaries.Add(first);
+
+            SaveMercenary active = SaveMercenary.Create("merc-second", "记录出战");
+            data.hub.mercenaries.Add(active);
+            data.hub.activeMercenaryId = "merc-second";
+
+            Assert.IsTrue(_saveService.SaveSlot(1, data).Success);
+
+            RunSessionContext.SetActiveSession(1, null);
+            Assert.AreEqual(
+                "merc-second",
+                RunSessionContext.ResolveActiveMercenaryId(_saveService),
+                "据点记录的出战佣兵应优先于佣兵列表首位。");
+
+            RunSessionContext.ResetToDefault();
+        }
+
+        private static void AssertPlacement(
+            IReadOnlyList<InventoryItemRecord> records,
+            string itemId,
+            ItemPlacement expected)
+        {
+            bool found = false;
+            for (int i = 0; i < records.Count; i++)
+            {
+                if (records[i] != null && records[i].itemId == itemId)
+                {
+                    found = true;
+                    Assert.AreEqual(expected, records[i].placement, "物品 " + itemId + " 的放置语义不符。");
+                }
+            }
+
+            Assert.IsTrue(found, "导出记录中缺少物品：" + itemId);
         }
 
         private InventoryConfigSO CreateConfig()

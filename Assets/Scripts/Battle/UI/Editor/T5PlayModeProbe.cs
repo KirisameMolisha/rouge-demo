@@ -686,16 +686,13 @@ namespace Rouge.EditorTools
             // 9. 搜刮面板：格位满 / 负重 100% 分别给出清晰提示（均不自动替换）+ 隐藏容器
             _inv.ClearAll();
             // BuildCatalog 生效时同名同级 charm 会两两融合升阶、占不满 6 格；本段要测「格位满」提示，
-            // 故临时清空目录禁止融合，填满 6 格后立刻恢复。
+            // 故临时清空目录禁止融合。注意：目录必须保持清空到 TakeStack 之后——若先恢复目录，
+            // 下一次拾取会触发融合腾出格位，反而能拾取成功，断言将随隐藏容器首个堆叠的物品类型随机成败。
             if (_bag != null)
             {
                 _bag.SetBuildCatalog(null);
             }
             for (int i = 0; i < 6; i++) _bag.TryCollect(charm, 1);   // 6 格全占，总重 9.0（未到 100%）
-            if (_bag != null && catalog != null)
-            {
-                _bag.SetBuildCatalog(catalog);
-            }
             yield return null;
             // 低理智显形：把理智压到阈值以下，等理智显隐驱动（SanityRevealDriver）分发一帧。
             if (hiddenAxes != null && hiddenAxes.Sanity >= hiddenRevealThreshold)
@@ -720,6 +717,12 @@ namespace Rouge.EditorTools
             var msg = F<TextMeshProUGUI>(_lootPanel, "messageText");
             Check("loot.fullMessage", !took && msg != null && msg.text.Contains("背包格位已满"),
                 "took=" + took + " msg=" + (msg != null ? msg.text : "null"));
+
+            // 格位满断言完成后再恢复建造目录，避免后续步骤缺少融合规则。
+            if (_bag != null && catalog != null)
+            {
+                _bag.SetBuildCatalog(catalog);
+            }
 
             // 负重 100% 但仍有空格位 → 提示负重上限（而不是格满），且不自动替换
             _inv.ClearAll();
@@ -1190,6 +1193,149 @@ namespace Rouge.EditorTools
                 : "nodes=" + invSkillPage.NodeCount + " points=" + invSkillPage.PointsLabel
                 + " notice=" + invSkillPage.NoticeLabel + " node=" + invSkillPage.CurrentNodeName);
 
+            // M4 Wave2：多职业多分叉技能树（18 节点 / 3 职业 / 三类节点 / 页签 / 详情 / 高亮 / 连线）。
+            int treeTotalNodes = invSkillPage != null ? invSkillPage.TotalNodeCount : -1;
+            int treeProfessionCount = invSkillPage != null ? invSkillPage.ProfessionCount : -1;
+            int treeStatNodes = 0;
+            int treeSkillNodes = 0;
+            int treePlaceholderNodes = 0;
+            string[] treeProfessionNames = new string[SkillTreePlaceholderUI.ProfessionSlots];
+            for (int i = 0; i < SkillTreePlaceholderUI.TotalNodeSlots; i++)
+            {
+                SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.GetNodeDefinition(i);
+                if (definition.Kind == SkillTreePlaceholderUI.NodeKind.StatBoost) treeStatNodes++;
+                else if (definition.Kind == SkillTreePlaceholderUI.NodeKind.SkillUnlock) treeSkillNodes++;
+                else treePlaceholderNodes++;
+                int professionSlot = i / SkillTreePlaceholderUI.NodeSlotsPerProfession;
+                if (string.IsNullOrEmpty(treeProfessionNames[professionSlot])) treeProfessionNames[professionSlot] = definition.Profession;
+            }
+            bool treeProfessionsOk = invSkillPage != null && invSkillPage.UsesProfessionLayout
+                && treeTotalNodes == 18 && treeProfessionCount == 3 && invSkillPage.NodeCount == 6
+                && treeStatNodes == 9 && treeSkillNodes == 6 && treePlaceholderNodes == 3
+                && invSkillPage.GetProfessionTab(0) != null && invSkillPage.GetProfessionTab(1) != null
+                && invSkillPage.GetProfessionTab(2) != null;
+            Check("ui.inv.skillTree.professions", treeProfessionsOk,
+                invSkillPage == null ? "no SkillTreePlaceholderUI"
+                : "total=" + treeTotalNodes + " professions=" + treeProfessionCount
+                + " active=" + invSkillPage.ActiveProfessionName + " nodes=" + invSkillPage.NodeCount
+                + " stat/skill/placeholder=" + treeStatNodes + "/" + treeSkillNodes + "/" + treePlaceholderNodes
+                + " tabs=" + (invSkillPage.GetProfessionTab(0) != null) + "/" + (invSkillPage.GetProfessionTab(1) != null) + "/" + (invSkillPage.GetProfessionTab(2) != null));
+
+            SerializedObject treeSo = invSkillPage != null ? new SerializedObject(invSkillPage) : null;
+            SerializedProperty treeNodeButtonProp = treeSo != null ? treeSo.FindProperty("nodeButtons") : null;
+            SerializedProperty treeNodeHighlightProp = treeSo != null ? treeSo.FindProperty("nodeHighlights") : null;
+            SerializedProperty treeNodeLinkProp = treeSo != null ? treeSo.FindProperty("nodeLinkGroups") : null;
+
+            // 切换职业页签：仅当前职业的 6 个节点 active。
+            bool treeTabSwitchOk = false;
+            int treeActiveNodeButtons = -1;
+            string treeTabSwitchDetail = "no tree";
+            if (invSkillPage != null && treeNodeButtonProp != null)
+            {
+                Button rangerTab = invSkillPage.GetProfessionTab(1);
+                if (rangerTab != null)
+                {
+                    rangerTab.onClick.Invoke();
+                    yield return null;
+                    treeActiveNodeButtons = 0;
+                    for (int i = 0; i < treeNodeButtonProp.arraySize; i++)
+                    {
+                        Button button = treeNodeButtonProp.GetArrayElementAtIndex(i).objectReferenceValue as Button;
+                        if (button != null && button.gameObject.activeSelf) treeActiveNodeButtons++;
+                    }
+                    treeTabSwitchOk = invSkillPage.ActiveProfessionIndex == 1
+                        && invSkillPage.ActiveProfessionName == treeProfessionNames[1]
+                        && treeActiveNodeButtons == 6;
+                    treeTabSwitchDetail = "tab=" + invSkillPage.ActiveProfessionIndex + "/" + invSkillPage.ActiveProfessionName
+                        + " activeNodes=" + treeActiveNodeButtons + "/" + (treeNodeButtonProp != null ? treeNodeButtonProp.arraySize : -1);
+                }
+            }
+            Check("ui.inv.skillTree.tabSwitch", treeTabSwitchOk, treeTabSwitchDetail);
+
+            // 点击游侠终极节点（11=鹰落箭雨，双前置 9/10）：详情区职业/类型/前置/效果、唯一金框、祖先链连线 alpha≈0.95。
+            bool treeNodeDetailOk = false;
+            bool treeHighlightOk = false;
+            bool treeLinkOk = false;
+            string treeNodeDetail = "no tree";
+            string treeHighlightDetail = "no tree";
+            string treeLinkDetail = "no tree";
+            const int ultimateGlobalIndex = 11;
+            if (invSkillPage != null && treeNodeButtonProp != null && treeNodeButtonProp.arraySize > ultimateGlobalIndex
+                && treeNodeHighlightProp != null && treeNodeLinkProp != null)
+            {
+                Button ultimateButton = treeNodeButtonProp.GetArrayElementAtIndex(ultimateGlobalIndex).objectReferenceValue as Button;
+                if (ultimateButton != null)
+                {
+                    ultimateButton.onClick.Invoke();
+                    yield return null;
+
+                    int highlightedCount = 0;
+                    Image selectedHighlight = null;
+                    for (int i = 0; i < treeNodeHighlightProp.arraySize; i++)
+                    {
+                        Image image = treeNodeHighlightProp.GetArrayElementAtIndex(i).objectReferenceValue as Image;
+                        if (image != null && image.enabled)
+                        {
+                            highlightedCount++;
+                            if (i == ultimateGlobalIndex) selectedHighlight = image;
+                        }
+                    }
+                    treeHighlightOk = highlightedCount == 1 && selectedHighlight != null;
+                    treeHighlightDetail = "enabled=" + highlightedCount + " selectedIsGold=" + (selectedHighlight != null)
+                        + " selected=" + invSkillPage.SelectedGlobalNodeIndex;
+
+                    string prerequisiteLabel = invSkillPage.CurrentNodePrerequisiteLabel;
+                    bool detailTextOk = invSkillPage.SelectedGlobalNodeIndex == ultimateGlobalIndex
+                        && invSkillPage.CurrentNodeName.Contains("鹰落箭雨")
+                        && invSkillPage.CurrentNodeProfessionName == treeProfessionNames[1]
+                        && invSkillPage.CurrentNodeTypeLabel == "[占位符]"
+                        && prerequisiteLabel.Contains("贯穿箭") && prerequisiteLabel.Contains("疾风连射")
+                        && !string.IsNullOrEmpty(invSkillPage.CurrentNodeEffect)
+                        && invSkillPage.CurrentNodeDescription.Contains(invSkillPage.CurrentNodeEffect);
+                    treeNodeDetailOk = detailTextOk;
+                    treeNodeDetail = "selected=" + invSkillPage.SelectedGlobalNodeIndex
+                        + " name=" + invSkillPage.CurrentNodeName
+                        + " profession=" + invSkillPage.CurrentNodeProfessionName
+                        + " type=" + invSkillPage.CurrentNodeTypeLabel
+                        + " prereq=" + prerequisiteLabel
+                        + " effect=" + invSkillPage.CurrentNodeEffect;
+
+                    HashSet<int> ancestors = new HashSet<int>();
+                    ancestors.Add(ultimateGlobalIndex);
+                    CollectPrerequisiteAncestors(ultimateGlobalIndex, ancestors);
+                    int ancestorGroups = 0;
+                    int ancestorBad = 0;
+                    int otherGroups = 0;
+                    int otherBad = 0;
+                    for (int i = 0; i < treeNodeLinkProp.arraySize; i++)
+                    {
+                        RectTransform group = treeNodeLinkProp.GetArrayElementAtIndex(i).objectReferenceValue as RectTransform;
+                        if (group == null) continue;
+                        bool onChain = ancestors.Contains(i);
+                        float expectedAlpha = onChain ? 0.95f : 0.28f;
+                        if (onChain) ancestorGroups++;
+                        else otherGroups++;
+                        Image[] segments = group.GetComponentsInChildren<Image>(true);
+                        for (int s = 0; s < segments.Length; s++)
+                        {
+                            if (segments[s] == null) continue;
+                            if (Mathf.Abs(segments[s].color.a - expectedAlpha) > 0.03f)
+                            {
+                                if (onChain) ancestorBad++;
+                                else otherBad++;
+                            }
+                        }
+                    }
+                    treeLinkOk = ancestorGroups > 0 && otherGroups > 0 && ancestorBad == 0 && otherBad == 0;
+                    treeLinkDetail = "ancestorGroups=" + ancestorGroups + " bad=" + ancestorBad
+                        + " otherGroups=" + otherGroups + " bad=" + otherBad
+                        + " ancestors=" + string.Join(",", ancestors.OrderBy(x => x).ToArray());
+                }
+            }
+            Check("ui.inv.skillTree.nodeDetail", treeNodeDetailOk, treeNodeDetail);
+            Check("ui.inv.skillTree.highlight", treeHighlightOk, treeHighlightDetail);
+            Check("ui.inv.skillTree.linkAlpha", treeLinkOk, treeLinkDetail);
+
             if (invSkillPage != null && invSkillPage.AddPointButton != null) invSkillPage.AddPointButton.onClick.Invoke();
             yield return null;
             Check("ui.inv.addPointNoOp", invSkillPage != null && invSkillPage.NoticeLabel.Contains("占位")
@@ -1385,6 +1531,20 @@ namespace Rouge.EditorTools
             SerializedObject so = new SerializedObject((UnityEngine.Object)target);
             SerializedProperty p = so.FindProperty(field);
             return p != null && p.isArray ? p.arraySize : -1;
+        }
+
+        /// <summary>沿技能树节点的 A/B 前置递归收集祖先链（不含自身），用于断言连线高亮范围。</summary>
+        private static void CollectPrerequisiteAncestors(int globalIndex, HashSet<int> ancestors)
+        {
+            SkillTreePlaceholderUI.NodeDefinition definition = SkillTreePlaceholderUI.GetNodeDefinition(globalIndex);
+            if (definition.PrerequisiteA >= 0 && ancestors.Add(definition.PrerequisiteA))
+            {
+                CollectPrerequisiteAncestors(definition.PrerequisiteA, ancestors);
+            }
+            if (definition.PrerequisiteB >= 0 && ancestors.Add(definition.PrerequisiteB))
+            {
+                CollectPrerequisiteAncestors(definition.PrerequisiteB, ancestors);
+            }
         }
 
         /// <summary>在整棵子树（含未激活节点）里按名字找 RectTransform，供三栏布局与预留槽位断言用。</summary>
