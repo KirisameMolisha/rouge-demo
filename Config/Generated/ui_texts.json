@@ -827,7 +827,7 @@
     },
     {
       "id": "ui.outcome.reason_death",
-      "text": "阵亡（真死亡）",
+      "text": "阵亡（真实死亡）",
       "params": 0,
       "category": "Label",
       "owner": "RunOutcomePanelUI.cs",
@@ -835,7 +835,7 @@
     },
     {
       "id": "ui.outcome.reason_insane",
-      "text": "理智崩溃（疯狂）",
+      "text": "理智崩溃",
       "params": 0,
       "category": "Label",
       "owner": "RunOutcomePanelUI.cs",
@@ -1011,7 +1011,7 @@
     },
     {
       "id": "ui.pause.abandon",
-      "text": "放弃撤离",
+      "text": "测试撤离入口",
       "params": 0,
       "category": "Button",
       "owner": "PausePanelUI.cs",
@@ -1043,7 +1043,7 @@
     },
     {
       "id": "ui.pause.abandon_body",
-      "text": "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？",
+      "text": "此入口是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？",
       "params": 0,
       "category": "Dialog",
       "owner": "PausePanelUI.cs",
@@ -2451,7 +2451,7 @@
     },
     {
       "id": "ui.skilltree.placeholder_notice",
-      "text": "技能树为永久成长内容，【占位符】节点将在后续版本开放。",
+      "text": "技能树为永久成长内容，【占位符】",
       "params": 0,
       "category": "Help",
       "owner": "SkillTreePlaceholderUI.cs",
@@ -2491,7 +2491,7 @@
     },
     {
       "id": "ui.skilltree.notice_drag",
-      "text": "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待",
+      "text": "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】实际功能未实现，仅占位作用",
       "params": 0,
       "category": "Help",
       "owner": "SkillTreePlaceholderUI.cs",
@@ -2747,7 +2747,7 @@
     },
     {
       "id": "ui.skilltree.detail.placeholder_note",
-      "text": "\n该节点为【占位符】，后续版本开放，敬请期待。",
+      "text": "该节点为【占位符】",
       "params": 0,
       "category": "Label",
       "owner": "SkillTreePlaceholderUI.cs",
@@ -2755,7 +2755,7 @@
     },
     {
       "id": "ui.skilltree.detail.converge_note",
-      "text": "\n双分支交点：需同时满足 剑术分支 与 圣光分支。",
+      "text": "双分支交点：需同时满足 剑术分支 与 圣光分支。",
       "params": 0,
       "category": "Label",
       "owner": "SkillTreePlaceholderUI.cs",
@@ -3747,7 +3747,7 @@
     },
     {
       "id": "ui.hub.mercenary.attr_corruption_floor",
-      "text": "永久腐化底",
+      "text": "永久腐化",
       "params": 0,
       "category": "Label",
       "owner": "HubMercenaryPageUI.cs",

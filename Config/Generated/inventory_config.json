@@ -49,7 +49,7 @@
   "rows": [
     {
       "id": "InventoryConfig_Default",
-      "mainCapacity": 6,
+      "mainCapacity": 11,
       "safeSlotCount": 2,
       "quickSlotCount": 1,
       "maxWeight": 10.0,

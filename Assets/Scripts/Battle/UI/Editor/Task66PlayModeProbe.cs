@@ -428,14 +428,21 @@ namespace Rouge.EditorTools
             _coord.CloseAll();
             yield return null;
 
-            // ── 7. 满格（6/6）时仍能融合 ───────────────────────────────────
+            // ── 7. 满格（11/11）时仍能融合 ─────────────────────────────────
             _inv.ClearAll();
             _bag.SetBuildCatalog(null);
-            for (int i = 0; i < 5; i++) _bag.TryCollect(_charmL1, 1);
-            _bag.TryCollect(_potion, 1);
+            // 11 格全部占满且总重远低于 10：1 件 L1 圣符 + 10 枚单格金币（ImportItems 不合并、不触发融合）。
+            var fullRecords = new List<InventoryItemRecord> { new InventoryItemRecord(_charmL1.Id, 1, 0) };
+            for (int i = 1; i < _inv.Capacity; i++)
+            {
+                fullRecords.Add(new InventoryItemRecord(_gold.Id, 1, i));
+            }
+
+            string fillError;
+            bool filled = _inv.ImportItems(fullRecords, id => id == _charmL1.Id ? _charmL1 : _gold, out fillError);
             _bag.SetBuildCatalog(_catalog);
             yield return null;
-            bool full6 = _inv.UsedSlots == 6 && _inv.FreeSlots == 0;
+            bool full11 = filled && _inv.UsedSlots == 11 && _inv.FreeSlots == 0 && !_inv.IsWeightCapped;
             fusedCount = 0;
             yield return PrepareChest(new[] { new LootStack(_charmL1, 1) });
             LootEntryUI fullRow = FirstRow();
@@ -447,9 +454,9 @@ namespace Rouge.EditorTools
             yield return null;
             yield return null;
             int l2Count = CountOf(_inv, _charmL2);
-            Check("full.fusedAtFullBag", full6 && fusedCount == 1 && _inv.UsedSlots == 6 && l2Count == 1,
-                "full6=" + full6 + " fused=" + fusedCount + " used=" + _inv.UsedSlots + " l2=" + l2Count
-                + " chestLeft=" + _chest.TotalItemCount);
+            Check("full.fusedAtFullBag", full11 && fusedCount == 1 && _inv.UsedSlots == 11 && l2Count == 1,
+                "full11=" + full11 + " filled=" + filled + " err=" + fillError + " fused=" + fusedCount
+                + " used=" + _inv.UsedSlots + " l2=" + l2Count + " chestLeft=" + _chest.TotalItemCount);
             _coord.CloseAll();
             yield return null;
 

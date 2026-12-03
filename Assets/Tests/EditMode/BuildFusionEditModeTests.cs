@@ -146,13 +146,12 @@ namespace Rouge.Tests
             PlayerInventory player = CreatePlayerInventory();
 
             Assert.AreEqual(1, player.TryCollect(_holyL1, 1));
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < player.Capacity - 1; i++)
             {
-                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_fill_" + i, 1f), 1));
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_fill_" + i, 0.5f), 1));
             }
 
-            Assert.AreEqual(6, player.UsedSlots);
-            Assert.AreEqual(6, player.Capacity);
+            Assert.AreEqual(player.Capacity, player.UsedSlots);
             Assert.AreEqual(0, player.FreeSlots, "前置条件：背包已满");
 
             int fusedCount = 0;
@@ -160,7 +159,7 @@ namespace Rouge.Tests
 
             Assert.AreEqual(1, player.TryCollect(_holyL1, 1), "背包满但存在可融合目标时应融合成功");
             Assert.AreEqual(1, fusedCount);
-            Assert.AreEqual(6, player.UsedSlots, "融合不占新格，UsedSlots 保持不变");
+            Assert.AreEqual(player.Capacity, player.UsedSlots, "融合不占新格，UsedSlots 保持不变");
             Assert.AreEqual(0, player.FreeSlots);
 
             Assert.AreEqual(0, CountItems(player, _holyL1), "融合后背包内不应再有 L1");
@@ -172,9 +171,9 @@ namespace Rouge.Tests
         {
             PlayerInventory player = CreatePlayerInventory();
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < player.Capacity; i++)
             {
-                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_full_" + i, 1f), 1));
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_full_" + i, 0.5f), 1));
             }
 
             Assert.AreEqual(0, player.FreeSlots, "前置条件：背包已满");
@@ -184,7 +183,7 @@ namespace Rouge.Tests
 
             Assert.AreEqual(0, player.TryCollect(_ironL2, 1), "满包且无可融合目标应拒收");
             Assert.AreEqual(0, collectedCount, "拒收不应触发 ItemCollected");
-            Assert.AreEqual(6, player.UsedSlots);
+            Assert.AreEqual(player.Capacity, player.UsedSlots);
             Assert.AreEqual(0, CountItems(player, _ironL2));
         }
 
@@ -346,9 +345,9 @@ namespace Rouge.Tests
         public void Collect_StackWhenBagFullWithoutTarget_AcceptsNothing()
         {
             PlayerInventory player = CreatePlayerInventory();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < player.Capacity; i++)
             {
-                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_full_" + i, 1f), 1));
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_full_" + i, 0.5f), 1));
             }
 
             Assert.AreEqual(0, player.FreeSlots, "前置条件：背包已满");
@@ -358,7 +357,7 @@ namespace Rouge.Tests
 
             Assert.AreEqual(0, player.TryCollect(_holyL1, 2), "满包且无可融合目标应整批拒收");
             Assert.AreEqual(0, fusedCount);
-            Assert.AreEqual(6, player.UsedSlots);
+            Assert.AreEqual(player.Capacity, player.UsedSlots);
             Assert.AreEqual(0, CountItems(player, _holyL1), "拒收不应留下任何散件");
             Assert.AreEqual(0, CountItems(player, _holyL2));
         }
@@ -367,9 +366,9 @@ namespace Rouge.Tests
         public void Collect_StackWithSingleFreeSlot_PrefersFusingPairOverLooseItem()
         {
             PlayerInventory player = CreatePlayerInventory();
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < player.Capacity - 1; i++)
             {
-                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_one_free_" + i, 1f), 1));
+                Assert.AreEqual(1, player.TryCollect(CreateLootItem("junk_stack_one_free_" + i, 0.5f), 1));
             }
 
             Assert.AreEqual(1, player.FreeSlots, "前置条件：只剩 1 格");

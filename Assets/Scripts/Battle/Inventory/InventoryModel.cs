@@ -10,7 +10,7 @@ namespace Rouge.Battle.Inventory
     /// 主背包 + 单格随身补给槽的纯 C# 数据模型（不依赖 MonoBehaviour，可在 EditMode 直接单测）。
     ///
     /// ▸ 固定格位 + 锚点模型（解决多格物品与安全格的核心歧义）：
-    ///   · mainSlots 长度固定为 Capacity（默认 6）。每个物品只在一个「锚点格」上保存条目；
+    ///   · mainSlots 长度固定为 Capacity（默认 11）。每个物品只在一个「锚点格」上保存条目；
     ///   · slotSize = 2/3 的物品从锚点向后连续占用，非锚点格 mainSlots 为 null，
     ///     ownerOfSlot[i] 记录该格归属的锚点下标；
     ///   · UsedSlots = Σ 锚点条目.OccupiedSlotCount，与占用表天然一致，不会重复计数；

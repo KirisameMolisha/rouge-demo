@@ -427,10 +427,10 @@ namespace Rouge.Core.Data
             public const string ReasonExtractedQuick = "快速撤离成功";
             /// <summary>ui.outcome.reason_death（Label；owner=RunOutcomePanelUI.cs）</summary>
             [ConfigUITextId("ui.outcome.reason_death")]
-            public const string ReasonDeath = "阵亡（真死亡）";
+            public const string ReasonDeath = "阵亡（真实死亡）";
             /// <summary>ui.outcome.reason_insane（Label；owner=RunOutcomePanelUI.cs）</summary>
             [ConfigUITextId("ui.outcome.reason_insane")]
-            public const string ReasonInsane = "理智崩溃（疯狂）";
+            public const string ReasonInsane = "理智崩溃";
             /// <summary>ui.outcome.reason_usurped（Label；owner=RunOutcomePanelUI.cs）</summary>
             [ConfigUITextId("ui.outcome.reason_usurped")]
             public const string ReasonUsurped = "腐化篡夺";
@@ -501,7 +501,7 @@ namespace Rouge.Core.Data
             public const string Settings = "游戏设置";
             /// <summary>ui.pause.abandon（Button；owner=PausePanelUI.cs）</summary>
             [ConfigUITextId("ui.pause.abandon")]
-            public const string Abandon = "放弃撤离";
+            public const string Abandon = "测试撤离入口";
             /// <summary>ui.pause.status（Help；owner=PausePanelUI.cs）</summary>
             [ConfigUITextId("ui.pause.status")]
             public const string Status = "快速离场入口：确认放弃撤离将按失败丢包结算并返回据点";
@@ -513,7 +513,7 @@ namespace Rouge.Core.Data
             public const string AbandonConfirmTitle = "放弃撤离";
             /// <summary>ui.pause.abandon_body（Dialog；owner=PausePanelUI.cs）</summary>
             [ConfigUITextId("ui.pause.abandon_body")]
-            public const string AbandonBody = "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？";
+            public const string AbandonBody = "此入口是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？";
             /// <summary>ui.pause.abandon_yes（Button；owner=PausePanelUI.cs）</summary>
             [ConfigUITextId("ui.pause.abandon_yes")]
             public const string AbandonYes = "确定放弃";
@@ -1027,7 +1027,7 @@ namespace Rouge.Core.Data
             public const string Title = "技能树 · 永久成长";
             /// <summary>ui.skilltree.placeholder_notice（Help；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.placeholder_notice")]
-            public const string PlaceholderNotice = "技能树为永久成长内容，【占位符】节点将在后续版本开放。";
+            public const string PlaceholderNotice = "技能树为永久成长内容，【占位符】";
             /// <summary>ui.skilltree.add_point_notice（Help；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.add_point_notice")]
             public const string AddPointNotice = "提示：选中节点后可在下方查看详情、学习加点，并把已解锁技能装配到 Q / E 槽。";
@@ -1042,7 +1042,7 @@ namespace Rouge.Core.Data
             public const string ProgressNone = "击杀进度：--/{0}";
             /// <summary>ui.skilltree.notice_drag（Help；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.notice_drag")]
-            public const string NoticeDrag = "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待";
+            public const string NoticeDrag = "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】实际功能未实现，仅占位作用";
             /// <summary>ui.skilltree.reset_view（Button；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.reset_view")]
             public const string ResetView = "重置视图";
@@ -1138,10 +1138,10 @@ namespace Rouge.Core.Data
             public const string DetailSkillUnlock = "\n解锁技能：《{0}》，装配到 Q/E 槽后可在战斗中使用。";
             /// <summary>ui.skilltree.detail.placeholder_note（Label；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.detail.placeholder_note")]
-            public const string DetailPlaceholderNote = "\n该节点为【占位符】，后续版本开放，敬请期待。";
+            public const string DetailPlaceholderNote = "该节点为【占位符】";
             /// <summary>ui.skilltree.detail.converge_note（Label；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.detail.converge_note")]
-            public const string DetailConvergeNote = "\n双分支交点：需同时满足 剑术分支 与 圣光分支。";
+            public const string DetailConvergeNote = "双分支交点：需同时满足 剑术分支 与 圣光分支。";
             /// <summary>ui.skilltree.prereq.none_short（Label；owner=SkillTreePlaceholderUI.cs）</summary>
             [ConfigUITextId("ui.skilltree.prereq.none_short")]
             public const string PrereqNoneShort = "前置：无（起始节点）";
@@ -1480,7 +1480,7 @@ namespace Rouge.Core.Data
             public const string MercenaryValueOver100 = "{0} / 100";
             /// <summary>ui.hub.mercenary.attr_corruption_floor（Label；owner=HubMercenaryPageUI.cs）</summary>
             [ConfigUITextId("ui.hub.mercenary.attr_corruption_floor")]
-            public const string MercenaryAttrCorruptionFloor = "永久腐化底";
+            public const string MercenaryAttrCorruptionFloor = "永久腐化";
             /// <summary>ui.hub.mercenary.attr_slot（Label；owner=HubMercenaryPageUI.cs）</summary>
             [ConfigUITextId("ui.hub.mercenary.attr_slot")]
             public const string MercenaryAttrSlot = "出战位";
@@ -2344,8 +2344,8 @@ namespace Rouge.Core.Data
             { "ui.outcome.reason_abandoned", "主动放弃" },
             { "ui.outcome.reason_extracted_normal", "常规撤离成功" },
             { "ui.outcome.reason_extracted_quick", "快速撤离成功" },
-            { "ui.outcome.reason_death", "阵亡（真死亡）" },
-            { "ui.outcome.reason_insane", "理智崩溃（疯狂）" },
+            { "ui.outcome.reason_death", "阵亡（真实死亡）" },
+            { "ui.outcome.reason_insane", "理智崩溃" },
             { "ui.outcome.reason_usurped", "腐化篡夺" },
             { "ui.outcome.reason_default", "本局结束" },
             { "ui.outcome.empty_item", "（无）" },
@@ -2367,11 +2367,11 @@ namespace Rouge.Core.Data
             { "ui.pause.title", "暂停" },
             { "ui.pause.resume", "继续游戏" },
             { "ui.pause.settings", "游戏设置" },
-            { "ui.pause.abandon", "放弃撤离" },
+            { "ui.pause.abandon", "测试撤离入口" },
             { "ui.pause.status", "快速离场入口：确认放弃撤离将按失败丢包结算并返回据点" },
             { "ui.pause.hint", "Esc 返回游戏" },
             { "ui.pause.abandon_confirm_title", "放弃撤离" },
-            { "ui.pause.abandon_body", "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？" },
+            { "ui.pause.abandon_body", "此入口是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？" },
             { "ui.pause.abandon_yes", "确定放弃" },
             { "ui.pause.abandon_no", "再想想" },
             { "ui.common.rarity_common", "普通" },
@@ -2547,12 +2547,12 @@ namespace Rouge.Core.Data
             { "ui.character.hint.back_to_bag", "Esc 返回背包" },
             { "ui.character.skilltree.builder_note", "\n\n（技能树节点由场景构建器接入 SkillTreePlaceholderUI；本面板只负责页签切换与展示。）" },
             { "ui.skilltree.title", "技能树 · 永久成长" },
-            { "ui.skilltree.placeholder_notice", "技能树为永久成长内容，【占位符】节点将在后续版本开放。" },
+            { "ui.skilltree.placeholder_notice", "技能树为永久成长内容，【占位符】" },
             { "ui.skilltree.add_point_notice", "提示：选中节点后可在下方查看详情、学习加点，并把已解锁技能装配到 Q / E 槽。" },
             { "ui.skilltree.points_format", "剩余技能点：{0}" },
             { "ui.skilltree.progress_format", "击杀进度：{0}/{1}  累计经验：{2}" },
             { "ui.skilltree.progress_none", "击杀进度：--/{0}" },
-            { "ui.skilltree.notice_drag", "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待" },
+            { "ui.skilltree.notice_drag", "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】实际功能未实现，仅占位作用" },
             { "ui.skilltree.reset_view", "重置视图" },
             { "ui.skilltree.resource_line_none", "可用技能点：--  击杀进度：--/{0}" },
             { "ui.skilltree.resource_line", "可用技能点：{0}  击杀进度：{1}/{2}" },
@@ -2584,8 +2584,8 @@ namespace Rouge.Core.Data
             { "ui.skilltree.detail.cost_format", "{0} 点" },
             { "ui.skilltree.detail.meta", "分支：{0}  类型：{1}  消耗：{2}  状态：{3}" },
             { "ui.skilltree.detail.skill_unlock", "\n解锁技能：《{0}》，装配到 Q/E 槽后可在战斗中使用。" },
-            { "ui.skilltree.detail.placeholder_note", "\n该节点为【占位符】，后续版本开放，敬请期待。" },
-            { "ui.skilltree.detail.converge_note", "\n双分支交点：需同时满足 剑术分支 与 圣光分支。" },
+            { "ui.skilltree.detail.placeholder_note", "该节点为【占位符】" },
+            { "ui.skilltree.detail.converge_note", "双分支交点：需同时满足 剑术分支 与 圣光分支。" },
             { "ui.skilltree.prereq.none_short", "前置：无（起始节点）" },
             { "ui.skilltree.prereq.prefix_short", "前置：" },
             { "ui.skilltree.prereq.item_unlocked_short", "{0}【已解锁】" },
@@ -2709,7 +2709,7 @@ namespace Rouge.Core.Data
             { "ui.hub.mercenary.attr_sanity", "理智" },
             { "ui.hub.mercenary.attr_corruption", "腐化" },
             { "ui.hub.mercenary.value_over_100", "{0} / 100" },
-            { "ui.hub.mercenary.attr_corruption_floor", "永久腐化底" },
+            { "ui.hub.mercenary.attr_corruption_floor", "永久腐化" },
             { "ui.hub.mercenary.attr_slot", "出战位" },
             { "ui.hub.mercenary.slot_active", "当前出战" },
             { "ui.hub.mercenary.slot_inactive", "未出战" },

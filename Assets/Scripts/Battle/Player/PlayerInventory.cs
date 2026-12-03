@@ -13,7 +13,7 @@ namespace Rouge.Battle.Player
     ///   是什么：持有 <see cref="InventoryModel"/>，对 UI 暴露数据与事件，对搜刮系统实现 <see cref="ILootCollector"/>。
     ///   为什么单独拆：背包本体是纯 C# 数据（InventoryModel），本组件只做「Unity 收集器适配 + 消耗品结算」，
     ///                与 JoannaPlayer 的状态机解耦，T4 的背包 / 双栏 UI 可以只依赖本组件而不碰状态机。
-    ///   兜底：InventoryConfigSO 允许在预制体上留空；留空时运行时创建内存默认配置（6 格主包 / 2 安全格 /
+    ///   兜底：InventoryConfigSO 允许在预制体上留空；留空时运行时创建内存默认配置（11 格主包 / 2 安全格 /
     ///         1 随身槽 / 负重上限 10 / 70% 总重量降速线 / 0.85 倍速），避免空引用与读配置失败。
     /// </summary>
     [DisallowMultipleComponent]
@@ -418,7 +418,7 @@ namespace Rouge.Battle.Player
                 if (!_fallbackConfigLogged)
                 {
                     _fallbackConfigLogged = true;
-                    Debug.Log("[PlayerInventory] 未指定 InventoryConfigSO，已使用运行时默认背包配置（6 格主包 / 2 安全格 / 1 随身槽 / 70% 负重线 / 0.85 倍速）。");
+                    Debug.Log("[PlayerInventory] 未指定 InventoryConfigSO，已使用运行时默认背包配置（11 格主包 / 2 安全格 / 1 随身槽 / 70% 负重线 / 0.85 倍速）。");
                 }
             }
 

@@ -492,7 +492,7 @@ namespace Rouge.EditorTools
             // A-06 / A-07 满包：可融合仍成功；无同级目标则拒收
             ResetBag();
             yield return null;
-            FillBag(relic, ironL1, holyL1, potion, coin);
+            FillBag(relic, ironL1, holyL1, coin);
             yield return null;
             bool bagFull = _inventory.FreeSlots == 0 && !_inventory.IsWeightCapped;
             int slotsBefore6 = _inventory.UsedSlots;
@@ -1508,17 +1508,52 @@ namespace Rouge.EditorTools
             return -1;
         }
 
-        /// <summary>按「2 格大件 + 4 件小件 = 6 格 / 9.0 重量」把背包塞满（不超重）。</summary>
-        private void FillBag(ItemDefinitionSO relic, ItemDefinitionSO buildL1, ItemDefinitionSO otherL1, ItemDefinitionSO potion, ItemDefinitionSO coin)
+        /// <summary>按「2 格大件 + 2 件 1 格 Build + 7 枚单格金币 = 11 格 / 9.4 重量」把背包塞满（不超重、不触发融合）。</summary>
+        private void FillBag(ItemDefinitionSO relic, ItemDefinitionSO buildL1, ItemDefinitionSO otherL1, ItemDefinitionSO coin)
         {
-            ItemDefinitionSO[] fillers = { relic, buildL1, otherL1, potion, coin };
-            for (int i = 0; i < fillers.Length && _inventory.FreeSlots > 0; i++)
+            // 用 ImportItems 精确落位：不能靠 TryCollect 逐件塞——同名同阶 Build 会被自动融合、金币会被堆叠，
+            // 那样永远占不满 11 格（旧版 6 格时靠 2 格大件 + 4 件互不同类的小件才恰好塞满）。
+            ItemDefinitionSO[] distinctive = { relic, buildL1, otherL1 };
+            var records = new List<InventoryItemRecord>();
+            int anchor = 0;
+            for (int i = 0; i < distinctive.Length; i++)
             {
-                if (fillers[i] != null)
+                ItemDefinitionSO item = distinctive[i];
+                if (item == null || anchor + Mathf.Max(1, item.SlotSize) > _inventory.Capacity)
                 {
-                    _bag.TryCollect(fillers[i], 1);
+                    continue;
                 }
+
+                records.Add(new InventoryItemRecord(item.Id, 1, anchor));
+                anchor += Mathf.Max(1, item.SlotSize);
             }
+
+            while (anchor < _inventory.Capacity && coin != null)
+            {
+                records.Add(new InventoryItemRecord(coin.Id, 1, anchor));
+                anchor++;
+            }
+
+            string error;
+            _inventory.ImportItems(records, id =>
+            {
+                if (relic != null && id == relic.Id)
+                {
+                    return relic;
+                }
+
+                if (buildL1 != null && id == buildL1.Id)
+                {
+                    return buildL1;
+                }
+
+                if (otherL1 != null && id == otherL1.Id)
+                {
+                    return otherL1;
+                }
+
+                return coin;
+            }, out error);
         }
 
         private void TeleportPlayer(Vector3 position)

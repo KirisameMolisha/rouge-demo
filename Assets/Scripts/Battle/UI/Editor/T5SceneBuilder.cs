@@ -1036,8 +1036,8 @@ namespace Rouge.EditorTools
         /// grid.GetComponentsInChildren&lt;InventorySlotUI&gt;(true) 统计格位，安全格视图必须留在网格子树内，
         /// 否则「重物占 0/1 两格」时的扩展格会统计不到（extCount = 0）。
         /// 平移量由锁定的三栏坐标推得，三栏位置由探针 ui.inv.threeColumns 校验，因此不会漂移：
-        /// 网格中心在面板坐标 = U3Position + BackpackPage(0,10) + InventoryGrid(0,150) = (445.5,160)；
-        /// 安全格中心在面板坐标 = U2Position + (0,78) = (0,78)；偏移 = (-445.5,-82)。
+        /// 网格中心在面板坐标 = U3Position + BackpackPage(0,10) + InventoryGrid(0,199) = (445.5,209)；
+        /// 安全格中心在面板坐标 = U2Position + (0,78) = (0,78)；偏移 = (-445.5,-131)。
         /// 三栏都没有 Mask/RectMask2D，子物体越界不会被裁剪，所以视觉上仍显示在中栏。
         /// </summary>
         private static void AttachSafePocketToGrid(InventoryGridView grid, RectTransform safePocketColumn)
@@ -1050,7 +1050,7 @@ namespace Rouge.EditorTools
                 return;
 
             const float pageOffsetY = 10f;   // BuildBackpackPage：BackpackPage 在栏内的位置
-            const float gridOffsetY = 150f;  // BuildBackpackPage：InventoryGrid 在页面内的位置
+            const float gridOffsetY = 199f;  // BuildBackpackPage：InventoryGrid 在页面内的位置（3×3 网格居中）
             const float safeCenterY = 78f;   // BuildQuickSlotColumn：SafePocketColumn 在 u2 内的位置（竖向两格）
 
             Vector2 gridCenterInPanel = new Vector2(U3Position.x, U3Position.y + pageOffsetY + gridOffsetY);
@@ -1058,7 +1058,7 @@ namespace Rouge.EditorTools
 
             safePocketColumn.SetParent(gridRect, false);
             safePocketColumn.anchoredPosition = safeCenterInPanel - gridCenterInPanel;
-            // 设为第一个子节点：GetComponentsInChildren 的遍历顺序就回到「索引 0、1 的安全格 → 2..5 的普通格」，
+            // 设为第一个子节点：GetComponentsInChildren 的遍历顺序就回到「索引 0、1 的安全格 → 2..10 的普通格」，
             // 与探针按 _grid 取第一个有物品格位（drop.worldItem）的旧行为保持一致。
             safePocketColumn.SetAsFirstSibling();
         }
@@ -1072,12 +1072,12 @@ namespace Rouge.EditorTools
             pageRoot = page.gameObject;
 
             GameObject gridGo;
-            grid = BuildInventoryGrid(page, "InventoryGrid", new Vector2(0f, 150f), new Vector2(340f, 222f),
-                new Vector2(104f, 104f), new Vector2(14f, 14f), out gridGo);
+            grid = BuildInventoryGrid(page, "InventoryGrid", new Vector2(0f, 199f), new Vector2(332f, 332f),
+                new Vector2(104f, 104f), new Vector2(10f, 10f), out gridGo);
 
             BuildDivider(page, "WeightDivider", new Vector2(560f, 3f), new Vector2(0f, 20f));
 
-            weightText = T5Util.NewText("WeightText", page, "占格：0/6 · 总重量：0/10（0%）", 19f, TextColor,
+            weightText = T5Util.NewText("WeightText", page, "占格：0/11 · 总重量：0/10（0%）", 19f, TextColor,
                 new Vector2(600f, 28f), new Vector2(0f, -20f), TextAlignmentOptions.Left);
             overweightWarning = T5Util.NewText("OverweightWarning", page, string.Empty, 15f, new Color(1f, 0.32f, 0.28f),
                 new Vector2(600f, 60f), new Vector2(0f, -70f), TextAlignmentOptions.TopLeft);
@@ -1097,8 +1097,8 @@ namespace Rouge.EditorTools
 
         /// <summary>
         /// 主背包网格：3 列 GridLayoutGroup + 槽位预制体。
-        /// 安全格已移到中栏（u2），这里只排普通格（6 格容量 → 4 个普通格，第 2 行 1 格居中）。
-        /// 3 列约束由探针 ui.inv.grid3col 锁定，不要改成 2×2。
+        /// 安全格已移到中栏（u2），这里只排普通格（11 格容量 → 9 个普通格，3×3 满排）。
+        /// 3 列约束由探针 ui.inv.grid3col 锁定，不要改成 2×2 或其他列数。
         /// </summary>
         private static InventoryGridView BuildInventoryGrid(Transform parent, string name, Vector2 position,
             Vector2 containerSize, Vector2 cellSize, Vector2 spacing, out GameObject gridGo)

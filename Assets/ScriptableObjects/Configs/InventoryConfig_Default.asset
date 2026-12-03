@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d9120b7e800e154f8ebd808edb460d5, type: 3}
   m_Name: InventoryConfig_Default
   m_EditorClassIdentifier: 
-  mainCapacity: 6
+  mainCapacity: 11
   safeSlotCount: 2
   quickSlotCount: 1
   maxWeight: 10

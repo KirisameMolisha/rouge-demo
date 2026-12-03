@@ -116,7 +116,7 @@
           "costIncreasePerLevel": 40,
           "valuePerLevel": 1.0,
           "isPlaceholderDisabled": true,
-          "disabledReason": "背包扩容将在后续版本开放"
+          "disabledReason": "占位作用"
         },
         {
           "order": 4,
@@ -128,7 +128,7 @@
           "costIncreasePerLevel": 30,
           "valuePerLevel": 1.0,
           "isPlaceholderDisabled": true,
-          "disabledReason": "随身槽扩容将在后续版本开放"
+          "disabledReason": "占位作用"
         }
       ]
     }

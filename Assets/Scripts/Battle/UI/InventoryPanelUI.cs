@@ -23,7 +23,7 @@ namespace Rouge.Battle.UI
 
     /// <summary>
     /// ▸ 模块：InventoryPanelUI（背包面板，UIPanelId.Inventory）
-    ///   是什么：B 开关的背包界面，内部复用 <see cref="InventoryGridView"/> 渲染主背包 6 格
+    ///   是什么：B 开关的背包界面，内部复用 <see cref="InventoryGridView"/> 渲染主背包 11 格
     ///           （前 2 格安全格金色高亮）+ 1 格随身补给槽，底部展示「占格：x/y · 总重量：a/b（p%）」，
     ///           总重量超过负重上限 70% 变色预警，达到 100% 显示上限禁拾提示。
     ///   左栏：真实生命 / 攻击（倍率 + 三段估算伤害）/ 移速（已含负重与构筑乘区）/ 当前总重，

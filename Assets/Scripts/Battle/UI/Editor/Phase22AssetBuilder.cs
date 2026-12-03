@@ -3,6 +3,8 @@ using System.IO;
 using Rouge.Battle.Combat;
 using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Loot;
+using Rouge.Battle.Map;
+using Rouge.Core.Data;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -73,6 +75,19 @@ namespace Rouge.EditorTools
 
         private static void BuildTiles()
         {
+            // task-110：优先使用 Marshland 32×32 真实瓦片；保留旧 EnvironmentTiles 作为兜底，
+            // 以便 Marshland 构建器尚未执行时「①」仍可独立运行。
+            MarshlandTileSetSO marshland = MarshlandMapAssetBuilder.LoadTileSet();
+            if (marshland != null && marshland.IsValid)
+            {
+                CreateOrReplaceTile(GroundSafeTilePath, FirstSprite(marshland.safeGround), Color.white, Tile.ColliderType.None);
+                CreateOrReplaceTile(GroundPollutedTilePath, FirstSprite(marshland.pollutedGround), Color.white, Tile.ColliderType.None);
+                CreateOrReplaceTile(WallTilePath, FirstSprite(marshland.wallStone), Color.white, Tile.ColliderType.Sprite);
+                Log("瓦片来源：Marshland（32 PPU 像素瓦片）");
+                return;
+            }
+
+            Log("WARN MarshlandTileSet 不可用，回退旧 EnvironmentTiles 占位瓦片");
             Sprite safe = LoadSprite(EnvironmentSheetPath, "EnvironmentTiles_1");
             Sprite polluted = LoadSprite(EnvironmentSheetPath, "EnvironmentTiles_2");
             Sprite wall = LoadSprite(EnvironmentSheetPath, "EnvironmentTiles_0");
@@ -80,6 +95,25 @@ namespace Rouge.EditorTools
             CreateOrReplaceTile(GroundSafeTilePath, safe, new Color(0.70f, 0.92f, 0.66f, 1f), Tile.ColliderType.None);
             CreateOrReplaceTile(GroundPollutedTilePath, polluted, new Color(0.72f, 0.50f, 0.86f, 1f), Tile.ColliderType.None);
             CreateOrReplaceTile(WallTilePath, wall, new Color(0.34f, 0.31f, 0.38f, 1f), Tile.ColliderType.Sprite);
+        }
+
+        private static Sprite FirstSprite(TileBase[] tiles)
+        {
+            if (tiles == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                Tile tile = tiles[i] as Tile;
+                if (tile != null && tile.sprite != null)
+                {
+                    return tile.sprite;
+                }
+            }
+
+            return null;
         }
 
         private static void CreateOrReplaceTile(string path, Sprite sprite, Color color, Tile.ColliderType collider)
@@ -261,6 +295,29 @@ namespace Rouge.EditorTools
                 T5Util.SetInt(so, "deathDelayMode", 0);
                 T5Util.Apply(so);
             }
+
+            // Necro / Bringer 由 Skeleton 预制体复制而来；若不同步写回各自的敌人定义，
+            // EnemyBrain.Awake 会按 Skeleton 定义（腐化 +0）覆盖 stats，导致击杀不加腐化。
+            AssignEnemyDefinition(root, name);
+        }
+
+        private static void AssignEnemyDefinition(GameObject root, string prefabName)
+        {
+            string archetype = prefabName != null && prefabName.EndsWith("Enemy", StringComparison.Ordinal)
+                ? prefabName.Substring(0, prefabName.Length - "Enemy".Length)
+                : prefabName;
+            string path = "Assets/ScriptableObjects/Configs/Enemies/Enemy_" + archetype + ".asset";
+            EnemyDefinitionSO definition = AssetDatabase.LoadAssetAtPath<EnemyDefinitionSO>(path);
+            Component brain = FindComponentByName(root, "EnemyBrain");
+            if (definition == null || brain == null)
+            {
+                Log("WARN 敌人定义缺失，保留预制体 stats 兜底：" + path);
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(brain);
+            T5Util.SetObject(so, "enemyDefinition", definition);
+            T5Util.Apply(so);
         }
 
         private static void SetFloat(GameObject root, string componentName, string field, float value)

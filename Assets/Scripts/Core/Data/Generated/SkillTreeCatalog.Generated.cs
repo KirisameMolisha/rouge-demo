@@ -68,9 +68,9 @@ namespace Rouge.Core.Data
             new Node("u20", "圣盾庇佑", SkillTreeNodeType.StatBoost, 1, "", "", "圣盾庇佑：最大生命 +25%（需要坚毅体魄与圣疗术）。", 2428.6f, 2828f, new string[] { "u19", "u21" }, new BuildStatModifier[] { new BuildStatModifier(BuildStatKind.MaxHp, 0f, 0.25f) }),
             new Node("u25", "圣光余韵 · 上", SkillTreeNodeType.Placeholder, 0, "", "", "圣光余韵（上）占位：后续版本开放圣光持续回复分支。", 2808.1f, 2828f, new string[] { "u21" }, new BuildStatModifier[0]),
             new Node("u24", "圣光余韵 · 下", SkillTreeNodeType.Placeholder, 0, "", "", "圣光余韵（下）占位：后续版本开放圣光余韵强化分支。", 2808.1f, 3174.9f, new string[] { "u25" }, new BuildStatModifier[0]),
-            new Node("u9", "光切", SkillTreeNodeType.SkillUnlock, 1, "skill_e_lightcut", "Assets/ScriptableObjects/Skills/Skill_E_LightCut.asset", "光切：解锁主动技能「光切」（剑系与圣光系交点，需破阵重斩 + 圣光启迪）。", 1290f, 2828f, new string[] { "u10", "u4" }, new BuildStatModifier[0]),
-            new Node("u23", "圣光斩", SkillTreeNodeType.SkillUnlock, 1, "skill_q_holyslash", "Assets/ScriptableObjects/Skills/Skill_Q_HolySlash.asset", "圣光斩：解锁主动技能「圣光斩」（剑系与圣光系交点，需破阵重斩 + 坚毅体魄）。", 2049f, 2828f, new string[] { "u10", "u19" }, new BuildStatModifier[0]),
-            new Node("u36", "圣盾终极奥义", SkillTreeNodeType.Placeholder, 0, "", "", "终极奥义占位：后续版本开放圣盾使终极技能（需剑势连携 + 圣光斩 + 圣盾庇佑）。", 1669.5f, 3174.9f, new string[] { "u11", "u23", "u20" }, new BuildStatModifier[0]),
+            new Node("u9", "光切", SkillTreeNodeType.SkillUnlock, 1, "skill_e_lightcut", "Assets/ScriptableObjects/Skills/Skill_E_LightCut.asset", "光切：解锁主动技能「光切」（需破阵重斩 + 圣光启迪）。", 1290f, 2828f, new string[] { "u10", "u4" }, new BuildStatModifier[0]),
+            new Node("u23", "圣光斩", SkillTreeNodeType.SkillUnlock, 1, "skill_q_holyslash", "Assets/ScriptableObjects/Skills/Skill_Q_HolySlash.asset", "圣光斩：解锁主动技能「圣光斩」（需破阵重斩 + 坚毅体魄）。", 2049f, 2828f, new string[] { "u10", "u19" }, new BuildStatModifier[0]),
+            new Node("u36", "圣盾终极奥义", SkillTreeNodeType.Placeholder, 0, "", "", "终极奥义占位：圣盾使终极技能（需剑势连携 + 圣光斩 + 圣盾庇佑）。", 1669.5f, 3174.9f, new string[] { "u11", "u23", "u20" }, new BuildStatModifier[0]),
         };
     }
 }

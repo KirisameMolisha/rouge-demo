@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: Tile_WallStone
   m_EditorClassIdentifier: 
-  m_Sprite: {fileID: 21300000, guid: b2a7e0834b194fb4a9c2bdf360e7ec27, type: 3}
-  m_Color: {r: 0.34, g: 0.31, b: 0.38, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 0201042b9719b25449bcd7b8abf38ff2, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1
     e01: 0

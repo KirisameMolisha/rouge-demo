@@ -3,7 +3,7 @@
   "schemaModule": "Config/tools/config_schema.py",
   "schemaVersion": 1,
   "workbook": "Config/Rouge_Config.xlsx",
-  "workbookSha256": "3200ee47f78c47a0a62e8f01efe1d3d7cec008c696e7f9f1110a63b9a0fe9a37",
+  "workbookSha256": "8c37c0fee2bfd030ec648e545001558626d5289582d830f60ce649fd1f7409cf",
   "jsonFormat": {
     "sort_keys": false,
     "ensure_ascii": false,
@@ -66,15 +66,15 @@
       "file": "hub_economy.json",
       "sheet": "08_据点经济",
       "rowCount": 1,
-      "sha256": "48afd3812c39da72694805e7b9e0c4adb0d389bef30799c76d90d687a41d3010",
-      "bytes": 3659
+      "sha256": "24249ee2b5c243108fd647e089a85a42efd116972deb9160a528e50b41a3353d",
+      "bytes": 3608
     },
     {
       "file": "inventory_config.json",
       "sheet": "09_背包配置",
       "rowCount": 1,
-      "sha256": "1918d7f1d1db42d0da611e57014852f09d8363b5a34c287be79d19a799303952",
-      "bytes": 1314
+      "sha256": "ef35d72d281c29fa6f63a0b5bc8a33f54894c1e60b1c6540a4be1a877211e142",
+      "bytes": 1315
     },
     {
       "file": "enemies.json",
@@ -87,8 +87,8 @@
       "file": "skill_tree.json",
       "sheet": "11_技能树节点",
       "rowCount": 20,
-      "sha256": "4e3e24615757c84ac3324258d49b58b6e6dde369ebf8e8280d1bcaf1d6658e2d",
-      "bytes": 13740
+      "sha256": "73b93780b2acff6bcf818ecb8b7f27e7dd31ae0618fff7a1ef6a1bd0588f15c9",
+      "bytes": 13668
     },
     {
       "file": "global_constants.json",
@@ -101,8 +101,8 @@
       "file": "ui_texts.json",
       "sheet": "14_UI文案",
       "rowCount": 714,
-      "sha256": "5976a90fa90161fc24c14a4bde2b611f9e80a09c2d611008e392e618a687d728",
-      "bytes": 152229
+      "sha256": "a666dcbb7907b2f437abcfaec2ad3d71bf45de3fa92a14c34932f7b6b38c169d",
+      "bytes": 152165
     }
   ]
 }

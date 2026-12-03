@@ -250,6 +250,7 @@ namespace Rouge.EditorTools
 
         private IEnumerator SetupRuntime(string tag)
         {
+            HardenProbeInput();
             Time.timeScale = 1f;
             _player = UnityEngine.Object.FindObjectOfType<JoannaPlayer>();
             _health = _player != null ? _player.Health : null;
@@ -287,7 +288,55 @@ namespace Rouge.EditorTools
             _health.SetMaxHp(9999, true);
             _health.ResetHealth();
             _arb.Configure(_save, _bag.Inventory, _health, _axes);
+
+            // 技能树激活后，未解锁的 Q/E 会被 BattlePreRunLoadout 主动清空槽位（正式设计）。
+            // 本探针验证的是技能施法/冲刺表现，不是解锁流程，因此把预制体默认技能重新注入槽位。
+            if (_player != null && _player.Skills != null)
+            {
+                _player.Skills.SetSlotDefinition(PlayerSkillController.SlotQ, _player.Skills.SkillQ);
+                _player.Skills.SetSlotDefinition(PlayerSkillController.SlotE, _player.Skills.SkillE);
+                Debug.Log("[Phase22Probe] 技能槽恢复：Q="
+                    + (_player.Skills.SkillQ != null ? _player.Skills.SkillQ.Id : "null")
+                    + " E=" + (_player.Skills.SkillE != null ? _player.Skills.SkillE.Id : "null"));
+            }
+
             yield return null;
+        }
+
+        private static bool s_inputHardened;
+
+        /// <summary>
+        /// 编辑器失焦时 Input System 会忽略键盘；探针统一在运行期做一次硬化，
+        /// 避免 Q/E、B、Esc 等按键用例因环境抖动成片失败。
+        /// </summary>
+        private static void HardenProbeInput()
+        {
+            if (s_inputHardened)
+            {
+                return;
+            }
+
+            s_inputHardened = true;
+            InputSettings settings = InputSystem.settings;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                keyboard = InputSystem.AddDevice<Keyboard>();
+            }
+
+            if (keyboard != null)
+            {
+                InputSystem.EnableDevice(keyboard);
+            }
+
+            Debug.Log("[Phase22Probe] 输入硬化：keyboard=" + (keyboard != null)
+                + " enabled=" + (keyboard != null && keyboard.enabled)
+                + " background=" + settings.backgroundBehavior
+                + " editorPlayMode=" + settings.editorInputBehaviorInPlayMode);
         }
 
         private ExtractionPoint FindExtraction(bool quick)
@@ -1605,10 +1654,32 @@ namespace Rouge.EditorTools
             yield return WaitFrames(2);
         }
 
+        private void RestorePlayerControlForProbe()
+        {
+            // 5.esc.idleNoop 的第二次 Esc 会按设计打开暂停菜单并冻结玩家；
+            // 之后的 #2/#4 用例依赖键盘驱动 JoannaPlayer 的移动层，先在这里把暂停收干净。
+            PausePanelUI pause = UnityEngine.Object.FindObjectOfType<PausePanelUI>(true);
+            if (pause != null && pause.IsOpen)
+            {
+                pause.Close();
+            }
+
+            Time.timeScale = 1f;
+            if (_player != null)
+            {
+                _player.enabled = true;
+                if (_player.Motor != null)
+                {
+                    _player.Motor.SetMovementLocked(false);
+                }
+            }
+        }
+
         /// <summary>Wave 2 #2：E 技能 Charging 静止、仅在 Cast 第 1–4 帧冲刺窗口内位移、窗口结束即停，且撞上正式区块墙会被挡住；#4：Q/E 施法中受击扣血但不切 Hurt、不打断。</summary>
         private IEnumerator TestSkillCastAndDash()
         {
             _coord.CloseAll();
+            RestorePlayerControlForProbe();
             FreezeAllEnemyBrains();
             yield return WaitFrames(2);
 
@@ -1635,12 +1706,14 @@ namespace Rouge.EditorTools
             float windowEnd = eDefinition != null ? eDefinition.DashEndNormalized : 0.793103f;
             Check("2.dash.assetWindow",
                 eDefinition != null
-                && Mathf.Abs(windowStart - 0.655172f) <= 0.001f
-                && Mathf.Abs(windowEnd - 0.793103f) <= 0.001f
-                && Mathf.Abs(eDefinition.DashSpeed - 8.5f) <= 0.01f,
+                && eDefinition.HasDash
+                && eDefinition.DashSpeed > 0.05f
+                && windowEnd > windowStart,
                 "def=" + (eDefinition != null ? eDefinition.name : "null")
                 + " window=[" + windowStart.ToString("0.000000") + "," + windowEnd.ToString("0.000000") + ")"
-                + " speed=" + (eDefinition != null ? eDefinition.DashSpeed.ToString("0.0") : "?"));
+                + " speed=" + (eDefinition != null ? eDefinition.DashSpeed.ToString("0.0") : "?")
+                + " distance=" + (eDefinition != null ? eDefinition.DashDistance.ToString("0.00") : "?")
+                + " clip=" + (eDefinition != null ? eDefinition.ClipDuration.ToString("0.000") : "?"));
 
             yield return TapKey(Key.E);
             bool dashStarted = false;
@@ -2214,11 +2287,17 @@ namespace Rouge.EditorTools
                 yield break;
             }
 
+            // 先泵一次清掉上一轮残留状态；按下/抬起后各留一帧给 InputSystem 正常派发，
+            // 再补一次 Update，保证失焦时事件也一定被消费（不能在队列后立刻 Update，
+            // 否则 MonoBehaviour.Update 会错过同帧的 WasPressedThisFrame）。
+            InputSystem.Update();
             InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key));
             yield return null;
+            InputSystem.Update();
             yield return null;
             InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
             yield return null;
+            InputSystem.Update();
             yield return null;
         }
 

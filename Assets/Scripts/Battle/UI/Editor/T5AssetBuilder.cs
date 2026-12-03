@@ -92,7 +92,7 @@ namespace Rouge.EditorTools
             const string path = SoRoot + "/Configs/InventoryConfig_Default.asset";
             InventoryConfigSO asset = (InventoryConfigSO)T5Util.CreateOrReplace(typeof(InventoryConfigSO), path);
             SerializedObject so = new SerializedObject(asset);
-            T5Util.SetInt(so, "mainCapacity", 6);
+            T5Util.SetInt(so, "mainCapacity", 11);
             T5Util.SetInt(so, "safeSlotCount", 2);
             T5Util.SetInt(so, "quickSlotCount", 1);
             T5Util.SetFloat(so, "overweightRatio", 0.7f);

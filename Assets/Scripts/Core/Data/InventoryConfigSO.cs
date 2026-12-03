@@ -5,7 +5,7 @@ namespace Rouge.Core.Data
     /// <summary>
     /// 背包全局配置（GDD 3.2 / 5.2 的“落地参数”集中在这里，方便据点扩容后换资产）。
     ///
-    /// 默认值即 Demo 基准：主背包 6 格、前 2 格为贴身安全格、1 个随身补给槽、
+    /// 默认值即 Demo 基准：主背包 11 格、前 2 格为贴身安全格、1 个随身补给槽、
     /// 角色负重上限 10；主背包 + 随身补给槽的总重量超过上限 70% 时移速降为 85%，
     /// 总重量达到上限 100% 时禁止继续拾取（不自动替换）。
     /// </summary>
@@ -13,9 +13,9 @@ namespace Rouge.Core.Data
     public sealed class InventoryConfigSO : ScriptableObject
     {
         [Header("主背包")]
-        [Tooltip("主背包逻辑格位总数（Demo 默认 6，据点可扩展至 9）。")]
+        [Tooltip("主背包逻辑格位总数（Demo 默认 11；3×3 排版：中栏 2 安全格 + 右栏 9 普通格）。")]
         [Min(1)]
-        public int mainCapacity = 6;
+        public int mainCapacity = 11;
 
         [Tooltip("主背包前 N 格为贴身安全格。快速撤离只保留安全格内的整件物品。")]
         [Min(0)]

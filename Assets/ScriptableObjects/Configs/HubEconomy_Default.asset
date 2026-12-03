@@ -24,7 +24,8 @@ MonoBehaviour:
   workshopUpgrades:
   - id: max_hp
     displayName: "\u751F\u547D\u4E0A\u9650\u5F3A\u5316"
-    description: "\u6C38\u4E45\u63D0\u5347\u51FA\u6218\u4F63\u5175\u7684\u751F\u547D\u4E0A\u9650\uFF08\u6BCF\u7EA7 +10\uFF09\u3002"
+    description: "\u6C38\u4E45\u63D0\u5347\u51FA\u6218\u4F63\u5175\u7684\u751F\u547D\u4E0A\u9650\uFF08\u6BCF\u7EA7
+      +10\uFF09\u3002"
     maxLevel: 5
     baseCost: 50
     costIncreasePerLevel: 25
@@ -33,7 +34,8 @@ MonoBehaviour:
     disabledReason: 
   - id: sell_bonus
     displayName: "\u4ED3\u5E93\u53D8\u73B0\u5F3A\u5316"
-    description: "\u4ED3\u5E93\u7269\u54C1\u53D8\u73B0\u6BD4\u4F8B\u6C38\u4E45\u63D0\u5347\uFF08\u6BCF\u7EA7 +5%\uFF09\u3002"
+    description: "\u4ED3\u5E93\u7269\u54C1\u53D8\u73B0\u6BD4\u4F8B\u6C38\u4E45\u63D0\u5347\uFF08\u6BCF\u7EA7
+      +5%\uFF09\u3002"
     maxLevel: 5
     baseCost: 40
     costIncreasePerLevel: 20
@@ -48,7 +50,7 @@ MonoBehaviour:
     costIncreasePerLevel: 40
     valuePerLevel: 1
     isPlaceholderDisabled: 1
-    disabledReason: "\u80CC\u5305\u6269\u5BB9\u5C06\u5728\u540E\u7EED\u7248\u672C\u5F00\u653E"
+    disabledReason: "\u5360\u4F4D\u4F5C\u7528"
   - id: quick_slot_expansion
     displayName: "\u968F\u8EAB\u69FD\u6269\u5BB9\uFF08\u5F85\u5F00\u653E\uFF09"
     description: "\u6269\u5C55\u968F\u8EAB\u8865\u7ED9\u69FD\u6570\u91CF\uFF1B\u672C\u9636\u6BB5\u4EC5\u5C55\u793A\u3002"
@@ -57,4 +59,4 @@ MonoBehaviour:
     costIncreasePerLevel: 30
     valuePerLevel: 1
     isPlaceholderDisabled: 1
-    disabledReason: "\u968F\u8EAB\u69FD\u6269\u5BB9\u5C06\u5728\u540E\u7EED\u7248\u672C\u5F00\u653E"
+    disabledReason: "\u5360\u4F4D\u4F5C\u7528"

@@ -165,7 +165,7 @@ namespace Rouge.EditorTools
 
             // 1. 配置/资产数值
             var cfg = _bag.Config;
-            Check("config.inventory", cfg != null && cfg.mainCapacity == 6 && cfg.safeSlotCount == 2 && cfg.quickSlotCount == 1
+            Check("config.inventory", cfg != null && cfg.mainCapacity == 11 && cfg.safeSlotCount == 2 && cfg.quickSlotCount == 1
                 && Mathf.Approximately(cfg.overweightRatio, 0.7f) && Mathf.Approximately(cfg.overweightSpeedMultiplier, 0.85f)
                 && Mathf.Approximately(cfg.maxWeight, 10f),
                 cfg == null ? "null" : string.Format("main={0} safe={1} quick={2} ratio={3} slow={4} maxWeight={5}", cfg.mainCapacity, cfg.safeSlotCount, cfg.quickSlotCount, cfg.overweightRatio, cfg.overweightSpeedMultiplier, cfg.maxWeight));
@@ -246,7 +246,7 @@ namespace Rouge.EditorTools
             int mainCount = slots.Count(s => s.Kind == InventorySlotKind.Main);
             int quickCount = slots.Count(s => s.Kind == InventorySlotKind.Quick);
             int safeCount = slots.Count(s => s.Kind == InventorySlotKind.Main && s.IsSafeSlot);
-            Check("ui.grid6", mainCount == 6 && quickCount == 1, "main=" + mainCount + " quick=" + quickCount);
+            Check("ui.grid11", mainCount == 11 && quickCount == 1, "main=" + mainCount + " quick=" + quickCount);
             Check("ui.safe2", safeCount == 2, "safe=" + safeCount);
             var safeSlot = slots.FirstOrDefault(s => s.Kind == InventorySlotKind.Main && s.IsSafeSlot);
             var safeBorder = safeSlot != null ? F<Image>(safeSlot, "borderImage") : null;
@@ -611,10 +611,10 @@ namespace Rouge.EditorTools
             yield return null;
             _bag.TryCollect(relic, 1);              // 4.5，占 2 格
             _bag.TryCollect(charm, 1);              // 1.5，占 1 格 → 6.0
-            int gold15 = _bag.TryCollect(gold, 15); // 3.0，占 1 格 → 9.0（已用 4 格 / 余 2 格）
+            int gold15 = _bag.TryCollect(gold, 15); // 3.0，占 1 格 → 9.0（已用 4 格 / 余 7 格）
             yield return new WaitForSecondsRealtime(0.05f);
             Check("weight.underCap90", gold15 == 15 && Mathf.Approximately(_inv.CurrentTotalWeight, 9f)
-                && _inv.FreeSlots == 2 && !_inv.IsWeightCapped && _inv.IsOverweight
+                && _inv.FreeSlots == 7 && !_inv.IsWeightCapped && _inv.IsOverweight
                 && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 0.85f),
                 "gold=" + gold15 + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
                 + " free=" + _inv.FreeSlots + " capped=" + _inv.IsWeightCapped);
@@ -641,7 +641,7 @@ namespace Rouge.EditorTools
                 "gold5=" + gold5 + " total=" + _inv.CurrentTotalWeight.ToString("0.##")
                 + " ratio=" + _inv.WeightRatio.ToString("0.000") + " capped=" + _inv.IsWeightCapped);
             Check("cap.noReplaceWithFreeSlots", atCapCharm == 0 && atCapGold == 0 && atCapPotion == 0
-                && _inv.FreeSlots == 2 && _inv.UsedSlots == 4
+                && _inv.FreeSlots == 7 && _inv.UsedSlots == 4
                 && Mathf.Approximately(_player.Motor.WeightSpeedMultiplier, 0.85f),
                 "free=" + _inv.FreeSlots + " used=" + _inv.UsedSlots
                 + " got=" + atCapCharm + "/" + atCapGold + "/" + atCapPotion
@@ -704,14 +704,32 @@ namespace Rouge.EditorTools
 
             // 9. 搜刮面板：格位满 / 负重 100% 分别给出清晰提示（均不自动替换）+ 隐藏容器
             _inv.ClearAll();
-            // BuildCatalog 生效时同名同级 charm 会两两融合升阶、占不满 6 格；本段要测「格位满」提示，
-            // 故临时清空目录禁止融合。注意：目录必须保持清空到 TakeStack 之后——若先恢复目录，
-            // 下一次拾取会触发融合腾出格位，反而能拾取成功，断言将随隐藏容器首个堆叠的物品类型随机成败。
+            // 11 格全占且不超重：隐藏容器首堆可能是金币 / 药水（可堆叠）或 Build（本段已清空目录禁止融合），
+            // 因此用临时占位物（独立 id、maxStack=1、0 重）填满，任何首堆都无法合并进背包，确保走「格位满」分支。
+            // 目录必须保持清空到 TakeStack 之后——若先恢复目录，下一次拾取会触发融合腾出格位，反而能拾取成功。
             if (_bag != null)
             {
                 _bag.SetBuildCatalog(null);
             }
-            for (int i = 0; i < 6; i++) _bag.TryCollect(charm, 1);   // 6 格全占，总重 9.0（未到 100%）
+            var filler = ScriptableObject.CreateInstance<ItemDefinitionSO>();
+            filler.id = "probe_fullbag_filler";
+            filler.displayName = "探针占位物";
+            filler.icon = charm != null ? charm.icon : null;
+            filler.category = ItemCategory.Loot;
+            filler.slotSize = 1;
+            filler.maxStack = 1;
+            filler.weight = 0f;
+            filler.baseValue = 0;
+            var fillerRecords = new List<InventoryItemRecord>();
+            for (int i = 0; i < _inv.Capacity; i++)
+            {
+                fillerRecords.Add(new InventoryItemRecord(filler.id, 1, i));
+            }
+            string fillError;
+            bool filledFullBag = _inv.ImportItems(fillerRecords, id => filler, out fillError);
+            Check("loot.fillFullBag", filledFullBag && _inv.FreeSlots == 0 && !_inv.IsWeightCapped,
+                "filled=" + filledFullBag + " err=" + fillError + " free=" + _inv.FreeSlots
+                + " weight=" + _inv.CurrentTotalWeight.ToString("0.##"));
             yield return null;
             // 低理智显形：把理智压到阈值以下，等理智显隐驱动（SanityRevealDriver）分发一帧。
             if (hiddenAxes != null && hiddenAxes.Sanity >= hiddenRevealThreshold)
@@ -746,15 +764,20 @@ namespace Rouge.EditorTools
             // 负重 100% 但仍有空格位 → 提示负重上限（而不是格满），且不自动替换
             _inv.ClearAll();
             yield return null;
+            if (filler != null)
+            {
+                Destroy(filler);
+                filler = null;
+            }
             _bag.TryCollect(relic, 1);   // 4.5 / 2 格
             _bag.TryCollect(charm, 1);   // 1.5 / 1 格
-            _bag.TryCollect(gold, 20);   // 4.0 / 1 格 → 10.0，已用 4 格 / 余 2 格
+            _bag.TryCollect(gold, 20);   // 4.0 / 1 格 → 10.0，已用 4 格 / 余 7 格
             yield return new WaitForSecondsRealtime(0.05f);
             bool tookAtCap = _lootPanel.TakeStack(0);
             yield return null;
             var capMsg = F<TextMeshProUGUI>(_lootPanel, "messageText");
             Check("loot.weightCappedMessage", !tookAtCap && capMsg != null && capMsg.text.Contains(ConfigUITexts.Loot.WeightCapped)
-                && _inv.IsWeightCapped && _inv.FreeSlots == 2 && _inv.UsedSlots == 4,
+                && _inv.IsWeightCapped && _inv.FreeSlots == 7 && _inv.UsedSlots == 4,
                 "took=" + tookAtCap + " free=" + _inv.FreeSlots + " used=" + _inv.UsedSlots
                 + " msg=" + (capMsg != null ? capMsg.text : "null"));
             _coord.CloseAll();

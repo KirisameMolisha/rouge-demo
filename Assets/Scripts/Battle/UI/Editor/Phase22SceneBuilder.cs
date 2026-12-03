@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Cinemachine;
 using Rouge.Battle.Encounter;
 using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Extraction;
+using Rouge.Battle.Map;
 using Rouge.Battle.Navigation;
 using Rouge.Battle.Run;
 using Rouge.Battle.UI;
+using Rouge.CameraSystem;
 using Rouge.Core.Data;
 using TMPro;
 using UnityEditor;
@@ -85,12 +88,14 @@ namespace Rouge.EditorTools
             EnsureBattleOverlayMigrated();
             ValidateUICanvasArchitecture();
             UpdateCameraBounds();
+            UpdateCameraPixelAlignment();
             MovePlayerToSpawn();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             ValidateNavigation();
+            ValidateMarshlandConnectivity();
 
             T5Util.Log("Phase 2.2 开放地图场景搭建完成");
             Log("BuildAll 完成并已保存场景");
@@ -124,12 +129,10 @@ namespace Rouge.EditorTools
 
         private static void BuildTilemaps(Transform parent)
         {
-            Tile groundSafe = AssetDatabase.LoadAssetAtPath<Tile>(Phase22AssetBuilder.GroundSafeTilePath);
-            Tile groundPolluted = AssetDatabase.LoadAssetAtPath<Tile>(Phase22AssetBuilder.GroundPollutedTilePath);
-            Tile wallTile = AssetDatabase.LoadAssetAtPath<Tile>(Phase22AssetBuilder.WallTilePath);
-            if (groundSafe == null || groundPolluted == null || wallTile == null)
+            MarshlandTileSetSO tileSet = MarshlandMapAssetBuilder.LoadTileSet();
+            if (tileSet == null || !tileSet.IsValid)
             {
-                Log("ERROR 瓦片资产缺失，请先执行「① 构建敌人与瓦片资产」");
+                Log("ERROR MarshlandTileSet 缺失或不完整，请先执行「Rouge/Marshland/① 构建 Marshland 美术与地图资产」");
                 return;
             }
 
@@ -139,8 +142,16 @@ namespace Rouge.EditorTools
             grid.cellSize = new Vector3(1f, 1f, 0f);
 
             Tilemap groundA = CreateTilemap("地面_外围区（安全草地）", gridGo.transform, LayerGround, 2, 0, false);
-            Tilemap groundB = CreateTilemap("地面_污染带（紫红污染）", gridGo.transform, LayerGround, 2, 0, false);
+            Tilemap groundB = CreateTilemap("地面_污染区（沼泽泥地）", gridGo.transform, LayerGround, 2, 0, false);
+            Tilemap groundMud = CreateTilemap("地面_泥地过渡", gridGo.transform, LayerGround, 2, 1, false);
+            Tilemap path = CreateTilemap("地面_小径（苔藓砖）", gridGo.transform, LayerGround, 2, 2, false);
+            Tilemap decor = CreateTilemap("地面_装饰", gridGo.transform, LayerGround, 2, 3, false);
             Tilemap wall = CreateTilemap("障碍墙体", gridGo.transform, LayerDefault, 3, -1, true);
+
+            BuildMarshlandBackdrop(parent);
+
+            HashSet<Vector2Int> walls = BuildWallLayout();
+            HashSet<Vector2Int> trail = BuildTrailCells(walls);
 
             for (int x = -24; x <= 23; x++)
             {
@@ -149,28 +160,46 @@ namespace Rouge.EditorTools
                     Vector3Int cell = new Vector3Int(x, y, 0);
                     if (x < 0)
                     {
-                        groundA.SetTile(cell, groundSafe);
+                        groundA.SetTile(cell, PickVariant(tileSet.safeGround, x, y, 11));
                     }
                     else
                     {
-                        groundB.SetTile(cell, groundPolluted);
+                        groundB.SetTile(cell, PickVariant(tileSet.pollutedGround, x, y, 23));
+                        if (x <= 3 && Hash01(x, y, 37) < 0.38f)
+                        {
+                            groundMud.SetTile(cell, PickVariant(tileSet.mudGround, x, y, 41));
+                        }
                     }
                 }
             }
 
-            HashSet<Vector2Int> walls = BuildWallLayout();
+            foreach (Vector2Int cell in trail)
+            {
+                if (walls.Contains(cell))
+                {
+                    continue;
+                }
+
+                path.SetTile(new Vector3Int(cell.x, cell.y, 0), PickVariant(tileSet.pathMoss, cell.x, cell.y, 53));
+            }
+
             List<Vector3Int> wallCells = new List<Vector3Int>();
             foreach (Vector2Int cell in walls)
             {
+                bool checkpoint = cell.x >= 9 && cell.x <= 18 && cell.y >= 1 && cell.y <= 10;
+                TileBase wallTile = checkpoint
+                    ? PickVariant(tileSet.wallBrick, cell.x, cell.y, 61)
+                    : PickVariant(tileSet.wallStone, cell.x, cell.y, 67);
                 wall.SetTile(new Vector3Int(cell.x, cell.y, 0), wallTile);
                 wallCells.Add(new Vector3Int(cell.x, cell.y, 0));
             }
+
+            BuildDecorTiles(decor, tileSet, walls, trail);
 
             TilemapCollider2D collider = wall.GetComponent<TilemapCollider2D>();
             if (collider != null)
             {
                 collider.enabled = true;
-                // #10：暂时只保留「可被 GridNavMap 采样」的障碍语义，不再实体阻挡角色移动。
                 collider.isTrigger = TemporarilyClearMapBlockCollisions;
             }
 
@@ -178,10 +207,366 @@ namespace Rouge.EditorTools
             // 因此同步生成一组等价的 BoxCollider2D 作为静态墙体（TilemapCollider2D 仍保留）。
             BuildWallBoxColliders(wall.transform);
 
+            BuildMarshlandProps(parent);
+
             groundA.CompressBounds();
             groundB.CompressBounds();
+            groundMud.CompressBounds();
+            path.CompressBounds();
+            decor.CompressBounds();
             wall.CompressBounds();
-            Log("瓦片地图完成：地面A/B 各 48×32，墙体 " + wallCells.Count + " 格");
+            Log("Marshland 瓦片地图完成：地面A/B 各 48×32，小径 " + trail.Count + " 格，墙体 " + wallCells.Count + " 格，地面装饰见下一条日志");
+        }
+
+        private static TileBase PickVariant(TileBase[] variants, int x, int y, int salt)
+        {
+            if (variants == null || variants.Length == 0)
+            {
+                return null;
+            }
+
+            int index = (Hash(x, y, salt) & 0x7fffffff) % variants.Length;
+            for (int i = 0; i < variants.Length; i++)
+            {
+                TileBase candidate = variants[(index + i) % variants.Length];
+                if (candidate != null)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        private static void BuildDecorTiles(Tilemap decor, MarshlandTileSetSO tileSet, HashSet<Vector2Int> walls, HashSet<Vector2Int> trail)
+        {
+            if (tileSet.decor == null || tileSet.decor.Length == 0)
+            {
+                return;
+            }
+
+            // task-113：1×1 tile 严格对齐是“网格感”的根源。保留空 Tilemap 作为容器，
+            // 改为生成带确定性抖动的 SpriteRenderer（位置/缩放/翻转都抖动），并叠少量副株，
+            // 让草丛成簇、疏密不均；全部无碰撞，不改变可走格。
+            GameObject decorRoot = new GameObject("草丛碎石（确定性抖动）");
+            decorRoot.transform.SetParent(decor.transform, false);
+
+            int placed = 0;
+            int tufts = 0;
+            for (int x = -24; x <= 23; x++)
+            {
+                for (int y = -16; y <= 15; y++)
+                {
+                    Vector2Int cell = new Vector2Int(x, y);
+                    if (walls.Contains(cell) || trail.Contains(cell))
+                    {
+                        continue;
+                    }
+
+                    if (Hash01(x, y, 71) > DecorDensity(x, y))
+                    {
+                        continue;
+                    }
+
+                    if (IsReservedDecorCell(x, y))
+                    {
+                        continue;
+                    }
+
+                    Sprite sprite = PickDecorSprite(tileSet.decor, x, y, 73);
+                    if (sprite == null)
+                    {
+                        continue;
+                    }
+
+                    float jitterX = (Hash01(x, y, 101) - 0.5f) * 1.1f;
+                    float jitterY = (Hash01(x, y, 103) - 0.5f) * 0.9f;
+                    float scale = 0.85f + Hash01(x, y, 107) * 0.30f;
+                    bool flipX = Hash01(x, y, 109) < 0.5f;
+
+                    GameObject go = new GameObject("草丛_" + x + "_" + y);
+                    go.transform.SetParent(decorRoot.transform, false);
+                    go.transform.localPosition = new Vector3(x + 0.5f + jitterX, y + 0.5f + jitterY, 0f);
+                    go.transform.localScale = new Vector3(scale, scale, 1f);
+                    SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+                    renderer.sprite = sprite;
+                    renderer.sortingLayerName = "Ground";
+                    renderer.sortingOrder = 5;
+                    renderer.flipX = flipX;
+                    placed++;
+
+                    if (Hash01(x, y, 113) < 0.22f)
+                    {
+                        Sprite extraSprite = PickDecorSprite(tileSet.decor, x, y, 139);
+                        if (extraSprite != null)
+                        {
+                            GameObject extra = new GameObject("副株");
+                            extra.transform.SetParent(go.transform, false);
+                            extra.transform.localPosition = new Vector3(
+                                (Hash01(x, y, 127) - 0.5f) * 0.55f,
+                                -0.06f + (Hash01(x, y, 131) - 0.5f) * 0.12f,
+                                0f);
+                            float extraScale = 0.58f + Hash01(x, y, 137) * 0.22f;
+                            extra.transform.localScale = new Vector3(extraScale, extraScale, 1f);
+                            SpriteRenderer extraRenderer = extra.AddComponent<SpriteRenderer>();
+                            extraRenderer.sprite = extraSprite;
+                            extraRenderer.sortingLayerName = "Ground";
+                            extraRenderer.sortingOrder = 5;
+                            extraRenderer.flipX = !flipX;
+                            tufts++;
+                        }
+                    }
+                }
+            }
+
+            Log("地面_装饰改为抖动 Sprite：" + placed + " 株（含副株 " + tufts + "），无碰撞，可走格不变");
+        }
+
+        private static float DecorDensity(int x, int y)
+        {
+            // 按区域分密度：A 区（安全草地）最繁茂，B 区（污染泥地）稀疏，检验点内几乎无装饰。
+            if (x >= 9 && x <= 18 && y >= 1 && y <= 10)
+            {
+                return 0.03f;
+            }
+
+            return x < 0 ? 0.18f : 0.12f;
+        }
+
+        private static Sprite PickDecorSprite(TileBase[] variants, int x, int y, int salt)
+        {
+            Tile tile = PickVariant(variants, x, y, salt) as Tile;
+            return tile != null ? tile.sprite : null;
+        }
+
+        private static bool IsReservedDecorCell(int x, int y)
+        {
+            Vector2 center = new Vector2(x + 0.5f, y + 0.5f);
+            if (Vector2.Distance(center, PlayerSpawn) < 2.5f) return true;
+            if (Vector2.Distance(center, new Vector2(-18f, -11f)) < 2.5f) return true;
+            if (Vector2.Distance(center, new Vector2(20f, -12f)) < 2.5f) return true;
+            if (Vector2.Distance(center, new Vector2(5f, -13f)) < 1.8f) return true;
+            if (Vector2.Distance(center, new Vector2(21f, 3f)) < 1.8f) return true;
+            if (Vector2.Distance(center, new Vector2(9.5f, 6f)) < 1.8f) return true;
+            if (Vector2.Distance(center, new Vector2(18.5f, 6f)) < 1.8f) return true;
+            if (x >= 10 && x <= 17 && y >= 2 && y <= 9) return true;
+
+            Vector2[] patrols =
+            {
+                new Vector2(-14f, -2f), new Vector2(-8f, 8f), new Vector2(-20f, -8f),
+                new Vector2(4f, 10f), new Vector2(14f, -6f), new Vector2(6f, -10f)
+            };
+            for (int i = 0; i < patrols.Length; i++)
+            {
+                if (Vector2.Distance(center, patrols[i]) < 1.5f)
+                {
+                    return true;
+                }
+            }
+
+            MapPropLayoutSO layout = MarshlandMapAssetBuilder.LoadLayout();
+            if (layout != null)
+            {
+                for (int i = 0; i < layout.trees.Count; i++)
+                {
+                    if (Vector2.Distance(center, layout.trees[i].position) < 1.6f)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>BFS 生成从出生点到常规撤离、检验点入口、检验点出口到快速撤离的主小径。</summary>
+        private static HashSet<Vector2Int> BuildTrailCells(HashSet<Vector2Int> walls)
+        {
+            Vector2Int spawn = WorldToTile(PlayerSpawn);
+            HashSet<Vector2Int> trail = new HashSet<Vector2Int>();
+            AppendTrail(trail, walls, spawn, WorldToTile(new Vector2(-18f, -11f)));
+            AppendTrail(trail, walls, spawn, WorldToTile(new Vector2(9.5f, 5.5f)));
+            AppendTrail(trail, walls, WorldToTile(new Vector2(18.5f, 5.5f)), WorldToTile(new Vector2(20f, -12f)));
+            return trail;
+        }
+
+        private static void AppendTrail(HashSet<Vector2Int> trail, HashSet<Vector2Int> walls, Vector2Int start, Vector2Int goal)
+        {
+            Vector2Int[] points = FindPath(walls, start, goal);
+            for (int i = 0; i < points.Length; i++)
+            {
+                trail.Add(points[i]);
+            }
+        }
+
+        private static Vector2Int[] FindPath(HashSet<Vector2Int> walls, Vector2Int start, Vector2Int goal)
+        {
+            Queue<Vector2Int> queue = new Queue<Vector2Int>();
+            Dictionary<Vector2Int, Vector2Int> previous = new Dictionary<Vector2Int, Vector2Int>();
+            queue.Enqueue(start);
+            previous[start] = start;
+
+            Vector2Int[] directions =
+            {
+                new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1)
+            };
+
+            while (queue.Count > 0)
+            {
+                Vector2Int current = queue.Dequeue();
+                if (current == goal)
+                {
+                    break;
+                }
+
+                for (int i = 0; i < directions.Length; i++)
+                {
+                    Vector2Int next = current + directions[i];
+                    if (next.x < -23 || next.x > 22 || next.y < -15 || next.y > 14)
+                    {
+                        continue;
+                    }
+
+                    if (walls.Contains(next) || previous.ContainsKey(next))
+                    {
+                        continue;
+                    }
+
+                    previous[next] = current;
+                    queue.Enqueue(next);
+                }
+            }
+
+            if (!previous.ContainsKey(goal))
+            {
+                Log("WARN 小径 BFS 未找到路径：" + start + " → " + goal);
+                return new Vector2Int[0];
+            }
+
+            List<Vector2Int> result = new List<Vector2Int>();
+            Vector2Int cursor = goal;
+            while (cursor != start)
+            {
+                result.Add(cursor);
+                cursor = previous[cursor];
+            }
+
+            result.Add(start);
+            result.Reverse();
+            return result.ToArray();
+        }
+
+        private static Vector2Int WorldToTile(Vector2 world)
+        {
+            return new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y));
+        }
+
+        private static int Hash(int x, int y, int salt)
+        {
+            unchecked
+            {
+                int hash = x * 73856093 ^ y * 19349663 ^ salt * 83492791;
+                hash ^= hash >> 13;
+                hash *= 1274126177;
+                return hash ^ (hash >> 16);
+            }
+        }
+
+        private static float Hash01(int x, int y, int salt)
+        {
+            return (Hash(x, y, salt) & 0x7fffffff) / (float)0x7fffffff;
+        }
+
+        private static void BuildMarshlandBackdrop(Transform parent)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MarshlandMapAssetBuilder.BackgroundSourcePath);
+            if (sprite == null)
+            {
+                Log("WARN 未找到 Marshland 背景图：" + MarshlandMapAssetBuilder.BackgroundSourcePath);
+                return;
+            }
+
+            GameObject go = new GameObject("背景_沼泽雾林");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(0f, 0f, 20f);
+            SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingLayerName = "Background";
+            renderer.sortingOrder = -100;
+            renderer.color = new Color(0.86f, 0.92f, 0.90f, 1f);
+            Log("Marshland 背景已铺设：" + sprite.rect.size);
+        }
+
+        private static void BuildMarshlandProps(Transform parent)
+        {
+            MapPropLayoutSO layout = MarshlandMapAssetBuilder.LoadLayout();
+            if (layout == null)
+            {
+                Log("WARN MapPropLayout 缺失，跳过树木与装饰生成");
+                return;
+            }
+
+            GameObject group = new GameObject("树木与装饰（Marshland）");
+            group.transform.SetParent(parent, false);
+
+            int trees = 0;
+            for (int i = 0; i < layout.trees.Count; i++)
+            {
+                MapPropLayoutSO.TreeEntry entry = layout.trees[i];
+                if (entry.prefab == null)
+                {
+                    Log("WARN 树木 Prefab 为空：" + entry.id);
+                    continue;
+                }
+
+                GameObject instance = PrefabUtility.InstantiatePrefab(entry.prefab, group.transform) as GameObject;
+                if (instance == null)
+                {
+                    continue;
+                }
+
+                instance.name = entry.id;
+                instance.transform.position = new Vector3(entry.position.x, entry.position.y, 0f);
+                instance.transform.localScale = Vector3.one * Mathf.Max(0.1f, entry.scale);
+                SpriteRenderer renderer = instance.GetComponent<SpriteRenderer>();
+                if (renderer != null)
+                {
+                    renderer.flipX = entry.flipX;
+                    renderer.sortingOrder = entry.sortingOrderBias;
+                }
+
+                trees++;
+            }
+
+            int props = 0;
+            for (int i = 0; i < layout.props.Count; i++)
+            {
+                MapPropLayoutSO.PropEntry entry = layout.props[i];
+                if (entry.prefab == null)
+                {
+                    continue;
+                }
+
+                GameObject instance = PrefabUtility.InstantiatePrefab(entry.prefab, group.transform) as GameObject;
+                if (instance == null)
+                {
+                    continue;
+                }
+
+                instance.name = entry.id;
+                instance.transform.position = new Vector3(entry.position.x, entry.position.y, 0f);
+                instance.transform.localScale = Vector3.one * Mathf.Max(0.1f, entry.scale);
+                SpriteRenderer renderer = instance.GetComponent<SpriteRenderer>();
+                if (renderer != null)
+                {
+                    renderer.flipX = entry.flipX;
+                    renderer.sortingOrder = entry.sortingOrderBias;
+                }
+
+                props++;
+            }
+
+            Log("Marshland 树木/装饰生成完成：树 " + trees + " 株，装饰 " + props + " 个");
         }
 
         private static void BuildWallBoxColliders(Transform parent)
@@ -831,6 +1216,57 @@ namespace Rouge.EditorTools
 
         // ───────────────────────────── 世界设施 ─────────────────────────────
 
+        private static void UpdateCameraPixelAlignment()
+        {
+            // 32 PPU 下，orthographicSize = 5.625 正好是 3× 整数缩放（屏幕半高 180 px / 32）。
+            const float targetSize = 5.625f;
+
+            // 清理编辑器里残留的运行时 Virtual Camera：它保存的是旧 5.5 镜头，
+            // 且 CameraRig 的序列化引用为空，运行时会再建一个，两个 vcam 抢镜头会让像素对齐失效。
+            CinemachineVirtualCamera[] staleVcams = UnityEngine.Object.FindObjectsOfType<CinemachineVirtualCamera>(true);
+            for (int i = 0; i < staleVcams.Length; i++)
+            {
+                CinemachineVirtualCamera vcam = staleVcams[i];
+                if (vcam != null && vcam.gameObject.name == "CM_VCam_2D")
+                {
+                    Log("清理场景内残留的 CM_VCam_2D（旧镜头 " + vcam.m_Lens.OrthographicSize.ToString("0.###") + "）");
+                    UnityEngine.Object.DestroyImmediate(vcam.gameObject);
+                }
+            }
+
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                GameObject cameraRoot = FindRoot("主摄像机（跟随与震屏）");
+                if (cameraRoot != null)
+                {
+                    camera = cameraRoot.GetComponent<Camera>();
+                }
+            }
+
+            if (camera != null)
+            {
+                camera.orthographic = true;
+                camera.orthographicSize = targetSize;
+                Log("主相机 orthographicSize 已设为 " + targetSize + "（32 PPU × 3 整数缩放）");
+            }
+            else
+            {
+                Log("WARN 未找到主相机，无法设置 5.625");
+            }
+
+            CameraRig[] rigs = UnityEngine.Object.FindObjectsOfType<CameraRig>();
+            for (int i = 0; i < rigs.Length; i++)
+            {
+                SerializedObject so = new SerializedObject(rigs[i]);
+                SetFloat(so, "orthographicSize", targetSize);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rigs[i]);
+            }
+
+            Log("CameraRig 数量 " + rigs.Length + "，已同步 orthographicSize=" + targetSize);
+        }
+
         private static void UpdateCameraBounds()
         {
             GameObject bounds = FindRoot("相机活动边界");
@@ -867,6 +1303,107 @@ namespace Rouge.EditorTools
 
             player.transform.position = new Vector3(PlayerSpawn.x, PlayerSpawn.y, 0f);
             Log("玩家出生点已移至 A 外围区：" + PlayerSpawn);
+        }
+
+        private static void ValidateMarshlandConnectivity()
+        {
+            GridNavMap map = UnityEngine.Object.FindObjectOfType<GridNavMap>();
+            if (map == null)
+            {
+                Log("ERROR Marshland 连通性校验：未找到 GridNavMap");
+                return;
+            }
+
+            Physics2D.SyncTransforms();
+            map.RebuildGrid();
+
+            Vector2Int start = map.WorldToCell(PlayerSpawn);
+            if (!map.IsCellWalkable(start.x, start.y) &&
+                !map.TryFindNearestWalkableCell(start, 6, out start))
+            {
+                Log("ERROR Marshland 连通性校验：出生点不可走 " + PlayerSpawn);
+                return;
+            }
+
+            HashSet<int> reachable = new HashSet<int>();
+            Queue<Vector2Int> queue = new Queue<Vector2Int>();
+            queue.Enqueue(start);
+            reachable.Add(start.y * map.Width + start.x);
+            Vector2Int[] directions =
+            {
+                new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1)
+            };
+
+            while (queue.Count > 0)
+            {
+                Vector2Int current = queue.Dequeue();
+                for (int i = 0; i < directions.Length; i++)
+                {
+                    Vector2Int next = current + directions[i];
+                    if (next.x < 0 || next.x >= map.Width || next.y < 0 || next.y >= map.Height)
+                    {
+                        continue;
+                    }
+
+                    int key = next.y * map.Width + next.x;
+                    if (reachable.Contains(key) || !map.IsCellWalkable(next.x, next.y))
+                    {
+                        continue;
+                    }
+
+                    reachable.Add(key);
+                    queue.Enqueue(next);
+                }
+            }
+
+            string[] labels =
+            {
+                "出生点", "常规撤离点", "快速撤离点", "检验点入口门", "检验点内房", "检验点出口门",
+                "普通宝箱", "隐藏宝箱", "A巡逻点1", "A巡逻点2", "A巡逻点3", "B刷怪点1", "B刷怪点2", "B刷怪点3"
+            };
+            Vector2[] targets =
+            {
+                PlayerSpawn, new Vector2(-18f, -11f), new Vector2(20f, -12f),
+                new Vector2(9.5f, 6f), new Vector2(14f, 6f), new Vector2(18.5f, 6f),
+                new Vector2(5f, -13f), new Vector2(21f, 3f),
+                new Vector2(-14f, -2f), new Vector2(-8f, 8f), new Vector2(-20f, -8f),
+                new Vector2(4f, 10f), new Vector2(14f, -6f), new Vector2(6f, -10f)
+            };
+
+            int failed = 0;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                Vector2Int cell = map.WorldToCell(targets[i]);
+                bool walkable = map.IsCellWalkable(cell.x, cell.y) ||
+                                map.TryFindNearestWalkableCell(cell, 6, out cell);
+                bool ok = walkable && reachable.Contains(cell.y * map.Width + cell.x);
+                if (!ok)
+                {
+                    failed++;
+                }
+
+                Log((ok ? "NAV PASS " : "NAV FAIL ") + labels[i] + " " + targets[i] + " cell=" + cell + " walkable=" + walkable);
+            }
+
+            MapPropLayoutSO layout = MarshlandMapAssetBuilder.LoadLayout();
+            if (layout != null)
+            {
+                int blockedRoots = 0;
+                for (int i = 0; i < layout.trees.Count; i++)
+                {
+                    Vector2Int cell = map.WorldToCell(layout.trees[i].position);
+                    if (!map.IsCellWalkable(cell.x, cell.y))
+                    {
+                        blockedRoots++;
+                    }
+                }
+
+                Log("树木阻挡采样：" + blockedRoots + "/" + layout.trees.Count + " 个树根格已被烘入障碍（树干底座碰撞生效）");
+            }
+
+            Log(failed == 0
+                ? "Marshland 连通性校验通过：14/14 关键点可达，可走格 " + reachable.Count
+                : "ERROR Marshland 连通性校验失败：14 个关键点中 " + failed + " 个不可达");
         }
 
         private static void ValidateNavigation()
