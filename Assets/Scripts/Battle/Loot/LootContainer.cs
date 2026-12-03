@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Rouge.Battle.Combat;
+using Rouge.Core.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -304,17 +305,17 @@ namespace Rouge.Battle.Loot
 
                 if (_isOpened)
                 {
-                    return config != null ? config.OpenedPrompt : "按 F 查看";
+                    return config != null ? config.OpenedPrompt : ConfigUITexts.Loot.PromptView;
                 }
 
                 if (Type == ContainerType.Locked && _lockpicksAvailable > 0)
                 {
-                    return "按 F 撬锁（消耗撬锁器 ×1）";
+                    return ConfigUITexts.Loot.PromptLockpick;
                 }
 
                 return config != null
                     ? config.InteractPrompt
-                    : "按 F " + ContainerTypeDefaults.GetInteractVerb(Type);
+                    : UIText.Format(ConfigUITexts.Loot.PromptPrefix, ContainerTypeDefaults.GetInteractVerb(Type));
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Rouge.Core.Data;
 using Rouge.Save;
 using Rouge.UI;
 
@@ -59,14 +60,14 @@ public sealed class SaveSlotListPresenter : UIPresenter<SaveSlotPanelUI>
         string message;
         if (!saveService.TryLoadSlot(slotIndex, out data, out error, out message))
         {
-            if (View != null) View.ShowToast("读档失败：" + message);
+            if (View != null) View.ShowToast(UIText.Format(ConfigUITexts.Mainmenu.SaveslotLoadFailed, message));
             return;
         }
 
         if (ContinueRequested != null) ContinueRequested(slotIndex, data);
         if (View != null)
         {
-            View.ShowToast("已读取「" + data.displayName + "」，进入游戏流程待接入");
+            View.ShowToast(UIText.Format(ConfigUITexts.Mainmenu.SaveslotLoaded, data.displayName));
         }
     }
 }

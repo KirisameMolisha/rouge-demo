@@ -261,10 +261,10 @@ namespace Rouge.Hub.EditorTools
                 && mercenaryPage.RosterColumn != mercenaryPage.DetailColumn
                 && mercenaryPage.RosterContent.childCount >= 1 && mercenaryPage.DetailContent.childCount >= 1;
             string mercenaryText = mercenaryPage != null ? CollectText(mercenaryPage.DetailContent) : string.Empty;
-            bool mercenarySections = mercenaryText.Contains("基础属性") && mercenaryText.Contains("技能装配")
-                && mercenaryText.Contains("Q 键") && mercenaryText.Contains("E 键")
-                && mercenaryText.Contains("技能树进度") && mercenaryText.Contains("20 节点")
-                && mercenaryText.Contains("占位符") && mercenaryText.Contains("历史战绩");
+            bool mercenarySections = mercenaryText.Contains(ConfigUITexts.Hub.MercenarySectionBase) && mercenaryText.Contains(ConfigUITexts.Hub.MercenarySectionSkills)
+                && mercenaryText.Contains(ConfigUITexts.Hub.MercenaryKeyQ) && mercenaryText.Contains(ConfigUITexts.Hub.MercenaryKeyE)
+                && mercenaryText.Contains(ConfigUITexts.Hub.MercenarySkilltreeHint)
+                && mercenaryText.Contains(ConfigUITexts.Hub.MercenarySectionHistory);
             Check("A12.mercenary.detail",
                 mercenaryStructure && mercenarySections && !string.IsNullOrEmpty(selectedBefore),
                 "选中=" + (selectedBefore.Length > 0 ? selectedBefore : "无")
@@ -303,8 +303,8 @@ namespace Rouge.Hub.EditorTools
 
                 IReadOnlyList<string> unlockedNodes = hub.DataService.GetUnlockedSkillNodeIds(mercenaryId);
                 bool rootUnlocked = unlockedNodes != null && unlockedNodes.Count >= 1 && unlockedNodes.Contains(SkillTreeCatalog.RootNodeId);
-                bool treeTextOk = mercenaryText.Contains("技能树进度") && mercenaryText.Contains("技能点")
-                    && mercenaryText.Contains("累计击杀经验") && mercenaryText.Contains("核心节点");
+                bool treeTextOk = mercenaryText.Contains(ConfigUITexts.Hub.MercenarySkilltreeProgress.Split('（')[0]) && mercenaryText.Contains(ConfigUITexts.Hub.MercenaryAttrPoints)
+                    && mercenaryText.Contains(ConfigUITexts.Hub.MercenaryAttrKillExp) && mercenaryText.Contains(ConfigUITexts.Hub.MercenaryAttrCore);
                 treeProgressOk = rootUnlocked && treeTextOk;
                 skillTreeDetail = "技能池=" + (pool != null ? pool.Count : -1)
                     + " 四技能齐=" + skillPoolOk
@@ -364,15 +364,15 @@ namespace Rouge.Hub.EditorTools
             string sanatoriumText = sanatoriumPage != null ? CollectText(sanatoriumPage.ContentRoot) : string.Empty;
             bool sanatoriumStructure = sanatoriumPage != null && sanatoriumPage.IsBuilt && sanatoriumPage.gameObject.activeInHierarchy
                 && sanatoriumPage.TitleText != null && string.Equals(sanatoriumPage.TitleText.text, HubTabs.GetTitle(HubTab.Sanatorium), StringComparison.Ordinal)
-                && sanatoriumPage.SubtitleText != null && sanatoriumPage.SubtitleText.text.Contains("可疗养")
-                && sanatoriumText.Contains("疗养规则") && sanatoriumText.Contains("疗养中（")
-                && sanatoriumText.Contains("送往疗养");
+                && sanatoriumPage.SubtitleText != null && sanatoriumPage.SubtitleText.text.Contains(ConfigUITexts.Hub.SanatoriumSubtitle.Split('·')[2].Split(' ')[0])
+                && sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumRules.Split('：')[0]) && sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumSectionRecovering.Split('（')[0])
+                && sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumSend.Split(' ')[0]);
             Check("A12.sanatorium.page", sanatoriumStructure,
                 "独立页=" + (sanatoriumPage != null) + " 激活=" + (sanatoriumPage != null && sanatoriumPage.gameObject.activeInHierarchy)
                 + " 标题=" + (sanatoriumPage != null && sanatoriumPage.TitleText != null ? sanatoriumPage.TitleText.text : "-")
                 + " 副标题=" + (sanatoriumPage != null && sanatoriumPage.SubtitleText != null ? sanatoriumPage.SubtitleText.text : "-")
-                + " 规则=" + sanatoriumText.Contains("疗养规则") + " 分组=" + sanatoriumText.Contains("疗养中（")
-                + " 送往按钮=" + sanatoriumText.Contains("送往疗养"));
+                + " 规则=" + sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumRules.Split('：')[0]) + " 分组=" + sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumSectionRecovering.Split('（')[0])
+                + " 送往按钮=" + sanatoriumText.Contains(ConfigUITexts.Hub.SanatoriumSend.Split(' ')[0]));
 
             // M4 Wave2 回归防线：疗养院每一行的佣兵姓名文本必须真实生成且行高正常。
             int sanatoriumNameCount;
@@ -392,7 +392,7 @@ namespace Rouge.Hub.EditorTools
                 sendButton.onClick.Invoke();
                 yield return null;
                 bool confirmOpened = panel.IsConfirmOpen && panel.ConfirmDialog != null
-                    && panel.ConfirmDialog.CurrentTitle == "送往疗养院";
+                    && panel.ConfirmDialog.CurrentTitle == ConfigUITexts.Hub.SanatoriumConfirmTitle;
                 string confirmTitle = panel.ConfirmDialog != null ? panel.ConfirmDialog.CurrentTitle : "-";
                 if (confirmOpened) panel.ConfirmDialog.Cancel();
                 yield return null;
@@ -414,11 +414,11 @@ namespace Rouge.Hub.EditorTools
             HubWorkshopPageUI workshopPage = panel != null ? panel.WorkshopPage : null;
             string workshopText = workshopPage != null ? CollectText(workshopPage.ContentRoot) : string.Empty;
             bool workshopOk = workshopPage != null && workshopPage.IsBuilt && workshopPage.gameObject.activeInHierarchy
-                && workshopText.Contains("占位符")
+                && workshopText.Contains(ConfigUITexts.Hub.WorkshopPlaceholder)
                 && !workshopText.Contains("敬请期待") && !workshopText.Contains("占位项");
             Check("A12.workshop.placeholder", workshopOk,
                 "激活=" + (workshopPage != null && workshopPage.gameObject.activeInHierarchy)
-                + " 占位符=" + workshopText.Contains("占位符")
+                + " 占位符=" + workshopText.Contains(ConfigUITexts.Hub.WorkshopPlaceholder)
                 + " 敬请期待=" + workshopText.Contains("敬请期待")
                 + " 占位项=" + workshopText.Contains("占位项"));
 

@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using Rouge.Save;
 using UnityEngine;
 using UnityEngine.UI;
@@ -72,9 +73,9 @@ public sealed class SaveSlotRowView : MonoBehaviour
 
         if (summary.isCorrupt)
         {
-            SetLabel("Text_Name", "存档损坏");
-            SetLabel("Text_Time", "—");
-            SetLabel("Text_Progress", "数据无法读取");
+            SetLabel("Text_Name", ConfigUITexts.Mainmenu.SaveslotCorrupted);
+            SetLabel("Text_Time", ConfigUITexts.Common.PlaceholderDash);
+            SetLabel("Text_Progress", ConfigUITexts.Mainmenu.SaveslotUnreadable);
             if (continueButton != null) continueButton.interactable = false;
             return;
         }
@@ -84,7 +85,7 @@ public sealed class SaveSlotRowView : MonoBehaviour
             : summary.displayName;
         SetLabel("Text_Name", name);
         SetLabel("Text_Time", FormatPlaytime(summary.playtimeSeconds));
-        SetLabel("Text_Progress", "存档进度 " + Mathf.RoundToInt(Mathf.Clamp01(summary.progress01) * 100f) + "%");
+        SetLabel("Text_Progress", UIText.Format(ConfigUITexts.Mainmenu.SaveslotProgress, Mathf.RoundToInt(Mathf.Clamp01(summary.progress01) * 100f)));
         if (continueButton != null) continueButton.interactable = true;
     }
 
@@ -154,7 +155,7 @@ public sealed class SaveSlotRowView : MonoBehaviour
     {
         if (seconds < 0d) seconds = 0d;
         TimeSpan span = TimeSpan.FromSeconds(seconds);
-        return string.Format("游戏时长 {0:00}:{1:00}:{2:00}",
+        return string.Format(ConfigUITexts.Mainmenu.SaveslotPlaytime,
             (int)span.TotalHours, span.Minutes, span.Seconds);
     }
 

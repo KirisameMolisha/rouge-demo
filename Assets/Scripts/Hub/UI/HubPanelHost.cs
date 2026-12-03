@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using Rouge.Hub.Services;
 using TMPro;
 
@@ -41,13 +42,13 @@ namespace Rouge.Hub.UI
             switch (tab)
             {
                 case HubTab.Workshop:
-                    return "工作台";
+                    return ConfigUITexts.Hub.TabWorkshop;
                 case HubTab.Mercenaries:
-                    return "佣兵管理";
+                    return ConfigUITexts.Hub.TabMercenaries;
                 case HubTab.Sanatorium:
-                    return "疗养院";
+                    return ConfigUITexts.Hub.TabSanatorium;
                 default:
-                    return "仓库与商店";
+                    return ConfigUITexts.Hub.TabWarehouse;
             }
         }
 
@@ -56,13 +57,13 @@ namespace Rouge.Hub.UI
             switch (tab)
             {
                 case HubTab.Workshop:
-                    return "工作台";
+                    return ConfigUITexts.Hub.TabWorkshop;
                 case HubTab.Mercenaries:
-                    return "佣兵";
+                    return ConfigUITexts.Hub.TabMercenariesShort;
                 case HubTab.Sanatorium:
-                    return "疗养院";
+                    return ConfigUITexts.Hub.TabSanatorium;
                 default:
-                    return "仓库";
+                    return ConfigUITexts.Hub.TabWarehouseShort;
             }
         }
     }

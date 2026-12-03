@@ -228,7 +228,9 @@ namespace Rouge.Battle.UI
 
             if (hintText != null)
             {
-                hintText.text = "腐化已达 " + CorruptionErosionDriver.TierMutation + "%，必须选择一项突变继续深入（不可拒绝）。";
+                hintText.text = UIText.Format(
+                    ConfigUITexts.Mutation.Hint,
+                    CorruptionErosionDriver.TierMutation);
             }
         }
 
@@ -257,12 +259,14 @@ namespace Rouge.Battle.UI
         {
             if (titleText != null)
             {
-                titleText.text = "深渊突变（三选一）";
+                titleText.text = ConfigUITexts.Mutation.Title;
             }
 
             if (hintText != null)
             {
-                hintText.text = "腐化已达 " + CorruptionErosionDriver.TierMutation + "%，必须选择一项突变继续深入（不可拒绝）。";
+                hintText.text = UIText.Format(
+                    ConfigUITexts.Mutation.Hint,
+                    CorruptionErosionDriver.TierMutation);
             }
 
             for (int i = 0; i < OptionCount; i++)
@@ -282,7 +286,7 @@ namespace Rouge.Battle.UI
                 AbyssMutationSO mutation = _currentOptions[i];
                 if (optionNameTexts != null && optionNameTexts.Length > i && optionNameTexts[i] != null)
                 {
-                    optionNameTexts[i].text = mutation != null ? mutation.DisplayName : "未知突变";
+                    optionNameTexts[i].text = mutation != null ? mutation.DisplayName : ConfigUITexts.Mutation.Unknown;
                 }
 
                 if (optionEffectTexts != null && optionEffectTexts.Length > i && optionEffectTexts[i] != null)
@@ -292,7 +296,7 @@ namespace Rouge.Battle.UI
 
                 if (optionSelectLabels != null && optionSelectLabels.Length > i && optionSelectLabels[i] != null)
                 {
-                    optionSelectLabels[i].text = "选择";
+                    optionSelectLabels[i].text = ConfigUITexts.Mutation.Select;
                 }
             }
         }
@@ -377,11 +381,15 @@ namespace Rouge.Battle.UI
             panelImage.color = new Color(0.09f, 0.07f, 0.13f, 0.97f);
             panelImage.raycastTarget = true;
 
-            titleText = CreateText(panel.transform, "标题", "深渊突变（三选一）", 40f,
+            titleText = CreateText(panel.transform, "标题", ConfigUITexts.Mutation.Title, 40f,
                 new Color(1f, 0.85f, 0.95f, 1f), new Vector2(800f, 60f), new Vector2(0f, 285f),
                 TextAlignmentOptions.Center);
 
-            hintText = CreateText(panel.transform, "提示", "腐化已达 85%，必须选择一项突变继续深入（不可拒绝）。", 22f,
+            hintText = CreateText(
+                panel.transform,
+                "提示",
+                UIText.Format(ConfigUITexts.Mutation.Hint, CorruptionErosionDriver.TierMutation),
+                22f,
                 new Color(0.86f, 0.82f, 0.92f, 1f), new Vector2(1080f, 40f), new Vector2(0f, 232f),
                 TextAlignmentOptions.Center);
 
@@ -417,7 +425,7 @@ namespace Rouge.Battle.UI
                 optionEffectTexts[i] = CreateText(card.transform, "效果", string.Empty, 20f,
                     new Color(0.84f, 0.82f, 0.9f, 1f), new Vector2(310f, 220f), new Vector2(0f, 10f),
                     TextAlignmentOptions.Top);
-                optionSelectLabels[i] = CreateText(card.transform, "选择", "选择", 24f,
+                optionSelectLabels[i] = CreateText(card.transform, "选择", ConfigUITexts.Mutation.Select, 24f,
                     new Color(0.65f, 1f, 0.85f, 1f), new Vector2(200f, 40f), new Vector2(0f, -160f),
                     TextAlignmentOptions.Center);
             }

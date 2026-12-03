@@ -75,13 +75,13 @@ namespace Rouge.Battle.UI
         public static string FormatSeconds(float value)
         {
             if (value < 0f || float.IsNaN(value) || float.IsInfinity(value)) value = 0f;
-            return value.ToString("0.0", CultureInfo.InvariantCulture) + " 秒";
+            return UIText.Format(ConfigUITexts.Character.FormatSeconds, value);
         }
 
         public static string FormatSpeed(float value)
         {
             if (value < 0f || float.IsNaN(value) || float.IsInfinity(value)) value = 0f;
-            return value.ToString("0.00", CultureInfo.InvariantCulture) + " 米/秒";
+            return UIText.Format(ConfigUITexts.Character.FormatSpeed, value);
         }
 
         /// <summary>0~1 的比例 → 「68%」。</summary>
@@ -114,19 +114,19 @@ namespace Rouge.Battle.UI
             switch (kind)
             {
                 case BuildStatKind.MaxHp:
-                    return "生命上限";
+                    return ConfigUITexts.Character.StatKindMaxHp;
                 case BuildStatKind.MoveSpeed:
-                    return "移速";
+                    return ConfigUITexts.Character.StatKindMoveSpeed;
                 case BuildStatKind.AttackDamage:
-                    return "攻击伤害";
+                    return ConfigUITexts.Character.StatKindAttackDamage;
                 case BuildStatKind.Defense:
-                    return "防御";
+                    return ConfigUITexts.Character.StatKindDefense;
                 case BuildStatKind.SkillCooldown:
-                    return "技能冷却";
+                    return ConfigUITexts.Character.StatKindSkillCooldown;
                 case BuildStatKind.MaxSanity:
-                    return "理智上限";
+                    return ConfigUITexts.Character.StatKindMaxSanity;
                 default:
-                    return "属性";
+                    return ConfigUITexts.Character.StatKindOther;
             }
         }
 
@@ -135,11 +135,11 @@ namespace Rouge.Battle.UI
             switch (rarity)
             {
                 case BlessingRarity.Rare:
-                    return "稀有";
+                    return ConfigUITexts.Common.RarityRare;
                 case BlessingRarity.Epic:
-                    return "史诗";
+                    return ConfigUITexts.Common.RarityEpic;
                 default:
-                    return "普通";
+                    return ConfigUITexts.Common.RarityCommon;
             }
         }
 
@@ -165,7 +165,7 @@ namespace Rouge.Battle.UI
                 case PlayerSkillController.SlotE:
                     return "E";
                 default:
-                    return "槽" + FormatInt(slot);
+                    return UIText.Format(ConfigUITexts.Character.SlotFormat, FormatInt(slot));
             }
         }
 
@@ -209,7 +209,7 @@ namespace Rouge.Battle.UI
 
         public static string DescribeModifiers(BuildStatModifier[] modifiers)
         {
-            if (modifiers == null || modifiers.Length == 0) return "无属性加成";
+            if (modifiers == null || modifiers.Length == 0) return ConfigUITexts.Character.StatNoModifier;
 
             List<string> parts = new List<string>(modifiers.Length);
             for (int i = 0; i < modifiers.Length; i++)
@@ -218,7 +218,7 @@ namespace Rouge.Battle.UI
                 if (!string.IsNullOrEmpty(part)) parts.Add(part);
             }
 
-            return parts.Count == 0 ? "无属性加成" : string.Join("、", parts.ToArray());
+            return parts.Count == 0 ? ConfigUITexts.Character.StatNoModifier : string.Join("、", parts.ToArray());
         }
 
         /// <summary>技能侵蚀（腐化词条）的效果摘要。</summary>
@@ -228,31 +228,31 @@ namespace Rouge.Battle.UI
 
             if (!Mathf.Approximately(modifier.damageMultiplierBonus, 0f))
             {
-                parts.Add("伤害 " + FormatMultiplier(1f + modifier.damageMultiplierBonus));
+                parts.Add(UIText.Format(ConfigUITexts.Character.ModifierDamage, FormatMultiplier(1f + modifier.damageMultiplierBonus)));
             }
 
             float cooldown = modifier.ResolveCooldownMultiplier();
             if (!Mathf.Approximately(cooldown, 1f))
             {
-                parts.Add("冷却 " + FormatMultiplier(cooldown));
+                parts.Add(UIText.Format(ConfigUITexts.Character.ModifierCooldown, FormatMultiplier(cooldown)));
             }
 
             if (!Mathf.Approximately(modifier.hitRangeBonus, 0f))
             {
-                parts.Add("范围 +" + FormatWeight(modifier.hitRangeBonus) + " 米");
+                parts.Add(UIText.Format(ConfigUITexts.Character.ModifierRange, FormatWeight(modifier.hitRangeBonus)));
             }
 
             if (!Mathf.Approximately(modifier.hitAngleBonus, 0f))
             {
-                parts.Add("张角 +" + FormatWeight(modifier.hitAngleBonus) + "°");
+                parts.Add(UIText.Format(ConfigUITexts.Character.ModifierAngle, FormatWeight(modifier.hitAngleBonus)));
             }
 
             if (modifier.corruptionCost != 0)
             {
-                parts.Add("腐化 +" + FormatInt(modifier.corruptionCost));
+                parts.Add(UIText.Format(ConfigUITexts.Character.ModifierCorruption, FormatInt(modifier.corruptionCost)));
             }
 
-            return parts.Count == 0 ? "无数值影响" : string.Join("｜", parts.ToArray());
+            return parts.Count == 0 ? ConfigUITexts.Character.ModifierNone : string.Join("｜", parts.ToArray());
         }
 
         // ───────────────────────────── 属性行：生命 ─────────────────────────────
@@ -261,7 +261,7 @@ namespace Rouge.Battle.UI
         {
             if (health == null)
             {
-                return new BattleStatLine(Dash, "未找到 Health");
+                return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoHealth);
             }
 
             int current = Mathf.Max(0, health.CurrentHp);
@@ -270,24 +270,25 @@ namespace Rouge.Battle.UI
 
             string value = FormatInt(current) + " / " + FormatInt(max);
             string detail = bonus != 0
-                ? "上限 " + (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus))
+                ? UIText.Format(ConfigUITexts.Character.HpBonusCap, (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)))
                 : FormatRatioPercent(max > 0 ? (float)current / max : 0f);
             return new BattleStatLine(value, detail);
         }
 
         public static string HpTooltip(Health health, PlayerStatAggregator aggregator)
         {
-            if (health == null) return "未找到 Health 组件，无法读取生命值。";
+            if (health == null) return ConfigUITexts.Character.HealthMissing;
 
             int current = Mathf.Max(0, health.CurrentHp);
             int max = Mathf.Max(1, health.MaxHp);
             int bonus = aggregator != null ? aggregator.AppliedMaxHpBonus : 0;
 
-            string text = "生命：当前 " + FormatInt(current) + " / " + FormatInt(max)
-                          + "（" + FormatRatioPercent(max > 0 ? (float)current / max : 0f) + "）";
-            text += "\n防御：-" + FormatInt(Mathf.Max(0, health.Defense)) + " 点伤害";
-            text += "\n构筑生命上限加成：" + (bonus == 0 ? "无" : (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)));
-            if (health.IsDead) text += "\n状态：已阵亡";
+            string text = UIText.Format(ConfigUITexts.Character.HealthSummary, FormatInt(current), FormatInt(max),
+                FormatRatioPercent(max > 0 ? (float)current / max : 0f));
+            text += UIText.Format(ConfigUITexts.Character.HealthDefenseLine, FormatInt(Mathf.Max(0, health.Defense)));
+            text += UIText.Format(ConfigUITexts.Character.HealthBuildBonus,
+                bonus == 0 ? ConfigUITexts.Common.None : (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)));
+            if (health.IsDead) text += ConfigUITexts.Character.HealthDead;
             return text;
         }
 
@@ -295,14 +296,14 @@ namespace Rouge.Battle.UI
 
         public static BattleStatLine AttackLine(PlayerCombat combat, PlayerStatAggregator aggregator)
         {
-            if (combat == null) return new BattleStatLine(Dash, "未找到 PlayerCombat");
+            if (combat == null) return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoCombat);
 
             float multiplier = aggregator != null ? aggregator.AppliedDamageMultiplier : combat.DamageMultiplier;
             int[] baseDamages = ResolveComboDamages(combat);
 
             if (baseDamages == null || baseDamages.Length == 0)
             {
-                return new BattleStatLine(FormatMultiplier(multiplier), "无法读取连击配置");
+                return new BattleStatLine(FormatMultiplier(multiplier), ConfigUITexts.Character.CombatNoComboConfig);
             }
 
             int[] finals = new int[baseDamages.Length];
@@ -316,38 +317,40 @@ namespace Rouge.Battle.UI
             float average = finals.Length > 0 ? (float)sum / finals.Length : 0f;
             return new BattleStatLine(
                 string.Join(" / ", ToStringArray(finals)),
-                "倍率 " + FormatMultiplier(multiplier) + "｜均值 " + average.ToString("0.#", CultureInfo.InvariantCulture));
+                UIText.Format(ConfigUITexts.Character.CombatMultiplierSummary, FormatMultiplier(multiplier),
+                    average.ToString("0.#", CultureInfo.InvariantCulture)));
         }
 
         public static string AttackTooltip(PlayerCombat combat, PlayerStatAggregator aggregator)
         {
-            if (combat == null) return "未找到 PlayerCombat 组件，无法读取普攻配置。";
+            if (combat == null) return ConfigUITexts.Character.CombatMissing;
 
             float multiplier = aggregator != null ? aggregator.AppliedDamageMultiplier : combat.DamageMultiplier;
             int[] baseDamages = ResolveComboDamages(combat);
 
-            string text = "伤害公式：每段基础值 × 伤害倍率（夹 0.1~5），结果至少 1 点。";
-            text += "\n当前伤害倍率：" + FormatMultiplier(multiplier);
+            string text = ConfigUITexts.Character.CombatFormulaHint;
+            text += UIText.Format(ConfigUITexts.Character.CombatMultiplierLine, FormatMultiplier(multiplier));
             if (aggregator != null && aggregator.IsConfigured)
             {
-                text += "（构筑合计 " + FormatSignedPercent(multiplier - 1f) + "）";
+                text += UIText.Format(ConfigUITexts.Character.CombatBuildTotal, FormatSignedPercent(multiplier - 1f));
             }
 
             if (baseDamages == null || baseDamages.Length == 0)
             {
-                text += "\n无法读取 PlayerCombat 的连击段配置。";
+                text += ConfigUITexts.Character.CombatComboMissing;
                 return text;
             }
 
             for (int i = 0; i < baseDamages.Length; i++)
             {
                 int final = Mathf.Max(1, Mathf.RoundToInt(baseDamages[i] * multiplier));
-                text += "\n第 " + FormatInt(i + 1) + " 段：基础 " + FormatInt(baseDamages[i]) + " → " + FormatInt(final);
+                text += UIText.Format(ConfigUITexts.Character.CombatSegmentLine, FormatInt(i + 1),
+                    FormatInt(baseDamages[i]), FormatInt(final));
             }
 
             if (combat.IsAttacking)
             {
-                text += "\n状态：连击中（第 " + FormatInt(combat.ComboIndex + 1) + " 段）";
+                text += UIText.Format(ConfigUITexts.Character.CombatComboActive, FormatInt(combat.ComboIndex + 1));
             }
 
             return text;
@@ -360,14 +363,14 @@ namespace Rouge.Battle.UI
         /// <summary>「攻击：×1.00（12/15/22）」——背包面板左栏的单行摘要；无组件时给出占位符。</summary>
         public static string CompactAttackLine(PlayerCombat combat)
         {
-            if (combat == null) return "攻击：" + Dash;
+            if (combat == null) return UIText.Format(ConfigUITexts.Character.AttackValue, Dash);
 
             float multiplier = combat.DamageMultiplier;
             int[] baseDamages = ResolveComboDamages(combat);
 
             if (baseDamages == null || baseDamages.Length == 0)
             {
-                return "攻击：" + FormatMultiplier(multiplier);
+                return UIText.Format(ConfigUITexts.Character.AttackValue, FormatMultiplier(multiplier));
             }
 
             int[] finals = new int[baseDamages.Length];
@@ -376,23 +379,24 @@ namespace Rouge.Battle.UI
                 finals[i] = Mathf.Max(1, Mathf.RoundToInt(baseDamages[i] * multiplier));
             }
 
-            return "攻击：" + FormatMultiplier(multiplier) + "（" + string.Join("/", ToStringArray(finals)) + "）";
+            return UIText.Format(ConfigUITexts.Character.AttackValueWithSegments, FormatMultiplier(multiplier),
+                string.Join("/", ToStringArray(finals)));
         }
 
         /// <summary>「移速：4.20（负重 ×0.84）」——背包面板左栏的单行摘要；倍区为 1 时不显示括号。</summary>
         public static string CompactMoveSpeedLine(PlayerMotor motor)
         {
-            if (motor == null) return "移速：" + Dash;
+            if (motor == null) return UIText.Format(ConfigUITexts.Character.MoveValue, Dash);
 
-            string text = "移速：" + FormatSpeed(motor.CurrentMoveSpeed);
+            string text = UIText.Format(ConfigUITexts.Character.MoveValue, FormatSpeed(motor.CurrentMoveSpeed));
 
             if (!Mathf.Approximately(motor.WeightSpeedMultiplier, 1f))
             {
-                text += "（负重 " + FormatMultiplier(motor.WeightSpeedMultiplier) + "）";
+                text += UIText.Format(ConfigUITexts.Character.MoveWeightMultiplier, FormatMultiplier(motor.WeightSpeedMultiplier));
             }
             else if (!Mathf.Approximately(motor.BuildSpeedMultiplier, 1f))
             {
-                text += "（构筑 " + FormatMultiplier(motor.BuildSpeedMultiplier) + "）";
+                text += UIText.Format(ConfigUITexts.Character.MoveBuildMultiplier, FormatMultiplier(motor.BuildSpeedMultiplier));
             }
 
             return text;
@@ -401,65 +405,67 @@ namespace Rouge.Battle.UI
         /// <summary>「理智：100%」/「理智：—（无数据源）」。</summary>
         public static string CompactSanityLine(RunAxesController axes)
         {
-            if (axes == null) return "理智：" + Dash + "（无数据源）";
+            if (axes == null) return UIText.Format(ConfigUITexts.Character.SanityValue, Dash) + ConfigUITexts.Character.NoSource;
 
             int sanity = Mathf.Clamp(axes.Sanity, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            string text = "理智：" + FormatInt(sanity) + "%";
-            if (axes.IsInsane) text += "（癫狂）";
+            string text = UIText.Format(ConfigUITexts.Character.SanityValuePercent, FormatInt(sanity));
+            if (axes.IsInsane) text += ConfigUITexts.Character.SanityInsaneSuffix;
             return text;
         }
 
         /// <summary>「腐化：35%（第一层侵蚀）」/「腐化：—（无数据源）」。</summary>
         public static string CompactCorruptionLine(RunAxesController axes)
         {
-            if (axes == null) return "腐化：" + Dash + "（无数据源）";
+            if (axes == null) return UIText.Format(ConfigUITexts.Character.CorruptionValue, Dash) + ConfigUITexts.Character.NoSource;
 
             int corruption = Mathf.Clamp(axes.Corruption, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            return "腐化：" + FormatInt(corruption) + "%" + ShortCorruptionStage(corruption);
+            return UIText.Format(ConfigUITexts.Character.CorruptionValuePercent, FormatInt(corruption),
+                ShortCorruptionStage(corruption));
         }
 
         private static string ShortCorruptionStage(int corruption)
         {
-            if (corruption >= CorruptionErosionDriver.TierMutation) return "（深渊突变）";
-            if (corruption >= CorruptionErosionDriver.TierSecondErosion) return "（第二层侵蚀）";
-            if (corruption >= CorruptionErosionDriver.TierFirstErosion) return "（第一层侵蚀）";
+            if (corruption >= CorruptionErosionDriver.TierMutation) return ConfigUITexts.Character.CorruptionStageMutationShort;
+            if (corruption >= CorruptionErosionDriver.TierSecondErosion) return ConfigUITexts.Character.CorruptionStageSecondShort;
+            if (corruption >= CorruptionErosionDriver.TierFirstErosion) return ConfigUITexts.Character.CorruptionStageFirstShort;
             return string.Empty;
         }
 
         public static BattleStatLine MoveSpeedLine(PlayerMotor motor)
         {
-            if (motor == null) return new BattleStatLine(Dash, "未找到 PlayerMotor");
+            if (motor == null) return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoMotor);
 
             float current = motor.CurrentMoveSpeed;
-            string detail =
-                "基础 " + FormatWeight(motor.MoveSpeed)
-                + "｜负重 " + FormatMultiplier(motor.WeightSpeedMultiplier)
-                + "｜构筑 " + FormatMultiplier(motor.BuildSpeedMultiplier);
+            string detail = UIText.Format(ConfigUITexts.Character.MoveDetail,
+                FormatWeight(motor.MoveSpeed),
+                FormatMultiplier(motor.WeightSpeedMultiplier),
+                FormatMultiplier(motor.BuildSpeedMultiplier));
 
             return new BattleStatLine(FormatSpeed(current), detail);
         }
 
         public static string MoveSpeedTooltip(PlayerMotor motor, PlayerInventory inventory)
         {
-            if (motor == null) return "未找到 PlayerMotor 组件，无法读取移速。";
+            if (motor == null) return ConfigUITexts.Character.MoveMissing;
 
-            string text = "移速 = 基础移速 ×（跑动倍率）×（负重乘区）×（构筑乘区）。";
-            text += "\n基础移速：" + FormatSpeed(motor.MoveSpeed);
-            text += "\n负重乘区：" + FormatMultiplier(motor.WeightSpeedMultiplier);
-            text += "\n构筑乘区：" + FormatMultiplier(motor.BuildSpeedMultiplier);
-            text += "\n当前移速：" + FormatSpeed(motor.CurrentMoveSpeed);
+            string text = ConfigUITexts.Character.MoveFormulaHint;
+            text += UIText.Format(ConfigUITexts.Character.MoveBaseLine, FormatSpeed(motor.MoveSpeed));
+            text += UIText.Format(ConfigUITexts.Character.MoveWeightLine, FormatMultiplier(motor.WeightSpeedMultiplier));
+            text += UIText.Format(ConfigUITexts.Character.MoveBuildLine, FormatMultiplier(motor.BuildSpeedMultiplier));
+            text += UIText.Format(ConfigUITexts.Character.MoveCurrentLine, FormatSpeed(motor.CurrentMoveSpeed));
 
             if (movementMultiplierOverride(motor))
             {
-                text += "\n（跑动时按跑动倍率额外提升）";
+                text += ConfigUITexts.Character.MoveRunHint;
             }
 
             if (inventory != null)
             {
-                text += "\n负重：" + FormatWeight(inventory.CurrentTotalWeight) + " / " + FormatWeight(inventory.MaxWeight)
-                        + "（" + FormatRatioPercent(inventory.WeightRatio) + "）";
-                if (inventory.IsWeightCapped) text += "\n状态：负重上限（移速已被压到最低乘区）";
-                else if (inventory.IsOverweight) text += "\n状态：超重（移速降低）";
+                text += UIText.Format(ConfigUITexts.Character.WeightLine,
+                    FormatWeight(inventory.CurrentTotalWeight), FormatWeight(inventory.MaxWeight),
+                    FormatRatioPercent(inventory.WeightRatio));
+                if (inventory.IsWeightCapped) text += ConfigUITexts.Character.WeightCappedState;
+                else if (inventory.IsOverweight) text += ConfigUITexts.Character.WeightOverState;
             }
 
             return text;
@@ -469,7 +475,7 @@ namespace Rouge.Battle.UI
 
         public static BattleStatLine CooldownLine(PlayerSkillController skills, PlayerStatAggregator aggregator)
         {
-            if (skills == null) return new BattleStatLine(Dash, "未找到 PlayerSkillController");
+            if (skills == null) return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoSkills);
 
             string value = string.Empty;
             string remaining = string.Empty;
@@ -480,7 +486,7 @@ namespace Rouge.Battle.UI
                 string slotText;
                 if (definition == null)
                 {
-                    slotText = GetSlotLabel(slot) + " 未装配";
+                    slotText = UIText.Format(ConfigUITexts.Character.SkillSlotEmpty, GetSlotLabel(slot));
                 }
                 else
                 {
@@ -493,16 +499,16 @@ namespace Rouge.Battle.UI
                 if (left > 0.05f)
                 {
                     remaining += remaining.Length == 0 ? string.Empty : "｜";
-                    remaining += GetSlotLabel(slot) + " 剩余 " + FormatSeconds(left);
+                    remaining += GetSlotLabel(slot) + UIText.Format(ConfigUITexts.Character.SkillRemaining, FormatSeconds(left));
                 }
             }
 
-            if (remaining.Length == 0) remaining = "全部就绪";
+            if (remaining.Length == 0) remaining = ConfigUITexts.Character.SkillAllReady;
 
             float buildMultiplier = aggregator != null ? aggregator.AppliedSkillCooldownMultiplier : 1f;
             if (!Mathf.Approximately(buildMultiplier, 1f))
             {
-                remaining += "｜构筑 " + FormatMultiplier(buildMultiplier) + "（尚未下发到技能）";
+                remaining += UIText.Format(ConfigUITexts.Character.SkillBuildMultiplier, FormatMultiplier(buildMultiplier));
             }
 
             return new BattleStatLine(value.Length == 0 ? Dash : value, remaining);
@@ -510,35 +516,41 @@ namespace Rouge.Battle.UI
 
         public static string CooldownTooltip(PlayerSkillController skills, PlayerStatAggregator aggregator)
         {
-            if (skills == null) return "未找到 PlayerSkillController 组件，无法读取技能冷却。";
+            if (skills == null) return ConfigUITexts.Character.SkillMissing;
 
-            string text = "冷却 = 技能配置冷却 × 词条冷却倍率；Build 冷却倍率当前尚未下发到技能控制器。";
+            string text = ConfigUITexts.Character.SkillFormulaHint;
 
             for (int slot = 0; slot < PlayerSkillController.SlotCapacity; slot++)
             {
                 SkillDefinitionSO definition = skills.GetSlotDefinition(slot);
                 string name = definition != null && !string.IsNullOrEmpty(definition.displayName)
                     ? definition.displayName
-                    : "未装配";
+                    : ConfigUITexts.Common.Unassigned;
 
                 SkillErosionModifier erosion = skills.GetSlotErosion(slot);
                 float configured = skills.GetConfiguredCooldown(slot);
                 float remaining = skills.GetCooldownRemaining(slot);
 
-                text += "\n" + GetSlotLabel(slot) + " · " + name
-                        + "：配置 " + FormatSeconds(configured);
+                text += UIText.Format(ConfigUITexts.Character.SkillConfigLine, GetSlotLabel(slot), name,
+                    FormatSeconds(configured));
                 if (erosion.IsActive && !Mathf.Approximately(erosion.ResolveCooldownMultiplier(), 1f))
                 {
-                    text += "（词条 " + FormatMultiplier(erosion.ResolveCooldownMultiplier()) + "）";
+                    text += UIText.Format(ConfigUITexts.Character.SkillErosionMultiplier,
+                        FormatMultiplier(erosion.ResolveCooldownMultiplier()));
                 }
 
-                text += remaining > 0.05f ? "｜剩余 " + FormatSeconds(remaining) : "｜就绪";
+                text += remaining > 0.05f
+                    ? UIText.Format(ConfigUITexts.Character.SkillRemainingSuffix, FormatSeconds(remaining))
+                    : ConfigUITexts.Character.SkillReadySuffix;
             }
 
             if (aggregator != null)
             {
-                text += "\n构筑冷却倍率：" + FormatMultiplier(aggregator.AppliedSkillCooldownMultiplier)
-                        + (Mathf.Approximately(aggregator.AppliedSkillCooldownMultiplier, 1f) ? string.Empty : "（模型已计算，尚未接入技能结算）");
+                text += UIText.Format(ConfigUITexts.Character.SkillBuildCooldownLine,
+                            FormatMultiplier(aggregator.AppliedSkillCooldownMultiplier))
+                        + (Mathf.Approximately(aggregator.AppliedSkillCooldownMultiplier, 1f)
+                            ? string.Empty
+                            : ConfigUITexts.Character.SkillBuildCooldownNote);
             }
 
             return text;
@@ -548,53 +560,54 @@ namespace Rouge.Battle.UI
 
         public static BattleStatLine DefenseLine(Health health, PlayerStatAggregator aggregator)
         {
-            if (health == null) return new BattleStatLine(Dash, "未找到 Health");
+            if (health == null) return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoHealth);
 
             int bonus = aggregator != null ? aggregator.AppliedDefenseBonus : 0;
             string detail = bonus != 0
-                ? "构筑 " + (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus))
-                : "仅基础值";
+                ? UIText.Format(ConfigUITexts.Character.DefenseBonusValue, (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)))
+                : ConfigUITexts.Character.DefenseBaseOnly;
 
             return new BattleStatLine(FormatInt(Mathf.Max(0, health.Defense)), detail);
         }
 
         public static string DefenseTooltip(Health health, PlayerStatAggregator aggregator)
         {
-            if (health == null) return "未找到 Health 组件，无法读取防御。";
+            if (health == null) return ConfigUITexts.Character.DefenseMissing;
 
             int baseDefense = Mathf.Max(0, health.Defense);
             int bonus = aggregator != null ? aggregator.AppliedDefenseBonus : 0;
             int baseValue = Mathf.Max(0, baseDefense - bonus);
 
-            string text = "防御：每点抵消 1 点最终伤害，最低仍受 1 点。";
-            text += "\n当前防御：" + FormatInt(baseDefense);
-            text += "\n基础防御：" + FormatInt(baseValue);
-            text += "\n构筑加成：" + (bonus == 0 ? "无" : (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)));
+            string text = ConfigUITexts.Character.DefenseFormulaHint;
+            text += UIText.Format(ConfigUITexts.Character.DefenseCurrentLine, FormatInt(baseDefense));
+            text += UIText.Format(ConfigUITexts.Character.DefenseBaseLine, FormatInt(baseValue));
+            text += UIText.Format(ConfigUITexts.Character.DefenseBuildLine,
+                bonus == 0 ? ConfigUITexts.Common.None : (bonus > 0 ? "+" : "-") + FormatInt(Mathf.Abs(bonus)));
             return text;
         }
 
         public static BattleStatLine WeightLine(PlayerInventory inventory)
         {
-            if (inventory == null) return new BattleStatLine(Dash, "未找到 PlayerInventory");
+            if (inventory == null) return new BattleStatLine(Dash, ConfigUITexts.Character.ErrorNoInventory);
 
             string value = FormatWeight(inventory.CurrentTotalWeight) + " / " + FormatWeight(inventory.MaxWeight);
             string detail = FormatRatioPercent(inventory.WeightRatio);
-            if (inventory.IsWeightCapped) detail += "｜已满载";
-            else if (inventory.IsOverweight) detail += "｜超重";
+            if (inventory.IsWeightCapped) detail += ConfigUITexts.Character.WeightFullSuffix;
+            else if (inventory.IsOverweight) detail += ConfigUITexts.Character.WeightOverSuffix;
             return new BattleStatLine(value, detail);
         }
 
         public static string WeightTooltip(PlayerInventory inventory)
         {
-            if (inventory == null) return "未找到 PlayerInventory 组件，无法读取负重。";
+            if (inventory == null) return ConfigUITexts.Character.WeightMissing;
 
-            string text = "背包总重 / 负重上限决定负重乘区，进而影响移速。";
-            text += "\n当前总重：" + FormatWeight(inventory.CurrentTotalWeight);
-            text += "\n负重上限：" + FormatWeight(inventory.MaxWeight);
-            text += "\n占比：" + FormatRatioPercent(inventory.WeightRatio);
-            text += "\n负重乘区：" + FormatMultiplier(inventory.CurrentSpeedMultiplier);
-            if (inventory.IsWeightCapped) text += "\n状态：已到负重上限（无法继续拾取）";
-            else if (inventory.IsOverweight) text += "\n状态：超重（移速降低）";
+            string text = ConfigUITexts.Character.WeightFormulaHint;
+            text += UIText.Format(ConfigUITexts.Character.WeightTotalLine, FormatWeight(inventory.CurrentTotalWeight));
+            text += UIText.Format(ConfigUITexts.Character.WeightMaxLine, FormatWeight(inventory.MaxWeight));
+            text += UIText.Format(ConfigUITexts.Character.WeightRatioLine, FormatRatioPercent(inventory.WeightRatio));
+            text += UIText.Format(ConfigUITexts.Character.WeightMultiplierLine, FormatMultiplier(inventory.CurrentSpeedMultiplier));
+            if (inventory.IsWeightCapped) text += ConfigUITexts.Character.WeightCappedLine;
+            else if (inventory.IsOverweight) text += ConfigUITexts.Character.WeightOverState;
             return text;
         }
 
@@ -602,33 +615,36 @@ namespace Rouge.Battle.UI
 
         public static string SanityHeadline(RunAxesController axes)
         {
-            if (axes == null) return "理智：" + Dash;
+            if (axes == null) return UIText.Format(ConfigUITexts.Character.SanityValue, Dash);
             int sanity = Mathf.Clamp(axes.Sanity, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            return "理智：" + FormatInt(sanity) + " / " + FormatInt(RunAxesController.AxisMax);
+            return UIText.Format(ConfigUITexts.Character.SanityFullValue, FormatInt(sanity),
+                FormatInt(RunAxesController.AxisMax));
         }
 
         public static string SanityStage(RunAxesController axes)
         {
-            if (axes == null) return "未接入 RunAxesController";
-            if (axes.IsInsane) return "崩溃（理智耗尽）";
+            if (axes == null) return ConfigUITexts.Character.ErrorNoAxes;
+            if (axes.IsInsane) return ConfigUITexts.Character.SanityStateCollapsed;
 
             int sanity = axes.Sanity;
-            if (sanity <= 25) return "濒临崩溃";
-            if (sanity <= 60) return "动摇";
-            return "稳定";
+            if (sanity <= 25) return ConfigUITexts.Character.SanityStateCritical;
+            if (sanity <= 60) return ConfigUITexts.Character.SanityStateShaken;
+            return ConfigUITexts.Character.SanityStateStable;
         }
 
         public static string SanityTooltip(RunAxesController axes, PlayerStatAggregator aggregator)
         {
-            if (axes == null) return "未接入 RunAxesController，无法读取理智。";
+            if (axes == null) return ConfigUITexts.Character.SanityMissing;
 
             int sanity = Mathf.Clamp(axes.Sanity, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            string text = "理智（蓝轴）：0~" + FormatInt(RunAxesController.AxisMax) + "，归零视为崩溃。";
-            text += "\n当前：" + FormatInt(sanity) + "（" + SanityStage(axes) + "）";
+            string text = UIText.Format(ConfigUITexts.Character.SanityFormulaHint, FormatInt(RunAxesController.AxisMax));
+            text += UIText.Format(ConfigUITexts.Character.SanityCurrentLine, FormatInt(sanity), SanityStage(axes));
             if (aggregator != null)
             {
-                text += "\n构筑理智上限加成：" +
-                        (aggregator.AppliedMaxSanityBonus == 0 ? "无" : "+" + FormatInt(aggregator.AppliedMaxSanityBonus));
+                text += UIText.Format(ConfigUITexts.Character.SanityBuildBonusLine,
+                    aggregator.AppliedMaxSanityBonus == 0
+                        ? ConfigUITexts.Common.None
+                        : "+" + FormatInt(aggregator.AppliedMaxSanityBonus));
             }
 
             return text;
@@ -636,50 +652,53 @@ namespace Rouge.Battle.UI
 
         public static string CorruptionHeadline(RunAxesController axes)
         {
-            if (axes == null) return "腐化：" + Dash;
+            if (axes == null) return UIText.Format(ConfigUITexts.Character.CorruptionValue, Dash);
             int corruption = Mathf.Clamp(axes.Corruption, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            return "腐化：" + FormatInt(corruption) + " / " + FormatInt(RunAxesController.AxisMax);
+            return UIText.Format(ConfigUITexts.Character.CorruptionFullValue, FormatInt(corruption),
+                FormatInt(RunAxesController.AxisMax));
         }
 
         /// <summary>腐化阶段名称（30 / 60 / 85 三条阈值来自 CorruptionErosionDriver）。</summary>
         public static string CorruptionStage(int corruption)
         {
-            if (corruption >= CorruptionErosionDriver.TierMutation) return "深渊突变（≥85%）";
-            if (corruption >= CorruptionErosionDriver.TierSecondErosion) return "第二层侵蚀（60%~）";
-            if (corruption >= CorruptionErosionDriver.TierFirstErosion) return "第一层侵蚀（30%~）";
-            if (corruption > 0) return "初现（低于 30%）";
-            return "纯净";
+            if (corruption >= CorruptionErosionDriver.TierMutation) return ConfigUITexts.Character.CorruptionStateMutation;
+            if (corruption >= CorruptionErosionDriver.TierSecondErosion) return ConfigUITexts.Character.CorruptionStateSecond;
+            if (corruption >= CorruptionErosionDriver.TierFirstErosion) return ConfigUITexts.Character.CorruptionStateFirst;
+            if (corruption > 0) return ConfigUITexts.Character.CorruptionStateEarly;
+            return ConfigUITexts.Character.CorruptionStatePure;
         }
 
         public static string CorruptionStageLine(RunAxesController axes)
         {
-            if (axes == null) return "未接入 RunAxesController";
+            if (axes == null) return ConfigUITexts.Character.ErrorNoAxes;
             string stage = CorruptionStage(axes.Corruption);
-            if (axes.IsCorruptionFull) stage += "·已满";
+            if (axes.IsCorruptionFull) stage += ConfigUITexts.Character.CorruptionFullSuffix;
             return stage;
         }
 
         public static string CorruptionTooltip(RunAxesController axes, CorruptionErosionDriver driver)
         {
-            if (axes == null) return "未接入 RunAxesController，无法读取腐化。";
+            if (axes == null) return ConfigUITexts.Character.CorruptionMissing;
 
             int corruption = Mathf.Clamp(axes.Corruption, RunAxesController.AxisMin, RunAxesController.AxisMax);
-            string text = "腐化（红轴）：0~" + FormatInt(RunAxesController.AxisMax)
-                          + "，30% / 60% 触发技能槽侵蚀，85% 触发深渊突变。";
-            text += "\n当前：" + FormatInt(corruption) + "（" + CorruptionStage(corruption) + "）";
-            text += "\n侵蚀阈值：30% " + TierState(corruption, CorruptionErosionDriver.TierFirstErosion, driver)
-                    + "｜60% " + TierState(corruption, CorruptionErosionDriver.TierSecondErosion, driver)
-                    + "｜85% " + TierState(corruption, CorruptionErosionDriver.TierMutation, driver);
+            string text = UIText.Format(ConfigUITexts.Character.CorruptionFormulaHint, FormatInt(RunAxesController.AxisMax));
+            text += UIText.Format(ConfigUITexts.Character.CorruptionCurrentLine, FormatInt(corruption), CorruptionStage(corruption));
+            text += UIText.Format(ConfigUITexts.Character.CorruptionThresholdLine,
+                TierState(corruption, CorruptionErosionDriver.TierFirstErosion, driver),
+                TierState(corruption, CorruptionErosionDriver.TierSecondErosion, driver),
+                TierState(corruption, CorruptionErosionDriver.TierMutation, driver));
 
             if (driver != null)
             {
-                text += "\n已侵蚀技能槽：" + FormatInt(driver.ErodedSlotCount) + " / " + FormatInt(CorruptionErosionDriver.SlotCount);
-                text += "\n已生效突变：" + FormatInt(driver.AppliedMutations != null ? driver.AppliedMutations.Count : 0);
+                text += UIText.Format(ConfigUITexts.Character.CorruptionErodedSlotsLine,
+                    FormatInt(driver.ErodedSlotCount), FormatInt(CorruptionErosionDriver.SlotCount));
+                text += UIText.Format(ConfigUITexts.Character.CorruptionMutationsLine,
+                    FormatInt(driver.AppliedMutations != null ? driver.AppliedMutations.Count : 0));
             }
 
             if (axes.PermanentCorruptionFloor > 0)
             {
-                text += "\n永久腐化下限：" + FormatInt(axes.PermanentCorruptionFloor) + "%";
+                text += UIText.Format(ConfigUITexts.Character.CorruptionFloorLine, FormatInt(axes.PermanentCorruptionFloor));
             }
 
             return text;
@@ -689,45 +708,52 @@ namespace Rouge.Battle.UI
         public static string CorruptionTierText(RunAxesController axes, CorruptionErosionDriver driver)
         {
             int corruption = axes != null ? Mathf.Clamp(axes.Corruption, 0, RunAxesController.AxisMax) : 0;
-            string text = "30% 技能槽侵蚀：" + TierState(corruption, CorruptionErosionDriver.TierFirstErosion, driver);
-            text += "｜60% 第二槽侵蚀：" + TierState(corruption, CorruptionErosionDriver.TierSecondErosion, driver);
-            text += "\n85% 深渊突变：" + TierState(corruption, CorruptionErosionDriver.TierMutation, driver);
-            if (axes == null) text += "（未接入 RunAxesController）";
+            string text = UIText.Format(ConfigUITexts.Character.CorruptionTierFirstLine,
+                TierState(corruption, CorruptionErosionDriver.TierFirstErosion, driver));
+            text += UIText.Format(ConfigUITexts.Character.CorruptionTierSecondLine,
+                TierState(corruption, CorruptionErosionDriver.TierSecondErosion, driver));
+            text += UIText.Format(ConfigUITexts.Character.CorruptionTierMutationLine,
+                TierState(corruption, CorruptionErosionDriver.TierMutation, driver));
+            if (axes == null) text += ConfigUITexts.Character.CorruptionNoAxesSuffix;
             return text;
         }
 
         private static string TierState(int corruption, int tier, CorruptionErosionDriver driver)
         {
             bool fired = driver != null ? driver.HasFiredTier(tier) : corruption >= tier;
-            return fired ? "已触发" : "未触发";
+            return fired ? ConfigUITexts.Character.TierTriggered : ConfigUITexts.Character.TierNotTriggered;
         }
 
         // ───────────────────────────── 赐福 / 突变续写 ─────────────────────────────
 
         public static string BlessingTooltip(BlessingDefinitionSO blessing)
         {
-            if (blessing == null) return "无效的赐福定义。";
+            if (blessing == null) return ConfigUITexts.Character.BlessingInvalid;
 
             string text = blessing.Description;
-            if (string.IsNullOrEmpty(text)) text = "（无描述）";
+            if (string.IsNullOrEmpty(text)) text = ConfigUITexts.Character.TooltipNoDescription;
 
-            text += "\n品质：" + GetRarityLabel(blessing.Rarity);
-            text += "\n效果：" + DescribeModifiers(blessing.Modifiers);
-            if (blessing.CorruptionGain != 0) text += "\n代价：腐化 +" + FormatInt(blessing.CorruptionGain);
-            if (blessing.IsEvilPantheon) text += "\n来源：邪神赐福";
+            text += UIText.Format(ConfigUITexts.Character.BlessingQualityLine, GetRarityLabel(blessing.Rarity));
+            text += UIText.Format(ConfigUITexts.Character.TooltipEffectLine, DescribeModifiers(blessing.Modifiers));
+            if (blessing.CorruptionGain != 0)
+            {
+                text += UIText.Format(ConfigUITexts.Character.BlessingCorruptionLine, FormatInt(blessing.CorruptionGain));
+            }
+
+            if (blessing.IsEvilPantheon) text += ConfigUITexts.Character.BlessingEvilSourceLine;
             return text;
         }
 
         public static string MutationTooltip(AbyssMutationSO mutation)
         {
-            if (mutation == null) return "无效的深渊突变。";
+            if (mutation == null) return ConfigUITexts.Character.MutationInvalid;
 
             string text = mutation.description;
-            if (string.IsNullOrEmpty(text)) text = "（无描述）";
+            if (string.IsNullOrEmpty(text)) text = ConfigUITexts.Character.TooltipNoDescription;
 
-            text += "\n类型：" + mutation.KindDisplayName;
-            text += "\n效果：" + mutation.BuildEffectText();
-            text += "\n层数上限：" + FormatInt(mutation.MaxStacks);
+            text += UIText.Format(ConfigUITexts.Character.MutationTypeLine, mutation.KindDisplayName);
+            text += UIText.Format(ConfigUITexts.Character.TooltipEffectLine, mutation.BuildEffectText());
+            text += UIText.Format(ConfigUITexts.Character.MutationMaxStacksLine, FormatInt(mutation.MaxStacks));
             return text;
         }
 
@@ -817,7 +843,15 @@ namespace Rouge.Battle.UI
         private const int StatDefense = 4;
         private const int StatWeight = 5;
 
-        private static readonly string[] StatTitles = { "生命", "攻击", "移速", "技能冷却", "防御", "负重" };
+        private static readonly string[] StatTitles =
+        {
+            ConfigUITexts.Character.StatTitleHp,
+            ConfigUITexts.Character.StatTitleAttack,
+            ConfigUITexts.Character.StatKindMoveSpeed,
+            ConfigUITexts.Character.StatKindSkillCooldown,
+            ConfigUITexts.Character.StatKindDefense,
+            ConfigUITexts.Character.StatTitleWeight,
+        };
 
         // 自建行的版式常量：右侧徽标宽度，以及标题/说明文本向右缩进的量（徽标宽度 + 间隙）。
         private const float RowBadgeWidth = 150f;
@@ -1059,7 +1093,7 @@ namespace Rouge.Battle.UI
         {
             if (index < 0 || index >= erosionModels.Count) return string.Empty;
             string name = ResolveAffixName(erosionModels[index]);
-            return BattleStatFormat.GetSlotLabel(erosionSlots[index]) + " 槽 · " + name;
+            return UIText.Format(ConfigUITexts.Character.ErosionSlotLine, BattleStatFormat.GetSlotLabel(erosionSlots[index]), name);
         }
 
         public string GetErosionTooltip(int index)
@@ -1145,7 +1179,7 @@ namespace Rouge.Battle.UI
 
             if (pageHintText != null && string.IsNullOrEmpty(pageHintText.text))
             {
-                pageHintText.text = "Esc 返回背包";
+                pageHintText.text = ConfigUITexts.Character.HintBackToBag;
             }
 
             // 默认收起：只关 CanvasGroup，不 SetActive(false)，节点常驻激活以便随时切回本页。
@@ -1825,8 +1859,13 @@ namespace Rouge.Battle.UI
                     blessingModels.Add(blessing);
 
                     string badge = BattleStatFormat.GetRarityLabel(blessing.Rarity);
-                    if (blessing.CorruptionGain > 0) badge += " · 腐化 +" + BattleStatFormat.FormatInt(blessing.CorruptionGain);
-                    if (blessing.IsEvilPantheon) badge += " · 邪神";
+                    if (blessing.CorruptionGain > 0)
+                    {
+                        badge += UIText.Format(ConfigUITexts.Character.BlessingCorruptionBadge,
+                            BattleStatFormat.FormatInt(blessing.CorruptionGain));
+                    }
+
+                    if (blessing.IsEvilPantheon) badge += ConfigUITexts.Character.BlessingEvilBadge;
 
                     items.Add(new RowContent(
                         blessing.DisplayName,
@@ -1837,7 +1876,7 @@ namespace Rouge.Battle.UI
                 }
             }
 
-            SetHeader(blessingHeaderText, "已接受赐福", blessingModels.Count);
+            SetHeader(blessingHeaderText, ConfigUITexts.Character.BlessingHeader, blessingModels.Count);
             ApplyRows(
                 items,
                 blessingContainer,
@@ -1845,7 +1884,7 @@ namespace Rouge.Battle.UI
                 blessingRows,
                 blessingEmptyText,
                 blessingListText,
-                "尚未接受赐福（战斗段落结束后的三选一）");
+                ConfigUITexts.Character.BlessingEmpty);
         }
 
         private void RebuildErosion()
@@ -1869,11 +1908,13 @@ namespace Rouge.Battle.UI
                     erosionSlots.Add(slot);
 
                     string badge = modifier.corruptionCost > 0
-                        ? "腐化 +" + BattleStatFormat.FormatInt(modifier.corruptionCost)
-                        : "已侵蚀";
+                        ? UIText.Format(ConfigUITexts.Character.ErosionCorruptionBadge,
+                            BattleStatFormat.FormatInt(modifier.corruptionCost))
+                        : ConfigUITexts.Character.ErosionErodedBadge;
 
                     items.Add(new RowContent(
-                        BattleStatFormat.GetSlotLabel(slot) + " 槽 · " + ResolveAffixName(modifier),
+                        UIText.Format(ConfigUITexts.Character.ErosionSlotLine, BattleStatFormat.GetSlotLabel(slot),
+                            ResolveAffixName(modifier)),
                         BattleStatFormat.DescribeErosionModifier(modifier),
                         badge,
                         BuildErosionTooltip(modifier),
@@ -1881,7 +1922,7 @@ namespace Rouge.Battle.UI
                 }
             }
 
-            SetHeader(erosionHeaderText, "腐化词条 · 技能侵蚀", erosionModels.Count);
+            SetHeader(erosionHeaderText, ConfigUITexts.Character.ErosionHeader, erosionModels.Count);
             ApplyRows(
                 items,
                 erosionContainer,
@@ -1889,7 +1930,7 @@ namespace Rouge.Battle.UI
                 erosionRows,
                 erosionEmptyText,
                 erosionListText,
-                "尚未发生技能侵蚀（腐化 30% / 60% 时触发）");
+                ConfigUITexts.Character.ErosionEmpty);
         }
 
         private void RebuildMutations()
@@ -1910,14 +1951,16 @@ namespace Rouge.Battle.UI
                     mutationModels.Add(mutation);
                     items.Add(new RowContent(
                         mutation.DisplayName,
-                        mutation.KindDisplayName + "｜" + mutation.BuildEffectText(),
-                        "层数上限 " + BattleStatFormat.FormatInt(mutation.MaxStacks),
+                        UIText.Format(ConfigUITexts.Character.MutationEffectLine, mutation.KindDisplayName,
+                            mutation.BuildEffectText()),
+                        UIText.Format(ConfigUITexts.Character.MutationMaxStacksBadge,
+                            BattleStatFormat.FormatInt(mutation.MaxStacks)),
                         BattleStatFormat.MutationTooltip(mutation),
                         new Color(0.72f, 0.48f, 0.95f)));
                 }
             }
 
-            SetHeader(mutationHeaderText, "深渊突变", mutationModels.Count);
+            SetHeader(mutationHeaderText, ConfigUITexts.Character.MutationHeader, mutationModels.Count);
             ApplyRows(
                 items,
                 mutationContainer,
@@ -1925,13 +1968,13 @@ namespace Rouge.Battle.UI
                 mutationRows,
                 mutationEmptyText,
                 mutationListText,
-                "尚未触发深渊突变（腐化 85% 时三选一）");
+                ConfigUITexts.Character.MutationEmpty);
         }
 
         private void SetHeader(TMP_Text header, string prefix, int count)
         {
             if (header == null) return;
-            header.text = prefix + "（" + BattleStatFormat.FormatInt(count) + "）";
+            header.text = UIText.Format(ConfigUITexts.Common.HeaderCount, prefix, BattleStatFormat.FormatInt(count));
         }
 
         private void ApplyRows(
@@ -2043,15 +2086,26 @@ namespace Rouge.Battle.UI
                 if (affix != null && !string.IsNullOrEmpty(affix.DisplayName)) return affix.DisplayName;
             }
 
-            return string.IsNullOrEmpty(modifier.affixId) ? "未知词条" : modifier.affixId;
+            return string.IsNullOrEmpty(modifier.affixId) ? ConfigUITexts.Character.ErosionUnknown : modifier.affixId;
         }
 
         private string BuildErosionTooltip(in SkillErosionModifier modifier)
         {
-            string text = string.IsNullOrEmpty(modifier.description) ? "（该词条没有描述文本）" : modifier.description;
-            text += "\n效果：" + BattleStatFormat.DescribeErosionModifier(modifier);
-            if (!string.IsNullOrEmpty(modifier.affixId)) text += "\n词条 ID：" + modifier.affixId;
-            if (modifier.corruptionCost > 0) text += "\n额外代价：腐化 +" + BattleStatFormat.FormatInt(modifier.corruptionCost);
+            string text = string.IsNullOrEmpty(modifier.description)
+                ? ConfigUITexts.Character.ErosionNoDescription
+                : modifier.description;
+            text += UIText.Format(ConfigUITexts.Character.TooltipEffectLine, BattleStatFormat.DescribeErosionModifier(modifier));
+            if (!string.IsNullOrEmpty(modifier.affixId))
+            {
+                text += UIText.Format(ConfigUITexts.Character.ErosionIdLine, modifier.affixId);
+            }
+
+            if (modifier.corruptionCost > 0)
+            {
+                text += UIText.Format(ConfigUITexts.Character.ErosionExtraCostLine,
+                    BattleStatFormat.FormatInt(modifier.corruptionCost));
+            }
+
             return text;
         }
 
@@ -2072,7 +2126,7 @@ namespace Rouge.Battle.UI
                 TextMeshProUGUI caption = CreateText(
                     "Title",
                     root,
-                    "角色详情",
+                    ConfigUITexts.Character.Title,
                     28f,
                     new Color(0.96f, 0.93f, 0.84f),
                     TextAlignmentOptions.Left);
@@ -2090,7 +2144,7 @@ namespace Rouge.Battle.UI
                 closeButton = CreateButton(
                     "CloseButton",
                     root,
-                    "关闭 (Esc)",
+                    ConfigUITexts.Character.Close,
                     new Vector2(1f, 1f),
                     new Vector2(1f, 1f),
                     new Vector2(-24f, -26f),
@@ -2142,7 +2196,7 @@ namespace Rouge.Battle.UI
                 attributesTabButton = CreateButton(
                     "AttributesTab",
                     root,
-                    "属性",
+                    ConfigUITexts.Character.TabAttributes,
                     new Vector2(0f, 1f),
                     new Vector2(0f, 1f),
                     new Vector2(28f, -86f),
@@ -2156,7 +2210,7 @@ namespace Rouge.Battle.UI
                 skillTreeTabButton = CreateButton(
                     "SkillTreeTab",
                     root,
-                    "技能树",
+                    ConfigUITexts.Character.TabSkilltree,
                     new Vector2(0f, 1f),
                     new Vector2(0f, 1f),
                     new Vector2(156f, -86f),
@@ -2172,7 +2226,7 @@ namespace Rouge.Battle.UI
         private void BuildFallbackAttributes(RectTransform leftColumn)
         {
             TextMeshProUGUI statsHeader = CreateText(
-                "StatsHeader", leftColumn, "基础属性", 18f, new Color(0.86f, 0.88f, 0.75f), TextAlignmentOptions.Left);
+                "StatsHeader", leftColumn, ConfigUITexts.Character.AttributesHeader, 18f, new Color(0.86f, 0.88f, 0.75f), TextAlignmentOptions.Left);
             SetAnchoredRow(statsHeader.rectTransform, -4f, 24f);
 
             for (int i = 0; i < StatCount; i++)
@@ -2195,13 +2249,13 @@ namespace Rouge.Battle.UI
             }
 
             TextMeshProUGUI axesHeader = CreateText(
-                "AxesHeader", leftColumn, "状态", 18f, new Color(0.86f, 0.88f, 0.75f), TextAlignmentOptions.Left);
+                "AxesHeader", leftColumn, ConfigUITexts.Character.AxesHeader, 18f, new Color(0.86f, 0.88f, 0.75f), TextAlignmentOptions.Left);
             SetAnchoredRow(axesHeader.rectTransform, -324f, 24f);
 
             sanityFill = BuildAxisBlock(
                 leftColumn,
                 -352f,
-                "理智（蓝）",
+                ConfigUITexts.Character.SanityAxisLabel,
                 new Color(0.32f, 0.62f, 0.95f),
                 out sanityValueText,
                 out sanityStageText);
@@ -2209,7 +2263,7 @@ namespace Rouge.Battle.UI
             corruptionFill = BuildAxisBlock(
                 leftColumn,
                 -428f,
-                "腐化（红）",
+                ConfigUITexts.Character.CorruptionAxisLabel,
                 new Color(0.86f, 0.26f, 0.34f),
                 out corruptionValueText,
                 out corruptionStageText);
@@ -2283,7 +2337,7 @@ namespace Rouge.Battle.UI
             {
                 blessingHeaderText = blessingHeaderText != null
                     ? blessingHeaderText
-                    : CreateText("BlessingHeader", rightColumn, "已接受赐福（0）", 17f,
+                    : CreateText("BlessingHeader", rightColumn, ConfigUITexts.Character.BlessingHeaderPlaceholder, 17f,
                         new Color(0.90f, 0.86f, 0.66f), TextAlignmentOptions.Left);
 
                 blessingContainer = BuildListBlock(rightColumn, blessingHeaderText, 0.60f, 1f, out blessingEmptyText);
@@ -2293,7 +2347,7 @@ namespace Rouge.Battle.UI
             {
                 erosionHeaderText = erosionHeaderText != null
                     ? erosionHeaderText
-                    : CreateText("ErosionHeader", rightColumn, "腐化词条 · 技能侵蚀（0）", 17f,
+                    : CreateText("ErosionHeader", rightColumn, ConfigUITexts.Character.ErosionHeaderPlaceholder, 17f,
                         new Color(0.90f, 0.72f, 0.68f), TextAlignmentOptions.Left);
 
                 erosionContainer = BuildListBlock(rightColumn, erosionHeaderText, 0.32f, 0.58f, out erosionEmptyText);
@@ -2303,7 +2357,7 @@ namespace Rouge.Battle.UI
             {
                 mutationHeaderText = mutationHeaderText != null
                     ? mutationHeaderText
-                    : CreateText("MutationHeader", rightColumn, "深渊突变（0）", 17f,
+                    : CreateText("MutationHeader", rightColumn, ConfigUITexts.Character.MutationHeaderPlaceholder, 17f,
                         new Color(0.80f, 0.72f, 0.94f), TextAlignmentOptions.Left);
 
                 mutationContainer = BuildListBlock(rightColumn, mutationHeaderText, 0f, 0.30f, out mutationEmptyText);
@@ -2373,7 +2427,7 @@ namespace Rouge.Battle.UI
             fallbackSkillTreePage = page.gameObject;
 
             TextMeshProUGUI header = CreateText(
-                "Header", page, "技能树", 20f, new Color(0.90f, 0.86f, 0.66f), TextAlignmentOptions.Left);
+                "Header", page, ConfigUITexts.Character.TabSkilltree, 20f, new Color(0.90f, 0.86f, 0.66f), TextAlignmentOptions.Left);
             header.rectTransform.anchorMin = new Vector2(0f, 1f);
             header.rectTransform.anchorMax = new Vector2(1f, 1f);
             header.rectTransform.offsetMin = new Vector2(28f, -46f);
@@ -2382,8 +2436,7 @@ namespace Rouge.Battle.UI
             TextMeshProUGUI notice = CreateText(
                 "Notice",
                 page,
-                SkillTreePlaceholderUI.PlaceholderNotice + "\n\n（技能树节点由场景构建器接入 SkillTreePlaceholderUI；"
-                + "本面板只负责页签切换与展示。）",
+                SkillTreePlaceholderUI.PlaceholderNotice + ConfigUITexts.Character.SkilltreeBuilderNote,
                 15f,
                 new Color(0.74f, 0.76f, 0.82f),
                 TextAlignmentOptions.TopLeft);

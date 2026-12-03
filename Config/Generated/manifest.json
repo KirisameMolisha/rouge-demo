@@ -3,7 +3,7 @@
   "schemaModule": "Config/tools/config_schema.py",
   "schemaVersion": 1,
   "workbook": "Config/Rouge_Config.xlsx",
-  "workbookSha256": "166dcb1769a1ab03dc6af6a818843f52ca6eb593b18590de0d8cc3ba4ee8690d",
+  "workbookSha256": "3200ee47f78c47a0a62e8f01efe1d3d7cec008c696e7f9f1110a63b9a0fe9a37",
   "jsonFormat": {
     "sort_keys": false,
     "ensure_ascii": false,
@@ -11,7 +11,7 @@
     "newline": "LF"
   },
   "tableCount": 13,
-  "totalRows": 241,
+  "totalRows": 828,
   "tables": [
     {
       "file": "items.json",
@@ -100,9 +100,9 @@
     {
       "file": "ui_texts.json",
       "sheet": "14_UI文案",
-      "rowCount": 127,
-      "sha256": "2cbf1dd05a9b080618e9532ccf49d0bde1cfdf6ac5e55d15782d3e714357a790",
-      "bytes": 27116
+      "rowCount": 714,
+      "sha256": "5976a90fa90161fc24c14a4bde2b611f9e80a09c2d611008e392e618a687d728",
+      "bytes": 152229
     }
   ]
 }

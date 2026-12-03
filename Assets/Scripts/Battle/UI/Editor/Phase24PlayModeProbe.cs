@@ -533,8 +533,8 @@ namespace Rouge.EditorTools
                 "HP=" + _char.HpLabel + " ATK=" + _char.AttackLabel + " SPD=" + _char.MoveSpeedLabel + " WEIGHT=" + _char.WeightLabel);
 
             Check("char.axes.real",
-                _char.SanityLabel.Contains("理智") && !_char.SanityLabel.Contains("占位")
-                && _char.CorruptionLabel.Contains("腐化") && !_char.CorruptionLabel.Contains("占位"),
+                _char.SanityLabel.Contains(ConfigUITexts.Hud.SanityFormat.Split(' ')[0]) && !_char.SanityLabel.Contains("占位")
+                && _char.CorruptionLabel.Contains(ConfigUITexts.Hud.CorruptionFormat.Split(' ')[0]) && !_char.CorruptionLabel.Contains("占位"),
                 "sanity=" + _char.SanityLabel + " corruption=" + _char.CorruptionLabel);
 
             // 30 / 60 / 85 阈值状态文案必须真的算出来（不是占位）。

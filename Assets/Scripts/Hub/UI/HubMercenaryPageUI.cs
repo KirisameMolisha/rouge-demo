@@ -86,9 +86,11 @@ namespace Rouge.Hub.UI
                 }
             }
 
-            SetSubtitle(
-                "名册 " + total + " 人 · 可出战 " + available + " 人 · 现有 " + service.Supplies + " 物资" +
-                " · 点左侧名册查看详情");
+            SetSubtitle(UIText.Format(
+                ConfigUITexts.Hub.MercenarySubtitle,
+                total,
+                available,
+                service.Supplies));
 
             EnsureSelection(service);
             BuildToolbar(service, available);
@@ -150,7 +152,7 @@ namespace Rouge.Hub.UI
 
             Button recruit = HubUIFactory.AddRowButton(
                 toolbar,
-                "招募新兵 · " + recruitCost + " 物资",
+                UIText.Format(ConfigUITexts.Hub.MercenaryRecruit, recruitCost),
                 232f,
                 canAfford ? HubPalette.ButtonAccent : HubPalette.ButtonDisabled,
                 fontAsset,
@@ -162,8 +164,8 @@ namespace Rouge.Hub.UI
             HubUIFactory.CreateHint(
                 Content,
                 canAfford
-                    ? "招募新兵消耗 " + recruitCost + " 物资，新兵状态为【可用】，并直接进入名册。"
-                    : "物资不足（招募需 " + recruitCost + " 物资）。没有可出战佣兵时，可申请玩家贷款应急招募。",
+                    ? UIText.Format(ConfigUITexts.Hub.MercenaryRecruitHint, recruitCost)
+                    : UIText.Format(ConfigUITexts.Hub.MercenaryRecruitHintPoor, recruitCost),
                 fontAsset,
                 canAfford ? HubPalette.TextDim : HubPalette.Warning,
                 38f);
@@ -172,7 +174,7 @@ namespace Rouge.Hub.UI
             {
                 Button emergency = HubUIFactory.AddRowButton(
                     toolbar,
-                    "应急贷款招募",
+                    ConfigUITexts.Hub.MercenaryEmergencyRecruit,
                     176f,
                     HubPalette.ButtonDanger,
                     fontAsset,
@@ -186,7 +188,7 @@ namespace Rouge.Hub.UI
             {
                 HubUIFactory.CreateHint(
                     Content,
-                    "【警告】当前没有可出战佣兵：可点【应急贷款招募】，由据点垫付招募费并记入玩家欠债；直接出击也会自动触发同样的贷款招募。",
+                    ConfigUITexts.Hub.MercenaryWarningNoMerc,
                     fontAsset,
                     HubPalette.Danger,
                     40f);
@@ -194,7 +196,7 @@ namespace Rouge.Hub.UI
 
             HubUIFactory.CreateHint(
                 Content,
-                "疗养、解雇与除名都在右栏底部【操作】区完成；疗养费用与时长见《疗养院》页。",
+                ConfigUITexts.Hub.MercenaryOpsHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 34f);
@@ -219,8 +221,8 @@ namespace Rouge.Hub.UI
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = true;
 
-            rosterColumn = BuildColumnPanel(columns, "RosterColumn", 0.36f, 280f, "佣兵名册", out rosterContent);
-            detailColumn = BuildColumnPanel(columns, "DetailColumn", 0.64f, 480f, "佣兵详情", out detailContent);
+            rosterColumn = BuildColumnPanel(columns, "RosterColumn", 0.36f, 280f, ConfigUITexts.Hub.MercenaryRosterTitle, out rosterContent);
+            detailColumn = BuildColumnPanel(columns, "DetailColumn", 0.64f, 480f, ConfigUITexts.Hub.MercenaryDetailTitle, out detailContent);
 
             BuildRoster(service);
             BuildDetail(service);
@@ -286,7 +288,7 @@ namespace Rouge.Hub.UI
             {
                 HubUIFactory.CreateHint(
                     rosterContent,
-                    "名册为空。点上方【招募新兵】或【立即应急招募】开始。",
+                    ConfigUITexts.Hub.MercenaryRosterEmpty,
                     fontAsset,
                     HubPalette.Warning,
                     60f);
@@ -331,7 +333,9 @@ namespace Rouge.Hub.UI
             HubUIFactory.AddCell(
                 row,
                 "Name",
-                isActive ? "【出战】" + mercenary.name : mercenary.name,
+                isActive
+                    ? UIText.Format(ConfigUITexts.Hub.MercenaryRosterActivePrefix, mercenary.name)
+                    : mercenary.name,
                 0f,
                 isSelected ? HubPalette.Frame : (isActive ? HubPalette.Accent : HubPalette.Text),
                 TextAlignmentOptions.Left,
@@ -365,7 +369,7 @@ namespace Rouge.Hub.UI
             string detailId = mercenary.id;
             Button detailButton = HubUIFactory.AddRowButton(
                 row,
-                "详情",
+                ConfigUITexts.Hub.MercenaryDetailButton,
                 60f,
                 isSelected ? HubPalette.ButtonAccent : HubPalette.ButtonNormal,
                 fontAsset,
@@ -401,7 +405,7 @@ namespace Rouge.Hub.UI
             {
                 HubUIFactory.CreateHint(
                     detailContent,
-                    "未选中佣兵（或该佣兵已不在名册中）。点左侧名册任意一行查看详情。",
+                    ConfigUITexts.Hub.MercenaryNoSelection,
                     fontAsset,
                     HubPalette.TextFaint,
                     60f);
@@ -419,7 +423,7 @@ namespace Rouge.Hub.UI
         private void BuildDetailHeader(HubDataService service, SaveMercenary mercenary)
         {
             bool isActive = mercenary.id == service.ActiveMercenaryId;
-            HubUIFactory.CreateSectionHeader(detailContent, mercenary.name + (isActive ? " · 出战中" : string.Empty), out _);
+            HubUIFactory.CreateSectionHeader(detailContent, mercenary.name + (isActive ? ConfigUITexts.Hub.MercenaryActiveSuffix : string.Empty), out _);
 
             HubUIFactory.CreateHint(
                 detailContent,
@@ -433,22 +437,31 @@ namespace Rouge.Hub.UI
 
         private void BuildDetailAttributes(HubDataService service, SaveMercenary mercenary)
         {
-            HubUIFactory.CreateSectionHeader(detailContent, "基础属性", out _);
+            HubUIFactory.CreateSectionHeader(detailContent, ConfigUITexts.Hub.MercenarySectionBase, out _);
 
-            AddAttributeRow("等级", "Lv " + mercenary.level);
-            AddAttributeRow("状态", HubMercenaryFormat.StatusText(mercenary), HubMercenaryFormat.StatusColor(mercenary.status));
-            AddAttributeRow("理智", mercenary.sanity + " / 100");
-            AddAttributeRow("腐化", mercenary.corruption + " / 100");
-            AddAttributeRow("永久腐化底", mercenary.permanentCorruptionFloor.ToString());
-            AddAttributeRow("出战位", mercenary.id == service.ActiveMercenaryId ? "当前出战" : "未出战");
-            AddAttributeRow("最大生命", "战斗中基础值 + " + service.WorkshopMaxHpBonus + "（工作台加成）", HubPalette.Success);
-            AddAttributeRow("基础攻击", "—（据点未记录，由战斗内角色数据定义）", HubPalette.TextDim);
-            AddAttributeRow("移动速度", "—（据点未记录，由战斗内角色数据定义）", HubPalette.TextDim);
-            AddAttributeRow("变现加成", HubUIFactory.Percent(service.WorkshopSellBonusRatio) + "（工作台，出售结算时生效）");
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrLevel, UIText.Format(ConfigUITexts.Hub.MercenaryLevelValue, mercenary.level));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrStatus, HubMercenaryFormat.StatusText(mercenary), HubMercenaryFormat.StatusColor(mercenary.status));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrSanity, UIText.Format(ConfigUITexts.Hub.MercenaryValueOver100, mercenary.sanity));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrCorruption, UIText.Format(ConfigUITexts.Hub.MercenaryValueOver100, mercenary.corruption));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrCorruptionFloor, mercenary.permanentCorruptionFloor.ToString());
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrSlot,
+                mercenary.id == service.ActiveMercenaryId
+                    ? ConfigUITexts.Hub.MercenarySlotActive
+                    : ConfigUITexts.Hub.MercenarySlotInactive);
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrMaxHp,
+                UIText.Format(ConfigUITexts.Hub.MercenaryMaxHpValue, service.WorkshopMaxHpBonus),
+                HubPalette.Success);
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrAttack, ConfigUITexts.Hub.MercenaryUnrecorded, HubPalette.TextDim);
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrMove, ConfigUITexts.Hub.MercenaryUnrecorded, HubPalette.TextDim);
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrSellBonus,
+                UIText.Format(ConfigUITexts.Hub.MercenarySellBonusValue, HubUIFactory.Percent(service.WorkshopSellBonusRatio)));
 
             HubUIFactory.CreateHint(
                 detailContent,
-                "说明：佣兵存档只记录等级、经验、理智、腐化等成长字段；生命上限、攻击、移速等战斗基础值由战斗内角色数据定义，据点这里只展示工作台加成，避免出现两处不一致的【假数值】。",
+                ConfigUITexts.Hub.MercenaryStatsHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 100f);
@@ -490,32 +503,32 @@ namespace Rouge.Hub.UI
 
         private void BuildDetailSkills(HubDataService service, SaveMercenary mercenary)
         {
-            HubUIFactory.CreateSectionHeader(detailContent, "技能装配", out _);
+            HubUIFactory.CreateSectionHeader(detailContent, ConfigUITexts.Hub.MercenarySectionSkills, out _);
             HubUIFactory.CreateHint(
                 detailContent,
-                "只能替换 Q / E 两个槽，装配后立即保存；Q 与 E 不能装配同一个技能。",
+                ConfigUITexts.Hub.MercenarySkillsHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 68f);
 
             string qSkillId = ResolveSlotSkillId(mercenary.equippedQSkillId, SaveConstants.DefaultQSkillId);
             string eSkillId = ResolveSlotSkillId(mercenary.equippedESkillId, SaveConstants.DefaultESkillId);
-            BuildSkillSlotRow("Q 键", qSkillId);
-            BuildSkillSlotRow("E 键", eSkillId);
+            BuildSkillSlotRow(ConfigUITexts.Hub.MercenaryKeyQ, qSkillId);
+            BuildSkillSlotRow(ConfigUITexts.Hub.MercenaryKeyE, eSkillId);
 
             IReadOnlyList<string> skillIds = service.AvailableSkillIds;
             if (skillIds == null || skillIds.Count == 0)
             {
                 HubUIFactory.CreateHint(
                     detailContent,
-                    "技能池为空：请检查 Skills 资产与经济配置。",
+                    ConfigUITexts.Hub.MercenarySkillPoolEmpty,
                     fontAsset,
                     HubPalette.Danger,
                     42f);
                 return;
             }
 
-            HubUIFactory.CreateSectionHeader(detailContent, "可用技能池", out _);
+            HubUIFactory.CreateSectionHeader(detailContent, ConfigUITexts.Hub.MercenarySkillPool, out _);
             for (int i = 0; i < skillIds.Count; i++)
             {
                 string skillId = skillIds[i];
@@ -582,15 +595,19 @@ namespace Rouge.Hub.UI
             {
                 // 未解锁：按钮置灰，并在同一行显示门禁说明；旧档已装备时同时标注槽位，避免误以为配置丢失。
                 string equippedSuffix = equippedQ && equippedE
-                    ? " · 已装配 Q/E"
-                    : (equippedQ ? " · 已装配 Q" : (equippedE ? " · 已装配 E" : string.Empty));
-                suffix = equippedSuffix + " · 需在技能树解锁";
+                    ? ConfigUITexts.Hub.MercenaryEquippedBoth
+                    : (equippedQ
+                        ? ConfigUITexts.Hub.MercenaryEquippedQ
+                        : (equippedE ? ConfigUITexts.Hub.MercenaryEquippedE : string.Empty));
+                suffix = equippedSuffix + ConfigUITexts.Hub.MercenaryNeedUnlock;
             }
             else
             {
                 suffix = equippedQ && equippedE
-                    ? " · Q / E 已装配"
-                    : (equippedQ ? " · 已装配 Q" : (equippedE ? " · 已装配 E" : string.Empty));
+                    ? ConfigUITexts.Hub.MercenaryQeEquipped
+                    : (equippedQ
+                        ? ConfigUITexts.Hub.MercenaryEquippedQ
+                        : (equippedE ? ConfigUITexts.Hub.MercenaryEquippedE : string.Empty));
             }
 
             // 技能池行只保留「名字 + 装配按钮」：右栏宽度有限，冷却/伤害改由槽位行展示，避免名称被挤成省略号。
@@ -609,7 +626,7 @@ namespace Rouge.Hub.UI
             string capturedSkillId = skillId;
             Button qButton = HubUIFactory.AddRowButton(
                 row,
-                "装配 Q",
+                ConfigUITexts.Hub.MercenaryAssignQ,
                 80f,
                 !usable || equippedQ ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
                 fontAsset,
@@ -620,7 +637,7 @@ namespace Rouge.Hub.UI
 
             Button eButton = HubUIFactory.AddRowButton(
                 row,
-                "装配 E",
+                ConfigUITexts.Hub.MercenaryAssignE,
                 80f,
                 !usable || equippedE ? HubPalette.ButtonDisabled : HubPalette.ButtonNormal,
                 fontAsset,
@@ -641,7 +658,7 @@ namespace Rouge.Hub.UI
             SaveMercenary mercenary = service.GetMercenary(selectedMercenaryId);
             if (mercenary == null)
             {
-                Toast("该佣兵已不在名册中。", true);
+                Toast(ConfigUITexts.Hub.MercenaryToastGone, true);
                 RequestRefresh();
                 return;
             }
@@ -659,7 +676,7 @@ namespace Rouge.Hub.UI
 
             if (qSkillId == eSkillId)
             {
-                Toast("Q 与 E 不能装配同一个技能。", true);
+                Toast(ConfigUITexts.Hub.MercenaryToastSameSkill, true);
                 return;
             }
 
@@ -700,29 +717,40 @@ namespace Rouge.Hub.UI
             int earnedPoints = Mathf.Max(0, mercenary.skillKillExp) / SkillTreeCatalog.ExpPerSkillPoint;
             int availablePoints = Mathf.Max(0, earnedPoints - spentPoints);
 
-            HubUIFactory.CreateSectionHeader(detailContent, "技能树进度（已解锁 " + unlockedCount + " / " + totalNodes + "）", out _);
+            HubUIFactory.CreateSectionHeader(
+                detailContent,
+                UIText.Format(ConfigUITexts.Hub.MercenarySkilltreeProgress, unlockedCount, totalNodes),
+                out _);
             HubUIFactory.CreateHint(
                 detailContent,
-                "20 节点真技能树：加点在战斗内进行，撤离结算后写回存档；据点只展示永久进度。占位符节点尚未开放。",
+                ConfigUITexts.Hub.MercenarySkilltreeHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 62f);
 
-            AddAttributeRow("技能点", "可用 " + availablePoints + " · 已获得 " + earnedPoints + " · 已消耗 " + spentPoints);
-            AddAttributeRow("累计击杀经验", Mathf.Max(0, mercenary.skillKillExp) + " / 每 " + SkillTreeCatalog.ExpPerSkillPoint + " 经验 1 点");
-            AddAttributeRow("核心节点", unlocked.Contains(SkillTreeCatalog.RootNodeId)
-                ? "已解锁（起始节点 u0）"
-                : "未解锁（进入战斗后自动点亮）");
-            AddAttributeRow("盾卫分支", FormatNodeProgress(ShieldBranchNodeIds, unlocked, availablePoints, ShieldBranchNodeIds.Length));
-            AddAttributeRow("剑术分支", FormatNodeProgress(SwordBranchNodeIds, unlocked, availablePoints, SwordBranchNodeIds.Length));
-            AddAttributeRow("圣光分支", FormatNodeProgress(HolyBranchNodeIds, unlocked, availablePoints, HolyBranchNodeIds.Length));
-            AddAttributeRow("双分支汇聚", FormatNodeProgress(ConvergeBranchNodeIds, unlocked, availablePoints, ConvergeBranchNodeIds.Length));
-            AddAttributeRow("占位节点", SkillTreeCatalog.PlaceholderNodeIds.Count + " 个 · 敬请期待（"
-                + string.Join(" / ", SkillTreeCatalog.PlaceholderNodeIds) + "）");
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrPoints,
+                UIText.Format(ConfigUITexts.Hub.MercenaryPointsValue, availablePoints, earnedPoints, spentPoints));
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrKillExp,
+                UIText.Format(ConfigUITexts.Hub.MercenaryKillExpValue, Mathf.Max(0, mercenary.skillKillExp), SkillTreeCatalog.ExpPerSkillPoint));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrCore, unlocked.Contains(SkillTreeCatalog.RootNodeId)
+                ? ConfigUITexts.Hub.MercenaryCoreUnlocked
+                : ConfigUITexts.Hub.MercenaryCoreLocked);
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryBranchShield, FormatNodeProgress(ShieldBranchNodeIds, unlocked, availablePoints, ShieldBranchNodeIds.Length));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryBranchSword, FormatNodeProgress(SwordBranchNodeIds, unlocked, availablePoints, SwordBranchNodeIds.Length));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryBranchHoly, FormatNodeProgress(HolyBranchNodeIds, unlocked, availablePoints, HolyBranchNodeIds.Length));
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryBranchConverge, FormatNodeProgress(ConvergeBranchNodeIds, unlocked, availablePoints, ConvergeBranchNodeIds.Length));
+            AddAttributeRow(
+                ConfigUITexts.Hub.MercenaryAttrPlaceholderNodes,
+                UIText.Format(
+                    ConfigUITexts.Hub.MercenaryPlaceholderNodesValue,
+                    SkillTreeCatalog.PlaceholderNodeIds.Count,
+                    string.Join(" / ", SkillTreeCatalog.PlaceholderNodeIds)));
 
             HubUIFactory.CreateHint(
                 detailContent,
-                "已解锁节点：" + BuildUnlockedNodeList(unlocked),
+                UIText.Format(ConfigUITexts.Hub.MercenaryUnlockedList, BuildUnlockedNodeList(unlocked)),
                 fontAsset,
                 HubPalette.AccentSoft,
                 96f);
@@ -768,28 +796,35 @@ namespace Rouge.Hub.UI
             string state;
             if (reachableCount > 0 && unlockedCount >= reachableCount)
             {
-                state = "分支完成";
+                state = ConfigUITexts.Hub.MercenaryStateDone;
             }
             else if (unlockableCount > 0)
             {
-                state = "可解锁 " + unlockableCount;
+                state = UIText.Format(ConfigUITexts.Hub.MercenaryStateUnlockable, unlockableCount);
             }
             else if (affordableMissing > 0)
             {
-                state = "技能点不足";
+                state = ConfigUITexts.Hub.MercenaryStateNoPoints;
             }
             else
             {
-                state = "未满足前置";
+                state = ConfigUITexts.Hub.MercenaryStatePrereq;
             }
 
-            string placeholderNote = total > reachableCount ? "（另 " + (total - reachableCount) + " 个占位）" : string.Empty;
-            return "已解锁 " + unlockedCount + " / " + reachableCount + placeholderNote + " · " + state;
+            string placeholderNote = total > reachableCount
+                ? UIText.Format(ConfigUITexts.Hub.MercenaryPlaceholderNote, total - reachableCount)
+                : string.Empty;
+            return UIText.Format(
+                ConfigUITexts.Hub.MercenaryNodeProgress,
+                unlockedCount,
+                reachableCount,
+                placeholderNote,
+                state);
         }
 
         private static string BuildUnlockedNodeList(HashSet<string> unlocked)
         {
-            if (unlocked.Count == 0) return "（无，战斗内加点并撤离后会同步到此）";
+            if (unlocked.Count == 0) return ConfigUITexts.Hub.MercenaryUnlockedEmpty;
 
             System.Text.StringBuilder builder = new System.Text.StringBuilder();
             for (int i = 0; i < SkillTreeCatalog.Nodes.Count; i++)
@@ -807,24 +842,26 @@ namespace Rouge.Hub.UI
 
         private void BuildDetailHistory(SaveMercenary mercenary)
         {
-            HubUIFactory.CreateSectionHeader(detailContent, "历史战绩", out _);
+            HubUIFactory.CreateSectionHeader(detailContent, ConfigUITexts.Hub.MercenarySectionHistory, out _);
             HubUIFactory.CreateHint(
                 detailContent,
-                "存档目前只记录等级与经验，出击 / 撤离 / 阵亡次数将由 M5 战绩系统接入后展示。",
+                ConfigUITexts.Hub.MercenaryHistoryHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 68f);
-            AddAttributeRow("疗养剩余", mercenary.status == MercenaryStatus.Recovering
-                ? (mercenary.recoveryRunsRemaining > 0 ? mercenary.recoveryRunsRemaining + " 局" : "即将回归")
-                : "—");
-            AddAttributeRow("累计经验", mercenary.experience.ToString());
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrRecovery, mercenary.status == MercenaryStatus.Recovering
+                ? (mercenary.recoveryRunsRemaining > 0
+                    ? UIText.Format(ConfigUITexts.Hub.MercenaryRecoveryRuns, mercenary.recoveryRunsRemaining)
+                    : ConfigUITexts.Hub.MercenaryReturning)
+                : ConfigUITexts.Common.PlaceholderDash);
+            AddAttributeRow(ConfigUITexts.Hub.MercenaryAttrTotalExp, mercenary.experience.ToString());
         }
 
         // ── 右栏：操作 ────────────────────────────────────────────────────────
 
         private void BuildDetailActions(HubDataService service, SaveMercenary mercenary)
         {
-            HubUIFactory.CreateSectionHeader(detailContent, "操作", out _);
+            HubUIFactory.CreateSectionHeader(detailContent, ConfigUITexts.Hub.MercenarySectionActions, out _);
 
             bool canDeploy = mercenary.CanDeploy() && mercenary.id != service.ActiveMercenaryId;
             bool canDismiss = mercenary.status == MercenaryStatus.Available || mercenary.status == MercenaryStatus.Recovering;
@@ -835,29 +872,33 @@ namespace Rouge.Hub.UI
             string capturedName = mercenary.name;
 
             BuildActionRow(
-                isActive ? "当前出战" : "设为出战",
+                isActive ? ConfigUITexts.Hub.MercenaryActionActive : ConfigUITexts.Hub.MercenaryActionSetActive,
                 HubPalette.ButtonAccent,
                 () => OnSetActive(capturedId, capturedName),
                 canDeploy,
-                isActive ? "该佣兵已是当前出战佣兵。" : (canDeploy ? "设为出战后，出击会带上该佣兵的技能与状态。" : "该佣兵当前不可出战：" + HubMercenaryFormat.DeployBlockedReason(mercenary) + "。"));
+                isActive
+                    ? ConfigUITexts.Hub.MercenaryHintAlreadyActive
+                    : (canDeploy
+                        ? ConfigUITexts.Hub.MercenaryHintSetActive
+                        : UIText.Format(ConfigUITexts.Hub.MercenaryHintCannotDeploy, HubMercenaryFormat.DeployBlockedReason(mercenary))));
 
             BuildActionRow(
-                "解雇",
+                ConfigUITexts.Hub.MercenaryActionDismiss,
                 HubPalette.ButtonNormal,
                 () => OnDismiss(capturedId, capturedName),
                 canDismiss,
-                canDismiss ? "解雇后名册条目删除，不退还任何物资。" : "疯狂滞留 / 篡夺滞留 / 真死需要使用【放弃除名】。");
+                canDismiss ? ConfigUITexts.Hub.MercenaryHintDismiss : ConfigUITexts.Hub.MercenaryHintDismissBlocked);
 
             BuildActionRow(
-                "放弃除名",
+                ConfigUITexts.Hub.MercenaryActionPurge,
                 HubPalette.ButtonDanger,
                 () => OnPurge(capturedId, capturedName),
                 canPurge,
-                canPurge ? "仅对无法出战的滞留佣兵可用，除名不可恢复。" : "只有疯狂滞留 / 篡夺滞留 / 真死的佣兵可以除名。");
+                canPurge ? ConfigUITexts.Hub.MercenaryHintPurge : ConfigUITexts.Hub.MercenaryHintPurgeBlocked);
 
             HubUIFactory.CreateHint(
                 detailContent,
-                "疗养入口已独立到《疗养院》页签：在那里选择【可用】状态的佣兵送往疗养，费用、局数与理智 / 腐化收益统一在那边展示。",
+                ConfigUITexts.Hub.MercenaryHintSanatorium,
                 fontAsset,
                 HubPalette.TextFaint,
                 96f);
@@ -943,7 +984,7 @@ namespace Rouge.Hub.UI
             }
 
             HubOperationResult result = service.SetActiveMercenary(mercenaryId);
-            Toast(result.Success ? mercenaryName + " 已设为出战佣兵。" : result.Message, !result.Success);
+            Toast(result.Success ? UIText.Format(ConfigUITexts.Hub.MercenaryToastActiveSet, mercenaryName) : result.Message, !result.Success);
             RequestRefresh();
         }
 
@@ -956,10 +997,10 @@ namespace Rouge.Hub.UI
             }
 
             Confirm(
-                "解雇佣兵",
-                "将永久解雇 " + mercenaryName + "，不退还任何物资（疗养中的治疗费同样不退）。\n\n是否确认解雇？",
-                "确认解雇",
-                "取消",
+                ConfigUITexts.Hub.MercenaryDismissTitle,
+                UIText.Format(ConfigUITexts.Hub.MercenaryDismissBody, mercenaryName),
+                ConfigUITexts.Hub.MercenaryDismissOk,
+                ConfigUITexts.Common.Cancel,
                 () =>
                 {
                     HubOperationResult result = service.DismissMercenary(mercenaryId);
@@ -977,10 +1018,10 @@ namespace Rouge.Hub.UI
             }
 
             Confirm(
-                "放弃除名",
-                mercenaryName + " 已处于无法出战的状态。除名视为永久丧失，名册条目将被删除，无法恢复。\n\n是否确认除名？",
-                "确认除名",
-                "取消",
+                ConfigUITexts.Hub.MercenaryPurgeTitle,
+                UIText.Format(ConfigUITexts.Hub.MercenaryPurgeBody, mercenaryName),
+                ConfigUITexts.Hub.MercenaryPurgeOk,
+                ConfigUITexts.Common.Cancel,
                 () =>
                 {
                     HubOperationResult result = service.PurgeMercenary(mercenaryId);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using Rouge.Battle.Run;
+using Rouge.Core.Data;
 using Rouge.Save;
 using Rouge.UI;
 using UnityEngine;
@@ -243,11 +244,11 @@ public class SaveSlotPanelUI : UIPanel
         SaveOperationResult result = presenter.CreateSlot(slotIndex);
         if (!result.Success)
         {
-            ShowToast("创建失败：" + result.Message);
+            ShowToast(UIText.Format(ConfigUITexts.Mainmenu.SaveslotCreateFailed, result.Message));
             return;
         }
 
-        ShowToast("已创建第 " + (slotIndex + 1) + " 个存档");
+        ShowToast(UIText.Format(ConfigUITexts.Mainmenu.SaveslotCreated, slotIndex + 1));
 
         // M4-Wave1-B1：新建存档 = 开始新游戏，走与「继续」相同的读档 → 写入会话 → 进入据点流程。
         presenter.RequestContinue(slotIndex);
@@ -266,16 +267,16 @@ public class SaveSlotPanelUI : UIPanel
         {
             // 场景里没有确认弹窗时退化为一键删除，保证流程可用
             SaveOperationResult direct = presenter.DeleteSlot(slotIndex);
-            ShowToast(direct.Success ? "已删除存档" : "删除失败：" + direct.Message);
+            ShowToast(direct.Success ? ConfigUITexts.Mainmenu.SaveslotDeleted : UIText.Format(ConfigUITexts.Mainmenu.SaveslotDeleteFailed, direct.Message));
             return;
         }
 
         pendingDeleteSlot = slotIndex;
 
-        if (confirmTitle != null) confirmTitle.text = "删除存档";
+        if (confirmTitle != null) confirmTitle.text = ConfigUITexts.Mainmenu.SaveslotDeleteTitle;
         if (confirmMessage != null)
         {
-            confirmMessage.text = "确定删除第 " + (slotIndex + 1) + " 个槽位的存档吗？删除后不可恢复。";
+            confirmMessage.text = UIText.Format(ConfigUITexts.Mainmenu.SaveslotDeleteConfirm, slotIndex + 1);
         }
 
         confirmPopup.SetActive(true);
@@ -286,7 +287,7 @@ public class SaveSlotPanelUI : UIPanel
         if (pendingDeleteSlot >= 0 && presenter != null)
         {
             SaveOperationResult result = presenter.DeleteSlot(pendingDeleteSlot);
-            ShowToast(result.Success ? "已删除存档" : "删除失败：" + result.Message);
+            ShowToast(result.Success ? ConfigUITexts.Mainmenu.SaveslotDeleted : UIText.Format(ConfigUITexts.Mainmenu.SaveslotDeleteFailed, result.Message));
         }
 
         HideConfirm();

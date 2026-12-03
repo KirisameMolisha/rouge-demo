@@ -207,18 +207,24 @@ namespace Rouge.Battle.UI
                 return;
             }
 
-            string hpLine = "生命：— / —";
+            string hpLine = ConfigUITexts.Inventory.HpPlaceholder;
             if (health != null)
             {
-                hpLine = "生命：" + Mathf.Max(0, health.CurrentHp) + " / " + Mathf.Max(1, health.MaxHp);
+                hpLine = UIText.Format(
+                    ConfigUITexts.Hud.HpFormat,
+                    Mathf.Max(0, health.CurrentHp),
+                    Mathf.Max(1, health.MaxHp));
             }
 
-            string weightLine = "当前总重：0 / 0（0%）";
+            string weightLine = ConfigUITexts.Inventory.WeightPlaceholder;
             if (inventory != null)
             {
                 int percent = Mathf.RoundToInt(inventory.WeightRatio * 100f);
-                weightLine = "当前总重：" + FormatWeight(inventory.CurrentTotalWeight) + " / " +
-                             FormatWeight(inventory.MaxWeight) + "（" + percent + "%）";
+                weightLine = UIText.Format(
+                    ConfigUITexts.Inventory.CurrentWeight,
+                    FormatWeight(inventory.CurrentTotalWeight),
+                    FormatWeight(inventory.MaxWeight),
+                    percent);
             }
 
             statText.text = hpLine + "\n" +
@@ -277,18 +283,23 @@ namespace Rouge.Battle.UI
             }
 
             int weightPercent = Mathf.RoundToInt(inventory.WeightRatio * 100f);
-            string text = "占格：" + inventory.UsedSlots + "/" + inventory.Capacity +
-                          " · 总重量：" + FormatWeight(inventory.CurrentTotalWeight) + "/" +
-                          FormatWeight(inventory.MaxWeight) + "（" + weightPercent + "%）";
+            string text = UIText.Format(
+                              ConfigUITexts.Inventory.SlotsWeight,
+                              inventory.UsedSlots,
+                              inventory.Capacity,
+                              FormatWeight(inventory.CurrentTotalWeight),
+                              FormatWeight(inventory.MaxWeight))
+                          + UIText.Format(ConfigUITexts.Inventory.WeightPercentSuffix, weightPercent);
 
             if (inventory.IsWeightCapped)
             {
-                text += " · 已达负重上限（100%）：无法继续拾取";
+                text += ConfigUITexts.Inventory.WeightCappedLine;
             }
             else if (inventory.IsOverweight)
             {
-                text += " · 负重过高：移动速度 -" +
-                        Mathf.RoundToInt((1f - inventory.CurrentSpeedMultiplier) * 100f) + "%";
+                text += UIText.Format(
+                    ConfigUITexts.Inventory.WeightOverSpeed,
+                    Mathf.RoundToInt((1f - inventory.CurrentSpeedMultiplier) * 100f));
             }
 
             return text;
@@ -321,7 +332,7 @@ namespace Rouge.Battle.UI
 
             if (titleText != null && string.IsNullOrEmpty(titleText.text))
             {
-                titleText.text = "背包";
+                titleText.text = ConfigUITexts.Inventory.Title;
             }
 
             if (grid != null)

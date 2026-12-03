@@ -404,20 +404,20 @@ namespace Rouge.Hub.Services
             }
             else if (!loaded)
             {
-                return HubOperationResult.Fail(HubError.SaveFailed, "读取存档槽失败：" + message);
+                return HubOperationResult.Fail(HubError.SaveFailed, UIText.Format(ConfigUITexts.Hub.DataLoadFailed, message));
             }
 
             _slotData = data;
             _slotIndex = slotIndex;
             EnsureCollections();
             RaiseChanged();
-            return HubOperationResult.Ok("已加载存档槽 " + slotIndex);
+            return HubOperationResult.Ok(UIText.Format(ConfigUITexts.Hub.DataLoaded, slotIndex));
         }
 
         /// <summary>重新从磁盘读取当前槽（外部改动后刷新用）。</summary>
         public HubOperationResult Reload()
         {
-            return _slotIndex >= 0 ? LoadSlot(_slotIndex) : HubOperationResult.Fail(HubError.NotLoaded, "尚未加载存档槽");
+            return _slotIndex >= 0 ? LoadSlot(_slotIndex) : HubOperationResult.Fail(HubError.NotLoaded, ConfigUITexts.Hub.DataNotLoaded);
         }
 
         /// <summary>
@@ -430,7 +430,7 @@ namespace Rouge.Hub.Services
             if (!EnsureLoaded(out failure)) return failure;
 
             SaveHubSnapshot hub = _slotData.hub;
-            if (hub.isSeeded) return HubOperationResult.Ok("据点已初始化");
+            if (hub.isSeeded) return HubOperationResult.Ok(ConfigUITexts.Hub.DataHubInitialized);
 
             bool hasExistingHubData = hub.supplies > 0
                 || hub.warehouseItems.Count > 0
@@ -455,7 +455,7 @@ namespace Rouge.Hub.Services
             }
 
             hub.isSeeded = true;
-            return SaveInternal("据点已初始化：物资 " + hub.supplies);
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataHubInitializedSupplies, hub.supplies));
         }
 
         /// <summary>立即保存当前槽（所有写操作内部已自动调用，此方法供外部显式落盘）。</summary>
@@ -464,7 +464,7 @@ namespace Rouge.Hub.Services
             HubOperationResult failure;
             if (!EnsureLoaded(out failure)) return failure;
 
-            return SaveInternal("已保存");
+            return SaveInternal(ConfigUITexts.Hub.DataSaved);
         }
 
         // =====================================================================================
@@ -538,7 +538,7 @@ namespace Rouge.Hub.Services
             SaveItemStack stack = hub.warehouseItems[warehouseIndex];
             if (stack == null || stack.IsEmpty())
             {
-                return HubSellResult.Fail(HubError.InvalidArgument, "该仓库格没有可卖出的物品");
+                return HubSellResult.Fail(HubError.InvalidArgument, ConfigUITexts.Hub.DataSellEmpty);
             }
 
             ItemDefinitionSO item = ResolveItem(stack.itemId);
@@ -555,7 +555,7 @@ namespace Rouge.Hub.Services
             if (stack.count <= 0) hub.warehouseItems.RemoveAt(warehouseIndex);
 
             hub.supplies += revenue;
-            HubOperationResult saved = SaveInternal("卖出 " + item.displayName + " x" + sellCount + "，获得 " + revenue + " 物资");
+            HubOperationResult saved = SaveInternal(UIText.Format(ConfigUITexts.Hub.DataSellResult, item.displayName, sellCount, revenue));
             if (!saved.Success) return HubSellResult.Fail(saved.Error, saved.Message);
 
             return new HubSellResult
@@ -603,16 +603,16 @@ namespace Rouge.Hub.Services
 
             if (totalRevenue <= 0 && skipped > 0)
             {
-                return HubSellResult.Fail(HubError.ItemNotFound, "仓库物品均无法定价（缺少物品定义），请检查资源目录");
+                return HubSellResult.Fail(HubError.ItemNotFound, ConfigUITexts.Hub.DataSellUnpriced);
             }
 
             int suppliesGained;
             int debtRepaid = ApplyDebtRepayment(hub, totalRevenue, out suppliesGained);
             hub.supplies += suppliesGained;
 
-            string message = "一键变现：" + totalRevenue + " 物资";
-            if (debtRepaid > 0) message += "（自动还债 " + debtRepaid + "）";
-            if (skipped > 0) message += "，跳过 " + skipped + " 种未知物品";
+            string message = UIText.Format(ConfigUITexts.Hub.DataLiquidate, totalRevenue);
+            if (debtRepaid > 0) message += UIText.Format(ConfigUITexts.Hub.DataLiquidateDebt, debtRepaid);
+            if (skipped > 0) message += UIText.Format(ConfigUITexts.Hub.DataLiquidateSkip, skipped);
 
             HubOperationResult saved = SaveInternal(message);
             if (!saved.Success) return HubSellResult.Fail(saved.Error, saved.Message);
@@ -650,7 +650,7 @@ namespace Rouge.Hub.Services
 
             if (count <= 0)
             {
-                return HubPurchaseResult.Fail(HubError.InvalidArgument, "购买数量必须大于 0");
+                return HubPurchaseResult.Fail(HubError.InvalidArgument, ConfigUITexts.Hub.DataBuyQtyInvalid);
             }
 
             int buyCount = Mathf.Min(count, item.MaxStack);
@@ -660,7 +660,7 @@ namespace Rouge.Hub.Services
             {
                 return HubPurchaseResult.Fail(
                     HubError.InsufficientSupplies,
-                    "物资不足：需要 " + totalPrice + "，当前 " + _slotData.hub.supplies,
+                    UIText.Format(ConfigUITexts.Hub.DataInsufficient, totalPrice, _slotData.hub.supplies),
                     unitPrice);
             }
 
@@ -673,7 +673,7 @@ namespace Rouge.Hub.Services
             {
                 return HubPurchaseResult.Fail(
                     HubError.CapacityFull,
-                    "随身槽与主背包都放不下 " + buyCount + " 个 " + item.displayName,
+                    UIText.Format(ConfigUITexts.Hub.DataCapacityFull, buyCount, item.displayName),
                     unitPrice);
             }
 
@@ -681,7 +681,7 @@ namespace Rouge.Hub.Services
             {
                 HubPurchaseResult confirm = HubPurchaseResult.Fail(
                     HubError.NeedsConfirmation,
-                    "随身槽只能放 " + carryCount + " 个，剩余 " + backpackCount + " 个需要放入主背包，是否继续？",
+                    UIText.Format(ConfigUITexts.Hub.DataCarryOverflow, carryCount, backpackCount),
                     unitPrice);
                 confirm.TotalPrice = totalPrice;
                 return confirm;
@@ -695,7 +695,7 @@ namespace Rouge.Hub.Services
                 ? HubPurchaseDestination.Backpack
                 : HubPurchaseDestination.CarrySlot;
 
-            string message = "购买 " + item.displayName + " x" + buyCount + "，花费 " + totalPrice + " 物资";
+            string message = UIText.Format(ConfigUITexts.Hub.DataBuyResult, item.displayName, buyCount, totalPrice);
             HubOperationResult saved = SaveInternal(message);
             if (!saved.Success) return HubPurchaseResult.Fail(saved.Error, saved.Message, unitPrice);
 
@@ -749,7 +749,7 @@ namespace Rouge.Hub.Services
             if (stack.count <= 0) loadout.RemoveAt(loadoutIndex);
             _slotData.hub.supplies += refund;
 
-            return SaveInternal("退回 " + item.displayName + " x" + refundCount + "，返还 " + refund + " 物资");
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataReturnResult, item.displayName, refundCount, refund));
         }
 
         /// <summary>清空全部战前预装（不退款；用于放弃下潜/重置配装）。</summary>
@@ -759,7 +759,7 @@ namespace Rouge.Hub.Services
             if (!EnsureLoaded(out failure)) return failure;
 
             _slotData.hub.preRunLoadoutItems.Clear();
-            return SaveInternal("已清空战前预装");
+            return SaveInternal(ConfigUITexts.Hub.DataLoadoutCleared);
         }
 
         // =====================================================================================
@@ -813,7 +813,7 @@ namespace Rouge.Hub.Services
             if (definition.isPlaceholderDisabled)
             {
                 string reason = string.IsNullOrEmpty(definition.disabledReason)
-                    ? "该强化暂未开放"
+                    ? ConfigUITexts.Hub.WorkshopDisabledReason
                     : definition.disabledReason;
                 return HubOperationResult.Fail(HubError.PlaceholderDisabled, reason);
             }
@@ -821,7 +821,7 @@ namespace Rouge.Hub.Services
             int level = _slotData.hub.GetWorkshopLevel(definition.id);
             if (definition.IsMaxLevel(level))
             {
-                return HubOperationResult.Fail(HubError.MaxLevelReached, "该强化已达等级上限");
+                return HubOperationResult.Fail(HubError.MaxLevelReached, ConfigUITexts.Hub.DataUpgradeMax);
             }
 
             int cost = definition.GetCost(level);
@@ -829,12 +829,12 @@ namespace Rouge.Hub.Services
             {
                 return HubOperationResult.Fail(
                     HubError.InsufficientSupplies,
-                    "物资不足：需要 " + cost + "，当前 " + _slotData.hub.supplies);
+                    UIText.Format(ConfigUITexts.Hub.DataInsufficient, cost, _slotData.hub.supplies));
             }
 
             _slotData.hub.supplies -= cost;
             _slotData.hub.SetWorkshopLevel(definition.id, level + 1);
-            return SaveInternal("强化《" + definition.displayName + "》至 Lv" + (level + 1) + "，花费 " + cost + " 物资");
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataUpgradeResult, definition.displayName, level + 1, cost));
         }
 
         // =====================================================================================
@@ -864,7 +864,7 @@ namespace Rouge.Hub.Services
             {
                 return HubRecruitResult.Fail(
                     HubError.InsufficientSupplies,
-                    "招募需要 " + cost + " 物资，当前 " + _slotData.hub.supplies);
+                    UIText.Format(ConfigUITexts.Hub.DataRecruitInsufficient, cost, _slotData.hub.supplies));
             }
 
             _slotData.hub.supplies -= cost;
@@ -875,7 +875,7 @@ namespace Rouge.Hub.Services
                 _slotData.hub.activeMercenaryId = mercenary.id;
             }
 
-            HubOperationResult saved = SaveInternal("招募了 " + mercenary.name + "（花费 " + cost + " 物资）");
+            HubOperationResult saved = SaveInternal(UIText.Format(ConfigUITexts.Hub.DataRecruitResult, mercenary.name, cost));
             if (!saved.Success) return HubRecruitResult.Fail(saved.Error, saved.Message);
 
             return new HubRecruitResult
@@ -908,7 +908,7 @@ namespace Rouge.Hub.Services
                 {
                     Success = true,
                     Error = HubError.None,
-                    Message = "已有可出战佣兵：" + available.name,
+                    Message = UIText.Format(ConfigUITexts.Hub.DataHasDeployable, available.name),
                     MercenaryId = available.id,
                     Cost = 0,
                     IsDebtEmergency = false,
@@ -921,7 +921,7 @@ namespace Rouge.Hub.Services
             {
                 return HubRecruitResult.Fail(
                     HubError.NeedsRecruit,
-                    "暂无可用佣兵，但资产仍足够招募（需 " + recruitCost + " 物资），请先手动招募");
+                    UIText.Format(ConfigUITexts.Hub.DataRecruitManually, recruitCost));
             }
 
             SaveMercenary emergency = CreateRecruitMercenary();
@@ -929,9 +929,11 @@ namespace Rouge.Hub.Services
             _slotData.hub.activeMercenaryId = emergency.id;
             _slotData.hub.debtAmount = Mathf.Max(0, _slotData.hub.debtAmount) + recruitCost;
 
-            HubOperationResult saved = SaveInternal(
-                "已生成应急贷款新兵 " + emergency.name + "（玩家欠债 " + _slotData.hub.debtAmount +
-                " 物资，后续一键变现将扣缴 " + Mathf.RoundToInt(_economy.DebtRepayRatio * 100f) + "% 收益还债）");
+            HubOperationResult saved = SaveInternal(UIText.Format(
+                ConfigUITexts.Hub.DataEmergencyResult,
+                emergency.name,
+                _slotData.hub.debtAmount,
+                Mathf.RoundToInt(_economy.DebtRepayRatio * 100f)));
             if (!saved.Success) return HubRecruitResult.Fail(saved.Error, saved.Message);
 
             return new HubRecruitResult
@@ -954,18 +956,18 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, "佣兵不存在：" + mercenaryId);
+                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
             if (!mercenary.CanDeploy())
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
-                    mercenary.name + " 当前状态为《" + mercenary.GetStatusDisplayName() + "》，无法出战");
+                    UIText.Format(ConfigUITexts.Hub.DataMercBlocked, mercenary.name, mercenary.GetStatusDisplayName()));
             }
 
             _slotData.hub.activeMercenaryId = mercenary.id;
-            return SaveInternal("出战佣兵已切换为 " + mercenary.name);
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataActiveChanged, mercenary.name));
         }
 
         /// <summary>解雇：可用或疗养中的佣兵可被移除（无退费）；真死/疯狂/篡夺不允许走解雇，需用除名。</summary>
@@ -977,20 +979,21 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, "佣兵不存在：" + mercenaryId);
+                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
             if (mercenary.status != MercenaryStatus.Available && mercenary.status != MercenaryStatus.Recovering)
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
-                    "《" + mercenary.GetStatusDisplayName() + "》的佣兵请使用除名");
+                    UIText.Format(ConfigUITexts.Hub.DataPurgeHint, mercenary.GetStatusDisplayName()));
             }
 
             _slotData.hub.mercenaries.Remove(mercenary);
             ClearActiveIfRemoved(mercenary.id);
 
-            string message = "已解雇 " + mercenary.name + (mercenary.status == MercenaryStatus.Recovering ? "（疗养中，无退费）" : string.Empty);
+            string message = UIText.Format(ConfigUITexts.Hub.DataDismissed, mercenary.name)
+                + (mercenary.status == MercenaryStatus.Recovering ? ConfigUITexts.Hub.DataDismissedRecovering : string.Empty);
             return SaveInternal(message);
         }
 
@@ -1003,20 +1006,20 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, "佣兵不存在：" + mercenaryId);
+                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
             if (mercenary.status != MercenaryStatus.Insane && mercenary.status != MercenaryStatus.Usurped)
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
-                    "只有《疯狂滞留 / 篡夺滞留》的佣兵可以除名");
+                    ConfigUITexts.Hub.DataPurgeOnly);
             }
 
             _slotData.hub.mercenaries.Remove(mercenary);
             ClearActiveIfRemoved(mercenary.id);
 
-            return SaveInternal("已除名 " + mercenary.name + "（永久丧失）");
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataPurged, mercenary.name));
         }
 
         /// <summary>
@@ -1032,14 +1035,14 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, "佣兵不存在：" + mercenaryId);
+                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
             if (mercenary.status != MercenaryStatus.Available)
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
-                    "只有《可用》佣兵可以送入疗养院，当前为《" + mercenary.GetStatusDisplayName() + "》");
+                    UIText.Format(ConfigUITexts.Hub.DataSanatoriumOnly, mercenary.GetStatusDisplayName()));
             }
 
             int cost = _economy.SanatoriumCost;
@@ -1047,7 +1050,7 @@ namespace Rouge.Hub.Services
             {
                 return HubOperationResult.Fail(
                     HubError.InsufficientSupplies,
-                    "疗养需要 " + cost + " 物资，当前 " + _slotData.hub.supplies);
+                    UIText.Format(ConfigUITexts.Hub.DataSanatoriumInsufficient, cost, _slotData.hub.supplies));
             }
 
             _slotData.hub.supplies -= cost;
@@ -1066,8 +1069,8 @@ namespace Rouge.Hub.Services
                 if (replacement != null) _slotData.hub.activeMercenaryId = replacement.id;
             }
 
-            HubOperationResult saved = SaveInternal(
-                "已将 " + mercenary.name + " 送入疗养院（" + mercenary.recoveryRunsRemaining + " 局后回归）");
+            HubOperationResult saved = SaveInternal(UIText.Format(
+                ConfigUITexts.Hub.DataSanatoriumSent, mercenary.name, mercenary.recoveryRunsRemaining));
             if (!saved.Success) return saved;
 
             if (wasActive && string.IsNullOrEmpty(_slotData.hub.activeMercenaryId))
@@ -1088,24 +1091,24 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, "佣兵不存在：" + mercenaryId);
+                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
             string qSkillId = equippedQSkillId != null ? equippedQSkillId.Trim() : string.Empty;
             string eSkillId = equippedESkillId != null ? equippedESkillId.Trim() : string.Empty;
             if (qSkillId.Length == 0 || eSkillId.Length == 0)
             {
-                return HubOperationResult.Fail(HubError.InvalidArgument, "Q/E 技能都不能为空");
+                return HubOperationResult.Fail(HubError.InvalidArgument, ConfigUITexts.Hub.DataSkillsEmpty);
             }
 
             if (!IsSkillAvailable(qSkillId))
             {
-                return HubOperationResult.Fail(HubError.InvalidArgument, "Q 技能不在可用技能池中：" + qSkillId);
+                return HubOperationResult.Fail(HubError.InvalidArgument, UIText.Format(ConfigUITexts.Hub.DataQNotInPool, qSkillId));
             }
 
             if (!IsSkillAvailable(eSkillId))
             {
-                return HubOperationResult.Fail(HubError.InvalidArgument, "E 技能不在可用技能池中：" + eSkillId);
+                return HubOperationResult.Fail(HubError.InvalidArgument, UIText.Format(ConfigUITexts.Hub.DataENotInPool, eSkillId));
             }
 
             // 技能树门禁：必须点亮对应节点后才能装配。
@@ -1114,19 +1117,19 @@ namespace Rouge.Hub.Services
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidArgument,
-                    "Q 技能" + SkillDisplayForGate(qSkillId) + "尚未在技能树解锁，请先在战斗内点亮对应节点。");
+                    UIText.Format(ConfigUITexts.Hub.DataQLocked, SkillDisplayForGate(qSkillId)));
             }
 
             if (!IsSkillUnlockedFor(mercenary, eSkillId) && !IsSkillEquipped(mercenary, eSkillId))
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidArgument,
-                    "E 技能" + SkillDisplayForGate(eSkillId) + "尚未在技能树解锁，请先在战斗内点亮对应节点。");
+                    UIText.Format(ConfigUITexts.Hub.DataELocked, SkillDisplayForGate(eSkillId)));
             }
 
             mercenary.equippedQSkillId = qSkillId;
             mercenary.equippedESkillId = eSkillId;
-            return SaveInternal("已保存 " + mercenary.name + " 的 Q/E 配装");
+            return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataLoadoutSaved, mercenary.name));
         }
 
         /// <summary>
@@ -1179,7 +1182,7 @@ namespace Rouge.Hub.Services
             {
                 return HubDeployResult.Fail(
                     HubError.NoDeployableMercenary,
-                    "没有可出战佣兵，且当前资产不足以触发应急贷款招募");
+                    ConfigUITexts.Hub.DataNoDeployable);
             }
 
             _slotData.hub.activeMercenaryId = mercenary.id;
@@ -1194,7 +1197,7 @@ namespace Rouge.Hub.Services
                 WorkshopSellBonusRatio,
                 loadout);
 
-            HubOperationResult saved = SaveInternal("已准备下潜：" + mercenary.name);
+            HubOperationResult saved = SaveInternal(UIText.Format(ConfigUITexts.Hub.DataPrepared, mercenary.name));
             if (!saved.Success) return HubDeployResult.Fail(saved.Error, saved.Message);
 
             return new HubDeployResult
@@ -1220,7 +1223,7 @@ namespace Rouge.Hub.Services
         {
             if (_slotData == null)
             {
-                failure = HubOperationResult.Fail(HubError.NotLoaded, "尚未加载存档槽，请先调用 LoadSlot");
+                failure = HubOperationResult.Fail(HubError.NotLoaded, ConfigUITexts.Hub.DataNotLoaded);
                 return false;
             }
 
@@ -1245,13 +1248,13 @@ namespace Rouge.Hub.Services
         {
             if (_saveService == null || _slotData == null || _slotIndex < 0)
             {
-                return HubOperationResult.Fail(HubError.NotLoaded, "尚未加载存档槽");
+                return HubOperationResult.Fail(HubError.NotLoaded, ConfigUITexts.Hub.DataNotLoaded);
             }
 
             SaveOperationResult result = _saveService.SaveSlot(_slotIndex, _slotData);
             if (!result.Success)
             {
-                return HubOperationResult.Fail(HubError.SaveFailed, "保存失败：" + result.Message);
+                return HubOperationResult.Fail(HubError.SaveFailed, UIText.Format(ConfigUITexts.Hub.DataSaveFailed, result.Message));
             }
 
             RaiseChanged();

@@ -101,7 +101,7 @@ namespace Rouge.Hub.UI
             ItemDefinitionSO item = GetItem(itemId);
             if (item == null)
             {
-                return string.IsNullOrEmpty(itemId) ? "未知物品" : itemId;
+                return string.IsNullOrEmpty(itemId) ? ConfigUITexts.Hub.CatalogUnknownItem : itemId;
             }
 
             return string.IsNullOrEmpty(item.displayName) ? item.Id : item.displayName;
@@ -113,7 +113,7 @@ namespace Rouge.Hub.UI
             SkillDefinitionSO skill = GetSkill(skillId);
             if (skill == null)
             {
-                return string.IsNullOrEmpty(skillId) ? "未装配" : skillId;
+                return string.IsNullOrEmpty(skillId) ? ConfigUITexts.Common.Unassigned : skillId;
             }
 
             return string.IsNullOrEmpty(skill.DisplayName) ? skill.Id : skill.DisplayName;
@@ -135,15 +135,17 @@ namespace Rouge.Hub.UI
             switch (item.effectType)
             {
                 case ConsumableEffectType.HealHp:
-                    return "使用后回复 " + item.effectValue + " 点生命";
+                    return UIText.Format(ConfigUITexts.Hub.CatalogHeal, item.effectValue);
                 case ConsumableEffectType.RestoreSanity:
-                    return "使用后回复 " + item.effectValue + " 点理智";
+                    return UIText.Format(ConfigUITexts.Hub.CatalogSanity, item.effectValue);
                 case ConsumableEffectType.ReduceCorruption:
-                    return "使用后降低 " + item.effectValue + " 点腐化";
+                    return UIText.Format(ConfigUITexts.Hub.CatalogCorruption, item.effectValue);
                 case ConsumableEffectType.Lockpick:
-                    return "可撬开锁定的容器与门";
+                    return ConfigUITexts.Hub.CatalogLockpick;
                 default:
-                    return item.Category == ItemCategory.Loot ? "战利品，撤离后可用于变现" : "暂未定义效果";
+                    return item.Category == ItemCategory.Loot
+                        ? ConfigUITexts.Hub.CatalogLoot
+                        : ConfigUITexts.Hub.CatalogNoEffect;
             }
         }
 
@@ -155,8 +157,10 @@ namespace Rouge.Hub.UI
                 return string.Empty;
             }
 
-            return "冷却 " + skill.Cooldown.ToString("0.#") + " 秒 · 伤害 x" +
-                   skill.DamageMultiplier.ToString("0.##");
+            return UIText.Format(
+                ConfigUITexts.Hub.CatalogSkillLine,
+                skill.Cooldown.ToString("0.#"),
+                skill.DamageMultiplier.ToString("0.##"));
         }
 
         /// <summary>物品栏位的中文说明。</summary>
@@ -165,11 +169,11 @@ namespace Rouge.Hub.UI
             switch (placement)
             {
                 case ItemPlacement.CarrySlot:
-                    return "随身槽";
+                    return ConfigUITexts.Hub.CatalogPlacementCarry;
                 case ItemPlacement.SafePocket:
-                    return "安全口袋";
+                    return ConfigUITexts.Hub.CatalogPlacementSafe;
                 default:
-                    return "主背包";
+                    return ConfigUITexts.Hub.CatalogPlacementBag;
             }
         }
 

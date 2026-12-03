@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -221,7 +222,7 @@ namespace Rouge.Hub.UI
             }
 
             ResetContent();
-            HubUIFactory.CreateHint(Content, "据点数据尚未载入。", fontAsset, HubPalette.TextDim, 60f);
+            HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.PageDataNotLoaded, fontAsset, HubPalette.TextDim, 60f);
             return false;
         }
 

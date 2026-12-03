@@ -181,7 +181,7 @@ namespace Rouge.Battle.UI
                 titleText = CreateText(
                     "Title",
                     panelRoot,
-                    "赐福三选一",
+                    ConfigUITexts.Blessing.Title,
                     36f,
                     TextAlignmentOptions.Center,
                     Color.white,
@@ -196,7 +196,7 @@ namespace Rouge.Battle.UI
                 hintText = CreateText(
                     "Hint",
                     panelRoot,
-                    "按 1 / 2 / 3 选择，按 0 全部拒绝",
+                    ConfigUITexts.Blessing.Hint,
                     18f,
                     TextAlignmentOptions.Center,
                     new Color(0.78f, 0.80f, 0.84f, 1f),
@@ -253,7 +253,7 @@ namespace Rouge.Battle.UI
                 rejectLabel = CreateText(
                     "Label",
                     rect,
-                    "全部拒绝（0）",
+                    ConfigUITexts.Blessing.RejectAll,
                     22f,
                     TextAlignmentOptions.Center,
                     Color.white,
@@ -270,7 +270,7 @@ namespace Rouge.Battle.UI
                 footerText = CreateText(
                     "Footer",
                     panelRoot,
-                    "接受后立即生效；全部拒绝只关闭本次，不拉黑这些赐福",
+                    ConfigUITexts.Blessing.FooterHint,
                     14f,
                     TextAlignmentOptions.Center,
                     new Color(0.62f, 0.64f, 0.70f, 1f),
@@ -426,7 +426,7 @@ namespace Rouge.Battle.UI
 
             if (footerText != null)
             {
-                footerText.text = "区域 " + offer.SegmentIndex + " · 接受后立即生效；全部拒绝只关闭本次";
+                footerText.text = UIText.Format(ConfigUITexts.Blessing.FooterRegion, offer.SegmentIndex);
             }
 
             SetShown(true);
@@ -697,8 +697,8 @@ namespace Rouge.Battle.UI
 
             BlessingDefinitionSO blessing = _currentOffer.Options[index];
             string factionTag = blessing.IsEvilPantheon
-                ? "<color=" + EvilAccentHex + ">【邪神】</color>"
-                : "<color=" + HolyAccentHex + ">【正神】</color>";
+                ? "<color=" + EvilAccentHex + ">" + ConfigUITexts.Blessing.FactionEvil + "</color>"
+                : "<color=" + HolyAccentHex + ">" + ConfigUITexts.Blessing.FactionHoly + "</color>";
             return factionTag + (index + 1) + ". " + blessing.DisplayName;
         }
 
@@ -714,8 +714,12 @@ namespace Rouge.Battle.UI
             }
 
             BlessingDefinitionSO blessing = _currentOffer.Options[index];
-            string text = "<color=" + GetRarityTextHex(blessing.Rarity) + ">[" + GetRarityLabel(blessing.Rarity) +
-                          "]</color>" + (blessing.IsEvilPantheon ? " · 邪神赐福" : " · 正神赐福");
+            string text = "<color=" + GetRarityTextHex(blessing.Rarity) + ">"
+                          + UIText.Format(ConfigUITexts.Blessing.RarityBadge, GetRarityLabel(blessing.Rarity))
+                          + "</color>"
+                          + (blessing.IsEvilPantheon
+                              ? ConfigUITexts.Blessing.PantheonEvilSuffix
+                              : ConfigUITexts.Blessing.PantheonHolySuffix);
 
             if (!string.IsNullOrEmpty(blessing.Description))
             {
@@ -724,7 +728,9 @@ namespace Rouge.Battle.UI
 
             if (blessing.IsEvilPantheon && blessing.CorruptionGain > 0)
             {
-                text += "\n<color=" + CorruptionCostHex + ">代价：腐化 +" + blessing.CorruptionGain + "</color>";
+                text += "<color=" + CorruptionCostHex + ">"
+                        + UIText.Format(ConfigUITexts.Blessing.CorruptionCost, blessing.CorruptionGain)
+                        + "</color>";
             }
 
             return text;
@@ -954,11 +960,11 @@ namespace Rouge.Battle.UI
             switch (rarity)
             {
                 case BlessingRarity.Epic:
-                    return "史诗";
+                    return ConfigUITexts.Common.RarityEpic;
                 case BlessingRarity.Rare:
-                    return "稀有";
+                    return ConfigUITexts.Common.RarityRare;
                 default:
-                    return "普通";
+                    return ConfigUITexts.Common.RarityCommon;
             }
         }
 

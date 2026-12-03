@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Rouge.Core.Data;
 using Rouge.Save;
 using Rouge.UI;
 using UnityEngine;
@@ -328,7 +329,7 @@ public class SettingsPanelUI : UIPanel
         if (presenter == null) return;
 
         SaveOperationResult result = presenter.Save();
-        ShowToast(result.Success ? "设置已保存" : "保存失败：" + result.Message);
+        ShowToast(result.Success ? ConfigUITexts.Mainmenu.SettingsSaved : UIText.Format(ConfigUITexts.Mainmenu.SettingsSaveFailed, result.Message));
     }
 
     private void OnResetClicked()
@@ -349,7 +350,7 @@ public class SettingsPanelUI : UIPanel
             }
         }
 
-        ShowToast("已恢复默认设置");
+        ShowToast(ConfigUITexts.Mainmenu.SettingsResetDone);
     }
 
     /// <summary>短暂显示一行提示文本。</summary>

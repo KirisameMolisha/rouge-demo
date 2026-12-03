@@ -26,12 +26,13 @@ namespace Rouge.Battle.UI
         // ───────────────────────────── 对外常量（M4 兼容） ─────────────────────────────
 
         /// <summary>页脚提示文案（M4 探针断言包含“占位”，保留语义：占位符节点后续开放）。</summary>
-        public const string PlaceholderNotice = "技能树为永久成长内容，【占位符】节点将在后续版本开放。";
+        public const string PlaceholderNotice = ConfigUITexts.SkillTree.PlaceholderNotice;
 
         /// <summary>M4 旧占位提示（保留常量避免外部编译失败，当前页面不再显示该文案）。</summary>
-        public const string AddPointNotice = "提示：选中节点后可在下方查看详情、学习加点，并把已解锁技能装配到 Q / E 槽。";
+        public const string AddPointNotice = ConfigUITexts.SkillTree.AddPointNotice;
 
-        /// <summary>技能点前缀（M4 探针断言包含“剩余技能点”）。</summary>
+        /// <summary>技能点前缀（M4 探针断言包含“剩余技能点”）。
+        /// 仅保留给 T5SceneBuilder 初始化占位文本；运行期统一走 <see cref="ConfigUITexts.SkillTree.PointsFormat"/>。</summary>
         public const string PointsPrefix = "剩余技能点：";
 
         /// <summary>M4 旧职业页签数量（兼容常量，新页面已取消职业分页签）。</summary>
@@ -373,7 +374,7 @@ namespace Rouge.Battle.UI
         /// <summary>M4 兼容：当前没有职业页签，固定返回“全部分支”。</summary>
         public string ActiveProfessionName
         {
-            get { return "全部分支"; }
+            get { return ConfigUITexts.SkillTree.BranchAll; }
         }
 
         /// <summary>M4 兼容：当前职业页签索引，固定返回 0。</summary>
@@ -1131,7 +1132,7 @@ namespace Rouge.Battle.UI
         {
             if (titleText != null)
             {
-                titleText.text = "技能树 · 永久成长";
+                titleText.text = ConfigUITexts.SkillTree.Title;
             }
 
             if (pointsText != null)
@@ -1139,7 +1140,7 @@ namespace Rouge.Battle.UI
                 string points = _service != null && _service.IsInitialized
                     ? _service.AvailablePoints.ToString()
                     : "--";
-                pointsText.text = PointsPrefix + points;
+                pointsText.text = UIText.Format(ConfigUITexts.SkillTree.PointsFormat, points);
             }
 
             if (expText != null)
@@ -1153,12 +1154,13 @@ namespace Rouge.Battle.UI
                         progress = 0;
                     }
 
-                    expText.text = "击杀进度：" + progress + "/" + perPoint
-                        + "  累计经验：" + _service.SkillKillExp;
+                    expText.text = UIText.Format(
+                        ConfigUITexts.SkillTree.ProgressFormat, progress, perPoint, _service.SkillKillExp);
                 }
                 else
                 {
-                    expText.text = "击杀进度：--/" + Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+                    expText.text = UIText.Format(
+                        ConfigUITexts.SkillTree.ProgressNone, Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint));
                 }
             }
 
@@ -1169,12 +1171,12 @@ namespace Rouge.Battle.UI
 
             if (noticeText != null)
             {
-                noticeText.text = "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待";
+                noticeText.text = ConfigUITexts.SkillTree.NoticeDrag;
             }
 
             if (resetViewLabel != null)
             {
-                resetViewLabel.text = "重置视图";
+                resetViewLabel.text = ConfigUITexts.SkillTree.ResetView;
             }
 
             if (pointsHintText != null)
@@ -1188,8 +1190,8 @@ namespace Rouge.Battle.UI
         {
             if (_service == null || !_service.IsInitialized)
             {
-                return "可用技能点：--  击杀进度：--/"
-                    + Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
+                return UIText.Format(
+                    ConfigUITexts.SkillTree.ResourceLineNone, Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint));
             }
 
             int perPoint = Mathf.Max(1, SkillTreeCatalog.ExpPerSkillPoint);
@@ -1199,8 +1201,8 @@ namespace Rouge.Battle.UI
                 progress = 0;
             }
 
-            return "可用技能点：" + _service.AvailablePoints
-                + "  击杀进度：" + progress + "/" + perPoint;
+            return UIText.Format(
+                ConfigUITexts.SkillTree.ResourceLine, _service.AvailablePoints, progress, perPoint);
         }
 
         private string BuildSummaryText()
@@ -1234,7 +1236,7 @@ namespace Rouge.Battle.UI
                 }
 
                 string branch = ResolveBranchName(node);
-                if (branch == "剑术分支")
+                if (branch == ConfigUITexts.SkillTree.BranchSword)
                 {
                     leftTotal++;
                     if (isUnlocked)
@@ -1242,7 +1244,7 @@ namespace Rouge.Battle.UI
                         leftUnlocked++;
                     }
                 }
-                else if (branch == "圣光分支")
+                else if (branch == ConfigUITexts.SkillTree.BranchHoly)
                 {
                     rightTotal++;
                     if (isUnlocked)
@@ -1250,7 +1252,7 @@ namespace Rouge.Battle.UI
                         rightUnlocked++;
                     }
                 }
-                else if (branch == "盾卫分支")
+                else if (branch == ConfigUITexts.SkillTree.BranchShield)
                 {
                     shieldTotal++;
                     if (isUnlocked)
@@ -1260,10 +1262,9 @@ namespace Rouge.Battle.UI
                 }
             }
 
-            return "已解锁节点：" + unlocked + "/" + total
-                + "  剑术分支：" + leftUnlocked + "/" + leftTotal
-                + "  圣光分支：" + rightUnlocked + "/" + rightTotal
-                + "  盾卫分支：" + shieldUnlocked + "/" + shieldTotal;
+            return UIText.Format(ConfigUITexts.SkillTree.SummaryLine, unlocked, total, leftUnlocked, leftTotal)
+                + "  " + UIText.Format(ConfigUITexts.SkillTree.SummaryBranchLine,
+                    rightUnlocked, rightTotal, shieldUnlocked, shieldTotal);
         }
 
         private void RefreshNodeStates()
@@ -1274,14 +1275,14 @@ namespace Rouge.Battle.UI
                 if (node == null)
                 {
                     _states[i] = NodeState.Unavailable;
-                    _stateReasons[i] = "未知节点";
+                    _stateReasons[i] = ConfigUITexts.SkillTree.StateUnknownNode;
                     continue;
                 }
 
                 if (node.Type == SkillTreeNodeType.Placeholder)
                 {
                     _states[i] = NodeState.Placeholder;
-                    _stateReasons[i] = "敬请期待";
+                    _stateReasons[i] = ConfigUITexts.SkillTree.StateComingSoon;
                     continue;
                 }
 
@@ -1290,14 +1291,14 @@ namespace Rouge.Battle.UI
                 if (!initialized)
                 {
                     _states[i] = node.Type == SkillTreeNodeType.Root ? NodeState.Root : NodeState.Unavailable;
-                    _stateReasons[i] = "技能树尚未初始化";
+                    _stateReasons[i] = ConfigUITexts.SkillTree.StateUninitialized;
                     continue;
                 }
 
                 if (unlocked)
                 {
                     _states[i] = node.Type == SkillTreeNodeType.Root ? NodeState.Root : NodeState.Unlocked;
-                    _stateReasons[i] = "已解锁";
+                    _stateReasons[i] = ConfigUITexts.SkillTree.StateUnlocked;
                     continue;
                 }
 
@@ -1305,12 +1306,12 @@ namespace Rouge.Battle.UI
                 if (_service.CanUnlock(node.Id, out reason))
                 {
                     _states[i] = NodeState.Unlockable;
-                    _stateReasons[i] = "可解锁";
+                    _stateReasons[i] = ConfigUITexts.SkillTree.StateUnlockable;
                 }
                 else
                 {
                     _states[i] = NodeState.Locked;
-                    _stateReasons[i] = string.IsNullOrEmpty(reason) ? "未满足前置" : reason;
+                    _stateReasons[i] = string.IsNullOrEmpty(reason) ? ConfigUITexts.SkillTree.StatePrereqMissing : reason;
                 }
             }
         }
@@ -1337,37 +1338,37 @@ namespace Rouge.Battle.UI
                         fill = UnlockedFillColor;
                         borderColor = UnlockedBorderColor;
                         textColor = UnlockedTextColor;
-                        stateText = "已解锁";
+                        stateText = ConfigUITexts.SkillTree.StateUnlocked;
                         break;
                     case NodeState.Unlockable:
                         fill = UnlockableFillColor;
                         borderColor = UnlockableBorderColor;
                         textColor = UnlockableTextColor;
-                        stateText = "可解锁";
+                        stateText = ConfigUITexts.SkillTree.StateUnlockable;
                         break;
                     case NodeState.Locked:
                         fill = LockedFillColor;
                         borderColor = LockedBorderColor;
                         textColor = LockedTextColor;
-                        stateText = "前置未满足";
+                        stateText = ConfigUITexts.SkillTree.StatePrereqUnsatisfied;
                         break;
                     case NodeState.Placeholder:
                         fill = PlaceholderFillColor;
                         borderColor = PlaceholderBorderColor;
                         textColor = PlaceholderNodeTextColor;
-                        stateText = "敬请期待";
+                        stateText = ConfigUITexts.SkillTree.StateComingSoon;
                         break;
                     case NodeState.Root:
                         fill = RootFillColor;
                         borderColor = UnlockedBorderColor;
                         textColor = UnlockedTextColor;
-                        stateText = "核心";
+                        stateText = ConfigUITexts.SkillTree.Core;
                         break;
                     default:
                         fill = LockedFillColor;
                         borderColor = LockedBorderColor;
                         textColor = LockedTextColor;
-                        stateText = "未初始化";
+                        stateText = ConfigUITexts.SkillTree.StateNotInitialized;
                         break;
                 }
 
@@ -1384,7 +1385,7 @@ namespace Rouge.Battle.UI
                 if (label != null)
                 {
                     label.color = textColor;
-                    label.text = node != null ? SafeText(node.DisplayName) : "未知节点";
+                    label.text = node != null ? SafeText(node.DisplayName) : ConfigUITexts.SkillTree.StateUnknownNode;
                 }
 
                 if (stateLabel != null)
@@ -1607,7 +1608,7 @@ namespace Rouge.Battle.UI
             SkillTreeNodeDefinition node = CurrentNode;
             if (node == null)
             {
-                if (descriptionTitleText != null) descriptionTitleText.text = "节点详情";
+                if (descriptionTitleText != null) descriptionTitleText.text = ConfigUITexts.SkillTree.DetailTitle;
                 if (descriptionMetaText != null) descriptionMetaText.text = string.Empty;
                 if (descriptionText != null) descriptionText.text = string.Empty;
                 if (detailStatusText != null) detailStatusText.text = string.Empty;
@@ -1625,11 +1626,15 @@ namespace Rouge.Battle.UI
 
             if (descriptionMetaText != null)
             {
-                string costText = node.PointCost > 0 ? node.PointCost + " 点" : "免费";
-                descriptionMetaText.text = "分支：" + ResolveBranchName(node)
-                    + "  类型：" + TypeLabelOf(node)
-                    + "  消耗：" + costText
-                    + "  状态：" + StateTextOf(state);
+                string costText = node.PointCost > 0
+                    ? UIText.Format(ConfigUITexts.SkillTree.DetailCostFormat, node.PointCost)
+                    : ConfigUITexts.SkillTree.DetailFree;
+                descriptionMetaText.text = UIText.Format(
+                    ConfigUITexts.SkillTree.DetailMeta,
+                    ResolveBranchName(node),
+                    TypeLabelOf(node),
+                    costText,
+                    StateTextOf(state));
             }
 
             if (descriptionText != null)
@@ -1637,18 +1642,18 @@ namespace Rouge.Battle.UI
                 string effect = SafeText(node.Description);
                 if (node.Type == SkillTreeNodeType.SkillUnlock)
                 {
-                    effect = effect + "\n解锁技能：《" + SafeText(node.DisplayName) + "》，装配到 Q/E 槽后可在战斗中使用。";
+                    effect = effect + UIText.Format(ConfigUITexts.SkillTree.DetailSkillUnlock, SafeText(node.DisplayName));
                 }
 
                 if (node.Type == SkillTreeNodeType.Placeholder)
                 {
-                    effect = effect + "\n该节点为【占位符】，后续版本开放，敬请期待。";
+                    effect = effect + ConfigUITexts.SkillTree.DetailPlaceholderNote;
                 }
 
-                if (ResolveBranchName(node) == "双分支汇聚" && node.Prerequisites != null
+                if (ResolveBranchName(node) == ConfigUITexts.SkillTree.BranchConverge && node.Prerequisites != null
                     && node.Prerequisites.Count > 1)
                 {
-                    effect = effect + "\n双分支交点：需同时满足 剑术分支 与 圣光分支。";
+                    effect = effect + ConfigUITexts.SkillTree.DetailConvergeNote;
                 }
 
                 descriptionText.text = effect;
@@ -1670,32 +1675,32 @@ namespace Rouge.Battle.UI
 
             if (state == NodeState.Placeholder)
             {
-                return prerequisites + " · 敬请期待";
+                return prerequisites + ConfigUITexts.SkillTree.HintComingSoon;
             }
 
             if (state == NodeState.Unlocked || state == NodeState.Root)
             {
                 if (node.Type == SkillTreeNodeType.SkillUnlock)
                 {
-                    return prerequisites + " · 已解锁（可装配）";
+                    return prerequisites + ConfigUITexts.SkillTree.HintUnlockedEquippable;
                 }
 
-                return prerequisites + " · 已解锁";
+                return prerequisites + ConfigUITexts.SkillTree.HintUnlocked;
             }
 
             if (_service == null || !_service.IsInitialized)
             {
-                return prerequisites + " · 技能树未初始化";
+                return prerequisites + ConfigUITexts.SkillTree.HintUninitialized;
             }
 
             if (_service.CanUnlock(node.Id))
             {
-                return prerequisites + " · 可学习（" + node.PointCost + " 点）";
+                return prerequisites + UIText.Format(ConfigUITexts.SkillTree.HintLearnable, node.PointCost);
             }
 
             return prerequisites + (_service.AvailablePoints < node.PointCost
-                ? " · 技能点不足"
-                : " · 前置未满足");
+                ? ConfigUITexts.SkillTree.HintPointsShort
+                : ConfigUITexts.SkillTree.HintPrereqShort);
         }
 
         /// <summary>紧凑前置条件文本，用于 800 宽的详情状态行。</summary>
@@ -1704,10 +1709,10 @@ namespace Rouge.Battle.UI
             IReadOnlyList<string> prerequisites = node != null ? node.Prerequisites : null;
             if (prerequisites == null || prerequisites.Count == 0)
             {
-                return "前置：无（起始节点）";
+                return ConfigUITexts.SkillTree.PrereqNoneShort;
             }
 
-            System.Text.StringBuilder builder = new System.Text.StringBuilder("前置：");
+            System.Text.StringBuilder builder = new System.Text.StringBuilder(ConfigUITexts.SkillTree.PrereqPrefixShort);
             for (int i = 0; i < prerequisites.Count; i++)
             {
                 string prerequisiteId = prerequisites[i];
@@ -1728,8 +1733,11 @@ namespace Rouge.Battle.UI
                     builder.Append(" · ");
                 }
 
-                builder.Append(name)
-                    .Append(satisfied ? "【已解锁】" : "【未解锁】");
+                builder.Append(UIText.Format(
+                    satisfied
+                        ? ConfigUITexts.SkillTree.PrereqItemUnlockedShort
+                        : ConfigUITexts.SkillTree.PrereqItemLockedShort,
+                    name));
             }
 
             return builder.ToString();
@@ -1754,31 +1762,31 @@ namespace Rouge.Battle.UI
             {
                 if (node == null)
                 {
-                    addPointLabel.text = "未选择节点";
+                    addPointLabel.text = ConfigUITexts.SkillTree.AddPointNoneSelected;
                 }
                 else if (node.Type == SkillTreeNodeType.Placeholder)
                 {
-                    addPointLabel.text = "敬请期待";
+                    addPointLabel.text = ConfigUITexts.SkillTree.StateComingSoon;
                 }
                 else if (node.Type == SkillTreeNodeType.Root)
                 {
-                    addPointLabel.text = "起始节点";
+                    addPointLabel.text = ConfigUITexts.SkillTree.TypeRoot;
                 }
                 else if (unlocked)
                 {
-                    addPointLabel.text = "已解锁";
+                    addPointLabel.text = ConfigUITexts.SkillTree.StateUnlocked;
                 }
                 else if (!initialized)
                 {
-                    addPointLabel.text = "技能树未初始化";
+                    addPointLabel.text = ConfigUITexts.SkillTree.StateUninitialized;
                 }
                 else if (canUnlock)
                 {
-                    addPointLabel.text = "学习并加点（" + node.PointCost + " 点）";
+                    addPointLabel.text = UIText.Format(ConfigUITexts.SkillTree.AddPointLearn, node.PointCost);
                 }
                 else
                 {
-                    addPointLabel.text = "暂不可加点";
+                    addPointLabel.text = ConfigUITexts.SkillTree.AddPointUnavailable;
                 }
             }
 
@@ -1796,12 +1804,16 @@ namespace Rouge.Battle.UI
 
             if (equipQLabel != null)
             {
-                equipQLabel.text = !isSkill ? "装配到 Q 槽" : (unlocked ? "装配到 Q 槽" : "未解锁");
+                equipQLabel.text = isSkill && !unlocked
+                    ? ConfigUITexts.SkillTree.EquipLocked
+                    : ConfigUITexts.SkillTree.EquipQ;
             }
 
             if (equipELabel != null)
             {
-                equipELabel.text = !isSkill ? "装配到 E 槽" : (unlocked ? "装配到 E 槽" : "未解锁");
+                equipELabel.text = isSkill && !unlocked
+                    ? ConfigUITexts.SkillTree.EquipLocked
+                    : ConfigUITexts.SkillTree.EquipE;
             }
         }
 
@@ -1812,7 +1824,7 @@ namespace Rouge.Battle.UI
             SkillTreeNodeDefinition node = CurrentNode;
             if (node == null || _service == null || !_service.IsInitialized)
             {
-                _lastStatus = "技能树尚未初始化，无法加点。";
+                _lastStatus = ConfigUITexts.SkillTree.StatusUninitializedAdd;
                 RefreshDetails();
                 return;
             }
@@ -1820,11 +1832,11 @@ namespace Rouge.Battle.UI
             string reason;
             if (_service.TryUnlock(node.Id, out reason))
             {
-                _lastStatus = "已解锁【" + SafeText(node.DisplayName) + "】。";
+                _lastStatus = UIText.Format(ConfigUITexts.SkillTree.StatusUnlockedNode, SafeText(node.DisplayName));
             }
             else
             {
-                _lastStatus = string.IsNullOrEmpty(reason) ? "加点失败。" : reason;
+                _lastStatus = string.IsNullOrEmpty(reason) ? ConfigUITexts.SkillTree.StatusAddFailed : reason;
             }
 
             RefreshAll();
@@ -1835,7 +1847,7 @@ namespace Rouge.Battle.UI
             SkillTreeNodeDefinition node = CurrentNode;
             if (node == null || _service == null || !_service.IsInitialized)
             {
-                _lastStatus = "技能树尚未初始化，无法装配。";
+                _lastStatus = ConfigUITexts.SkillTree.StatusUninitializedEquip;
                 RefreshDetails();
                 return;
             }
@@ -1843,7 +1855,7 @@ namespace Rouge.Battle.UI
             string reason;
             bool equipped = _service.TryEquipUnlockedSkill(node.Id, slotIndex, out reason);
             _lastStatus = string.IsNullOrEmpty(reason)
-                ? (equipped ? "已装配。" : "装配失败。")
+                ? (equipped ? ConfigUITexts.SkillTree.StatusEquipped : ConfigUITexts.SkillTree.StatusEquipFailed)
                 : reason;
 
             if (equipped)
@@ -1888,7 +1900,7 @@ namespace Rouge.Battle.UI
         private void OnResetViewClicked()
         {
             ResetCanvasView();
-            _lastStatus = "画布已重置到结构中心。";
+            _lastStatus = ConfigUITexts.SkillTree.StatusCanvasReset;
             RefreshDetails();
         }
 
@@ -2031,27 +2043,27 @@ namespace Rouge.Battle.UI
         {
             if (node == null)
             {
-                return "未知";
+                return ConfigUITexts.Common.Unknown;
             }
 
             if (node.Type == SkillTreeNodeType.Root || node.Id == SkillTreeCatalog.RootNodeId)
             {
-                return "核心";
+                return ConfigUITexts.SkillTree.Core;
             }
 
             if (node.Id == "u3")
             {
-                return "剑术分支";
+                return ConfigUITexts.SkillTree.BranchSword;
             }
 
             if (node.Id == "u4")
             {
-                return "圣光分支";
+                return ConfigUITexts.SkillTree.BranchHoly;
             }
 
             if (node.Id == "u1")
             {
-                return "盾卫分支";
+                return ConfigUITexts.SkillTree.BranchShield;
             }
 
             bool sword = false;
@@ -2060,25 +2072,25 @@ namespace Rouge.Battle.UI
             CollectBranches(node, 0, ref sword, ref holy, ref shield);
             if (sword && holy)
             {
-                return "双分支汇聚";
+                return ConfigUITexts.SkillTree.BranchConverge;
             }
 
             if (shield)
             {
-                return "盾卫分支";
+                return ConfigUITexts.SkillTree.BranchShield;
             }
 
             if (sword)
             {
-                return "剑术分支";
+                return ConfigUITexts.SkillTree.BranchSword;
             }
 
             if (holy)
             {
-                return "圣光分支";
+                return ConfigUITexts.SkillTree.BranchHoly;
             }
 
-            return "核心";
+            return ConfigUITexts.SkillTree.Core;
         }
 
         private static void CollectBranches(
@@ -2159,21 +2171,21 @@ namespace Rouge.Battle.UI
         {
             if (node == null)
             {
-                return "未知";
+                return ConfigUITexts.Common.Unknown;
             }
 
             switch (node.Type)
             {
                 case SkillTreeNodeType.Root:
-                    return "起始节点";
+                    return ConfigUITexts.SkillTree.TypeRoot;
                 case SkillTreeNodeType.StatBoost:
-                    return "属性加成";
+                    return ConfigUITexts.SkillTree.TypeStatBoost;
                 case SkillTreeNodeType.SkillUnlock:
-                    return "技能解锁";
+                    return ConfigUITexts.SkillTree.TypeSkillUnlock;
                 case SkillTreeNodeType.Placeholder:
-                    return "[占位符]";
+                    return ConfigUITexts.SkillTree.StatePlaceholderBracket;
                 default:
-                    return "未知";
+                    return ConfigUITexts.Common.Unknown;
             }
         }
 
@@ -2211,11 +2223,11 @@ namespace Rouge.Battle.UI
             switch (kind)
             {
                 case NodeKind.StatBoost:
-                    return "[属性]";
+                    return ConfigUITexts.SkillTree.BadgeStat;
                 case NodeKind.SkillUnlock:
-                    return "[技能]";
+                    return ConfigUITexts.SkillTree.BadgeSkill;
                 default:
-                    return "[占位符]";
+                    return ConfigUITexts.SkillTree.StatePlaceholderBracket;
             }
         }
 
@@ -2225,11 +2237,11 @@ namespace Rouge.Battle.UI
             switch (kind)
             {
                 case NodeKind.StatBoost:
-                    return "属性加成";
+                    return ConfigUITexts.SkillTree.TypeStatBoost;
                 case NodeKind.SkillUnlock:
-                    return "技能解锁";
+                    return ConfigUITexts.SkillTree.TypeSkillUnlock;
                 default:
-                    return "占位符";
+                    return ConfigUITexts.SkillTree.StatePlaceholder;
             }
         }
 
@@ -2249,17 +2261,17 @@ namespace Rouge.Battle.UI
             switch (state)
             {
                 case NodeState.Unlocked:
-                    return "已解锁";
+                    return ConfigUITexts.SkillTree.StateUnlocked;
                 case NodeState.Unlockable:
-                    return "可解锁";
+                    return ConfigUITexts.SkillTree.StateUnlockable;
                 case NodeState.Locked:
-                    return "未满足前置";
+                    return ConfigUITexts.SkillTree.StatePrereqMissing;
                 case NodeState.Placeholder:
-                    return "[占位符]";
+                    return ConfigUITexts.SkillTree.StatePlaceholderBracket;
                 case NodeState.Root:
-                    return "核心";
+                    return ConfigUITexts.SkillTree.Core;
                 default:
-                    return "未初始化";
+                    return ConfigUITexts.SkillTree.StateNotInitialized;
             }
         }
 
@@ -2268,11 +2280,10 @@ namespace Rouge.Battle.UI
             IReadOnlyList<string> prerequisites = node.Prerequisites;
             if (prerequisites.Count == 0)
             {
-                return "前置条件：无（起始节点）";
+                return ConfigUITexts.SkillTree.PrereqNoneLong;
             }
 
-            System.Text.StringBuilder builder = new System.Text.StringBuilder();
-            builder.Append("前置条件：");
+            System.Text.StringBuilder builder = new System.Text.StringBuilder(ConfigUITexts.SkillTree.PrereqPrefixLong);
             for (int i = 0; i < prerequisites.Count; i++)
             {
                 SkillTreeNodeDefinition prerequisite = SkillTreeCatalog.GetNode(prerequisites[i]);
@@ -2284,8 +2295,11 @@ namespace Rouge.Battle.UI
                     satisfied = true;
                 }
 
-                builder.Append("\n- ").Append(name)
-                    .Append(satisfied ? " 【已解锁】" : " 【未解锁】");
+                builder.Append(UIText.Format(
+                    satisfied
+                        ? ConfigUITexts.SkillTree.PrereqItemUnlockedLong
+                        : ConfigUITexts.SkillTree.PrereqItemLockedLong,
+                    name));
             }
 
             return builder.ToString();

@@ -37,14 +37,15 @@ namespace Rouge.Hub.UI
             HubDataService service = Data;
             ResetContent();
 
-            SetSubtitle(
-                "生命加成 +" + service.WorkshopMaxHpBonus +
-                " · 变现加成 " + HubUIFactory.Percent(service.WorkshopSellBonusRatio, false) +
-                " · 现有 " + service.Supplies + " 物资");
+            SetSubtitle(UIText.Format(
+                ConfigUITexts.Hub.WorkshopSubtitle,
+                service.WorkshopMaxHpBonus,
+                HubUIFactory.Percent(service.WorkshopSellBonusRatio, false),
+                service.Supplies));
 
             HubUIFactory.CreateHint(
                 Content,
-                "工作台强化永久生效，并作用于之后的所有下潜。标为【占位符】的强化（背包扩充 / 随身槽扩充）本版本仅占位：\n不显示费用、按钮置灰，点击也不会扣除任何物资；开放时间以版本记录为准。",
+                ConfigUITexts.Hub.WorkshopHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 62f);
@@ -52,7 +53,7 @@ namespace Rouge.Hub.UI
             IReadOnlyList<HubWorkshopUpgradeView> upgrades = service.GetWorkshopUpgrades();
             if (upgrades == null || upgrades.Count == 0)
             {
-                HubUIFactory.CreateHint(Content, "工作台暂无可用强化（经济配置缺少 workshopUpgrades）。", fontAsset, HubPalette.Danger, 46f);
+                HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.WorkshopEmpty, fontAsset, HubPalette.Danger, 46f);
                 return;
             }
 
@@ -101,9 +102,9 @@ namespace Rouge.Hub.UI
             string effectText;
             if (disabled)
             {
-                effectText = "占位符 · " +
-                             (string.IsNullOrEmpty(view.disabledReason) ? "该强化暂未开放" : view.disabledReason) +
-                             "；本版本不开放，升级按钮置灰。";
+                effectText = UIText.Format(
+                    ConfigUITexts.Hub.WorkshopDisabledEffect,
+                    string.IsNullOrEmpty(view.disabledReason) ? ConfigUITexts.Hub.WorkshopDisabledReason : view.disabledReason);
             }
             else
             {
@@ -124,15 +125,15 @@ namespace Rouge.Hub.UI
             string costText;
             if (disabled)
             {
-                costText = "—";
+                costText = ConfigUITexts.Common.PlaceholderDash;
             }
             else if (maxLevel)
             {
-                costText = "已满级";
+                costText = ConfigUITexts.Hub.WorkshopMaxLevel;
             }
             else
             {
-                costText = view.nextCost + " 物资";
+                costText = UIText.Format(ConfigUITexts.Hub.WorkshopCost, view.nextCost);
             }
 
             HubUIFactory.AddCell(
@@ -144,7 +145,11 @@ namespace Rouge.Hub.UI
                 TextAlignmentOptions.Right,
                 fontAsset);
 
-            string buttonLabel = disabled ? "占位符" : (maxLevel ? "已满级" : "升级 · " + view.nextCost);
+            string buttonLabel = disabled
+                ? ConfigUITexts.Hub.WorkshopPlaceholder
+                : (maxLevel
+                    ? ConfigUITexts.Hub.WorkshopMaxLevel
+                    : UIText.Format(ConfigUITexts.Hub.WorkshopUpgrade, view.nextCost));
             Color buttonColor = disabled ? HubPalette.ButtonDisabled : (maxLevel ? HubPalette.ButtonNormal : HubPalette.ButtonAccent);
 
             HubWorkshopUpgradeView captured = view;
@@ -167,15 +172,18 @@ namespace Rouge.Hub.UI
             switch (view.id)
             {
                 case HubEconomyConfigSO.UpgradeMaxHp:
-                    return "每级 +" + Mathf.RoundToInt(view.valuePerLevel) + " 最大生命（当前累计 +" +
-                           Mathf.RoundToInt(view.valuePerLevel * view.level) + "）";
+                    return UIText.Format(
+                        ConfigUITexts.Hub.WorkshopEffectHp,
+                        Mathf.RoundToInt(view.valuePerLevel),
+                        Mathf.RoundToInt(view.valuePerLevel * view.level));
                 case HubEconomyConfigSO.UpgradeSellBonus:
-                    return "每级 +" + HubUIFactory.Percent(view.valuePerLevel, false) +
-                           " 仓库变现收益（当前累计 " +
-                           HubUIFactory.Percent(view.valuePerLevel * view.level) + "）";
+                    return UIText.Format(
+                        ConfigUITexts.Hub.WorkshopEffectSell,
+                        HubUIFactory.Percent(view.valuePerLevel, false),
+                        HubUIFactory.Percent(view.valuePerLevel * view.level));
                 default:
                     return string.IsNullOrEmpty(view.description)
-                        ? "每级 +" + view.valuePerLevel.ToString("0.##")
+                        ? UIText.Format(ConfigUITexts.Hub.WorkshopEffectGeneric, view.valuePerLevel.ToString("0.##"))
                         : view.description;
             }
         }
@@ -189,7 +197,7 @@ namespace Rouge.Hub.UI
 
             if (view.isDisabled)
             {
-                Toast("《" + view.displayName + "》为占位符，本版本尚未开放；未扣除任何物资。", true);
+                Toast(UIText.Format(ConfigUITexts.Hub.WorkshopToastPlaceholder, view.displayName), true);
                 return;
             }
 
@@ -201,7 +209,7 @@ namespace Rouge.Hub.UI
 
             if (view.isMaxLevel)
             {
-                Toast("《" + view.displayName + "》已达等级上限。", true);
+                Toast(UIText.Format(ConfigUITexts.Hub.WorkshopToastMax, view.displayName), true);
                 return;
             }
 

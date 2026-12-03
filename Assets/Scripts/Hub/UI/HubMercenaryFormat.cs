@@ -1,3 +1,4 @@
+using Rouge.Core.Data;
 using Rouge.Save;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace Rouge.Hub.UI
     ///   M4 拆出独立疗养院页后两处必须完全一致，否则同一名佣兵会在两个页签显示不同口径。
     ///   这里只做纯展示映射（无状态、无副作用）；能不能出战 / 能不能疗养一律以
     ///   <see cref="SaveMercenary.CanDeploy"/> 与服务端校验为准，展示层不复制规则。
+    ///   所有玩家可见文案统一取自 14_UI文案（<see cref="ConfigUITexts.Hub"/>）。
     /// </summary>
     internal static class HubMercenaryFormat
     {
@@ -17,13 +19,13 @@ namespace Rouge.Hub.UI
         {
             if (mercenary == null)
             {
-                return "未知";
+                return ConfigUITexts.Common.Unknown;
             }
 
             string text = mercenary.GetStatusDisplayName();
             if (mercenary.status == MercenaryStatus.Recovering && mercenary.recoveryRunsRemaining > 0)
             {
-                text += " · 剩 " + mercenary.recoveryRunsRemaining + " 局";
+                text += UIText.Format(ConfigUITexts.Hub.HeaderRecoverySuffix, mercenary.recoveryRunsRemaining);
             }
 
             return text;
@@ -46,7 +48,9 @@ namespace Rouge.Hub.UI
         /// <summary>玩家欠债摘要（玩家级；0 表示无欠债）。</summary>
         public static string DebtText(int debtAmount)
         {
-            return debtAmount > 0 ? "玩家欠债 " + debtAmount + " 物资" : "玩家无欠债";
+            return debtAmount > 0
+                ? UIText.Format(ConfigUITexts.Hub.FormatDebt, debtAmount)
+                : ConfigUITexts.Hub.FormatNoDebt;
         }
 
         /// <summary>理智 / 腐化摘要。</summary>
@@ -54,10 +58,10 @@ namespace Rouge.Hub.UI
         {
             if (mercenary == null)
             {
-                return "理智 — · 腐化 —";
+                return ConfigUITexts.Hub.FormatVitalsEmpty;
             }
 
-            return "理智 " + mercenary.sanity + " / 100 · 腐化 " + mercenary.corruption + " / 100";
+            return UIText.Format(ConfigUITexts.Hub.FormatVitals, mercenary.sanity, mercenary.corruption);
         }
 
         /// <summary>不能出战的原因（用于按钮置灰时的说明，避免玩家猜）。</summary>
@@ -65,7 +69,7 @@ namespace Rouge.Hub.UI
         {
             if (mercenary == null)
             {
-                return "佣兵不存在";
+                return ConfigUITexts.Hub.FormatMercMissing;
             }
 
             switch (mercenary.status)
@@ -74,16 +78,16 @@ namespace Rouge.Hub.UI
                     return string.Empty;
                 case MercenaryStatus.Recovering:
                     return mercenary.recoveryRunsRemaining > 0
-                        ? "疗养中，还需 " + mercenary.recoveryRunsRemaining + " 局才能出战"
-                        : "疗养中，暂不可出战";
+                        ? UIText.Format(ConfigUITexts.Hub.FormatRecoveringRuns, mercenary.recoveryRunsRemaining)
+                        : ConfigUITexts.Hub.FormatRecovering;
                 case MercenaryStatus.Insane:
-                    return "疯狂滞留，需在《佣兵管理》页放弃除名";
+                    return ConfigUITexts.Hub.FormatInsane;
                 case MercenaryStatus.Dead:
-                    return "已真死，无法出战";
+                    return ConfigUITexts.Hub.FormatDead;
                 case MercenaryStatus.Usurped:
-                    return "已被篡夺，需在《佣兵管理》页放弃除名";
+                    return ConfigUITexts.Hub.FormatUsurped;
                 default:
-                    return "状态不可出战";
+                    return ConfigUITexts.Hub.FormatBlocked;
             }
         }
     }

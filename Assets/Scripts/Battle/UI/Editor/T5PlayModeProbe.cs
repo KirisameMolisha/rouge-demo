@@ -1131,7 +1131,7 @@ namespace Rouge.EditorTools
             var invAxes = FindScene<RunAxesController>();
 
             // u1 左栏常驻 6 项基础属性行（生命 / 攻击 / 移速 / 技能冷却 / 防御 / 负重）。
-            string[] u1Titles = { "生命", "攻击", "移速", "技能冷却", "防御", "负重" };
+            string[] u1Titles = { ConfigUITexts.Character.StatTitleHp, ConfigUITexts.Character.StatTitleAttack, ConfigUITexts.Character.StatKindMoveSpeed, ConfigUITexts.Character.StatKindSkillCooldown, ConfigUITexts.Character.StatKindDefense, ConfigUITexts.Character.StatTitleWeight };
             bool u1RowsOk = true;
             string u1Dump = "";
             for (int i = 0; i < u1Titles.Length; i++)
@@ -1146,8 +1146,8 @@ namespace Rouge.EditorTools
             }
 
             Check("ui.inv.leftColumn", invPortrait != null && u1RowsOk
-                && invSanityStat != null && invSanityStat.text.Contains("理智") && !invSanityStat.text.Contains("占位")
-                && invCorruptionStat != null && invCorruptionStat.text.Contains("腐化") && !invCorruptionStat.text.Contains("占位"),
+                && invSanityStat != null && invSanityStat.text.Contains(ConfigUITexts.Hud.SanityFormat.Split(' ')[0]) && !invSanityStat.text.Contains("占位")
+                && invCorruptionStat != null && invCorruptionStat.text.Contains(ConfigUITexts.Hud.CorruptionFormat.Split(' ')[0]) && !invCorruptionStat.text.Contains("占位"),
                 "portrait=" + (invPortrait != null) + " rows=" + u1Dump);
 
             // Phase 2.4：背包左栏双轴已接 RunAxesController，不再是固定比例占位条。
@@ -1201,8 +1201,8 @@ namespace Rouge.EditorTools
             // M3：三页签并列（背包 / 技能树 / 角色详情）。角色详情页是原先独立弹窗合并进来的内容视图。
             Check("ui.inv.tabs", tabRail != null && tabRail.BackpackButton != null && tabRail.SkillTreeButton != null
                 && tabRail.CharacterButton != null
-                && tabRail.BackpackLabel == "背包" && tabRail.SkillTreeLabel == "技能树"
-                && tabRail.CharacterLabel == "角色详情",
+                && tabRail.BackpackLabel == ConfigUITexts.Inventory.TabBackpack && tabRail.SkillTreeLabel == ConfigUITexts.Inventory.TabSkilltree
+                && tabRail.CharacterLabel == ConfigUITexts.Inventory.TabCharacter,
                 "rail=" + (tabRail != null) + " backpack=" + (tabRail != null ? tabRail.BackpackLabel : "null")
                 + " skill=" + (tabRail != null ? tabRail.SkillTreeLabel : "null")
                 + " character=" + (tabRail != null ? tabRail.CharacterLabel : "null"));
@@ -1284,8 +1284,8 @@ namespace Rouge.EditorTools
                 && Mathf.Abs(m5Viewport.rect.width - 1132f) < 1f && Mathf.Abs(m5Viewport.rect.height - 520f) < 1f
                 && Mathf.Abs(m5Viewport.anchoredPosition.y - 66f) < 1f
                 && invSkillPage.AddPointButton != null
-                && invSkillPage.PointsLabel.Contains("剩余技能点")
-                && invSkillPage.NoticeLabel.Contains("占位符");
+                && invSkillPage.PointsLabel.Contains(UIText.Format(ConfigUITexts.SkillTree.PointsFormat, string.Empty))
+                && invSkillPage.NoticeLabel.Contains(ConfigUITexts.SkillTree.StatePlaceholder);
             Check("ui.inv.skillTree.structure", m5Structure,
                 "page=" + (invSkillPage != null) + " nodes=" + (invSkillPage != null ? invSkillPage.NodeCount : -1)
                 + " total=" + (invSkillPage != null ? invSkillPage.TotalNodeCount : -1)
@@ -1379,12 +1379,12 @@ namespace Rouge.EditorTools
             string m5HeavyReasonBaseline = string.Empty;
             bool m5HeavyBlockedBaseline = m5Tree != null && !m5Tree.CanUnlock("u10", out m5HeavyReasonBaseline)
                 && m5HeavyReasonBaseline.Contains("前置未解锁") && m5HeavyReasonBaseline.Contains("u3") && m5HeavyReasonBaseline.Contains("剑术精通");
-            bool m5StateStyle = m5RootLabel == "核心" && m5PlaceholderLabel == "敬请期待"
-                && m5HeavyBaselineLabel == "前置未满足"
+            bool m5StateStyle = m5RootLabel == ConfigUITexts.SkillTree.Core && m5PlaceholderLabel == ConfigUITexts.SkillTree.StateComingSoon
+                && m5HeavyBaselineLabel == ConfigUITexts.SkillTree.StatePrereqUnsatisfied
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u0", "u1"), SkillTreePlaceholderUI.EdgeLockedColor)
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u3", "u10"), SkillTreePlaceholderUI.EdgeLockedColor)
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u40", "u42"), SkillTreePlaceholderUI.EdgePlaceholderColor);
-            Check("ui.inv.skillTree.states", m5StateStyle && m5HeavyBlockedBaseline && m5FencingBaselineLabel == "前置未满足",
+            Check("ui.inv.skillTree.states", m5StateStyle && m5HeavyBlockedBaseline && m5FencingBaselineLabel == ConfigUITexts.SkillTree.StatePrereqUnsatisfied,
                 "labels=" + m5RootLabel + "/" + m5PlaceholderLabel + "/" + m5FencingBaselineLabel + "/" + m5HeavyBaselineLabel
                 + " heavyReason=" + m5HeavyReasonBaseline);
 
@@ -1393,21 +1393,21 @@ namespace Rouge.EditorTools
             bool m5DetailHeavy = invSkillPage != null
                 && invSkillPage.CurrentNodeId == "u10"
                 && invSkillPage.CurrentNodeName == "破阵重斩"
-                && invSkillPage.CurrentNodeTypeLabel == "技能解锁"
+                && invSkillPage.CurrentNodeTypeLabel == ConfigUITexts.SkillTree.TypeSkillUnlock
                 && invSkillPage.CurrentNodeEffect.Length > 0
                 && invSkillPage.CurrentNodeDescription.Contains("解锁技能")
                 && invSkillPage.CurrentNodePrerequisiteLabel.Contains("剑术精通")
-                && invSkillPage.CurrentNodeProfessionName == "剑术分支";
+                && invSkillPage.CurrentNodeProfessionName == ConfigUITexts.SkillTree.BranchSword;
             string m5DetailHeavyText = invSkillPage == null ? "null"
                 : "name=" + invSkillPage.CurrentNodeName + " type=" + invSkillPage.CurrentNodeTypeLabel
                 + " branch=" + invSkillPage.CurrentNodeProfessionName
                 + " prereq=" + (invSkillPage.CurrentNodePrerequisiteLabel ?? string.Empty).Replace("\n", " / ");
             if (invSkillPage != null) invSkillPage.SelectNodeById("u42");
-            bool m5DetailPlaceholder = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == "[占位符]"
+            bool m5DetailPlaceholder = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == ConfigUITexts.SkillTree.StatePlaceholderBracket
                 && invSkillPage.CurrentNodePrerequisiteLabel.Contains("格挡精熟")
-                && invSkillPage.CurrentNodeProfessionName == "盾卫分支";
+                && invSkillPage.CurrentNodeProfessionName == ConfigUITexts.SkillTree.BranchShield;
             if (invSkillPage != null) invSkillPage.SelectNodeById(SkillTreeCatalog.RootNodeId);
-            bool m5DetailRoot = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == "起始节点"
+            bool m5DetailRoot = invSkillPage != null && invSkillPage.CurrentNodeTypeLabel == ConfigUITexts.SkillTree.TypeRoot
                 && invSkillPage.CurrentNodePrerequisiteLabel.Contains("无（起始节点）");
             Check("ui.inv.skillTree.detail", m5DetailHeavy && m5DetailPlaceholder && m5DetailRoot,
                 m5DetailHeavyText + " | placeholder=" + m5DetailPlaceholder + " root=" + m5DetailRoot);
@@ -1565,9 +1565,9 @@ namespace Rouge.EditorTools
             int m5LightCutIdx = SkillTreePlaceholderUI.IndexOfNode("u9");
             string m5HolyLabel = NodeStateLabel(m5StateProp, m5HolyNodeIdx);
             string m5LightCutLabel = NodeStateLabel(m5StateProp, m5LightCutIdx);
-            bool m5StatesAfter = m5FencingLabel == "已解锁" && m5HeavyLabel == "已解锁"
-                && m5HolyLabel == "已解锁" && m5LightCutLabel == "已解锁"
-                && NodeStateLabel(m5StateProp, m5PlaceholderIdx) == "敬请期待"
+            bool m5StatesAfter = m5FencingLabel == ConfigUITexts.SkillTree.StateUnlocked && m5HeavyLabel == ConfigUITexts.SkillTree.StateUnlocked
+                && m5HolyLabel == ConfigUITexts.SkillTree.StateUnlocked && m5LightCutLabel == ConfigUITexts.SkillTree.StateUnlocked
+                && NodeStateLabel(m5StateProp, m5PlaceholderIdx) == ConfigUITexts.SkillTree.StateComingSoon
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u3", "u10"), BranchEdgeColor("u3"))
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u40", "u42"), SkillTreePlaceholderUI.EdgePlaceholderColor)
                 && ColorNear(EdgeColorAt(m5EdgeProp, "u0", "u1"), SkillTreePlaceholderUI.EdgeUnlockableColor);
@@ -1696,7 +1696,7 @@ namespace Rouge.EditorTools
                 && invCharPage != null && invCharPage.IsPageVisible
                 && invBackpackPage != null && !invBackpackPage.activeSelf
                 && invSkillPage != null && !invSkillPage.gameObject.activeSelf
-                && invTitle != null && invTitle.text == "角色详情",
+                && invTitle != null && invTitle.text == ConfigUITexts.Character.Title,
                 "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
                 + " page=" + (invCharPage != null) + " visible=" + (invCharPage != null && invCharPage.IsPageVisible)
                 + " title=" + (invTitle != null ? invTitle.text : "null"));
@@ -1721,7 +1721,7 @@ namespace Rouge.EditorTools
             Check("ui.inv.tabBack", invPanel != null && invPanel.ActiveTab == InventoryTab.Backpack
                 && invBackpackPage != null && invBackpackPage.activeSelf
                 && invSkillPage != null && !invSkillPage.gameObject.activeSelf
-                && invTitle != null && invTitle.text == "背包",
+                && invTitle != null && invTitle.text == ConfigUITexts.Inventory.Title,
                 "tab=" + (invPanel != null ? invPanel.ActiveTab.ToString() : "null")
                 + " title=" + (invTitle != null ? invTitle.text : "null"));
 
@@ -1765,8 +1765,8 @@ namespace Rouge.EditorTools
             Check("ui.hud.placeholderBars", hudSanityFill != null && hudSanityFill.type == Image.Type.Filled
                 && hudSanityFill.fillMethod == Image.FillMethod.Horizontal
                 && hudCorruptionFill != null && hudCorruptionFill.type == Image.Type.Filled
-                && hudSanityText != null && hudSanityText.text.Contains("理智") && !hudSanityText.text.Contains("占位")
-                && hudCorruptionText != null && hudCorruptionText.text.Contains("腐化") && !hudCorruptionText.text.Contains("占位")
+                && hudSanityText != null && hudSanityText.text.Contains(ConfigUITexts.Hud.SanityFormat.Split(' ')[0]) && !hudSanityText.text.Contains("占位")
+                && hudCorruptionText != null && hudCorruptionText.text.Contains(ConfigUITexts.Hud.CorruptionFormat.Split(' ')[0]) && !hudCorruptionText.text.Contains("占位")
                 && (hudAxes == null || (Mathf.Abs(hudSanityFill.fillAmount - hudExpectedSanity) < 0.02f
                     && Mathf.Abs(hudCorruptionFill.fillAmount - hudExpectedCorruption) < 0.02f)),
                 "sanity=" + (hudSanityText != null ? hudSanityText.text : "null")

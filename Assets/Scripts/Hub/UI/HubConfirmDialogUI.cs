@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -132,7 +133,7 @@ namespace Rouge.Hub.UI
                 titleText = HubUIFactory.CreateText(
                     "Title",
                     dialogRoot,
-                    "需要确认",
+                    ConfigUITexts.Common.ConfirmRequired,
                     HubPalette.PageTitleSize,
                     TextAlignmentOptions.Left,
                     accentColor,
@@ -170,7 +171,7 @@ namespace Rouge.Hub.UI
                 cancelButton = HubUIFactory.CreateButton(
                     "CancelButton",
                     dialogRoot,
-                    "取消",
+                    ConfigUITexts.Common.Cancel,
                     HubPalette.ButtonNormal,
                     fontAsset,
                     out cancelLabel);
@@ -188,7 +189,7 @@ namespace Rouge.Hub.UI
                 confirmButton = HubUIFactory.CreateButton(
                     "ConfirmButton",
                     dialogRoot,
-                    "确认",
+                    ConfigUITexts.Common.Confirm,
                     HubPalette.ButtonAccent,
                     fontAsset,
                     out confirmLabel);
@@ -232,7 +233,7 @@ namespace Rouge.Hub.UI
 
             if (titleText != null)
             {
-                titleText.text = string.IsNullOrEmpty(title) ? "需要确认" : title;
+                titleText.text = string.IsNullOrEmpty(title) ? ConfigUITexts.Common.ConfirmRequired : title;
             }
 
             if (bodyText != null)
@@ -246,7 +247,7 @@ namespace Rouge.Hub.UI
             }
             else if (confirmLabel != null && string.IsNullOrEmpty(confirmLabel.text))
             {
-                confirmLabel.text = "确认";
+                confirmLabel.text = ConfigUITexts.Common.Confirm;
             }
 
             if (cancelLabel != null && !string.IsNullOrEmpty(cancelLabelText))
@@ -255,7 +256,7 @@ namespace Rouge.Hub.UI
             }
             else if (cancelLabel != null && string.IsNullOrEmpty(cancelLabel.text))
             {
-                cancelLabel.text = "取消";
+                cancelLabel.text = ConfigUITexts.Common.Cancel;
             }
 
             overlayRoot.SetActive(true);

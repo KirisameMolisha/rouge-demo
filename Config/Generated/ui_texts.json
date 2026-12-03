@@ -2,18 +2,18 @@
   "table": "14_UI文案",
   "source": "Rouge_Config.xlsx#14_UI文案",
   "schemaVersion": 1,
-  "rowCount": 127,
+  "rowCount": 714,
   "metadata": {
-    "entryCount": 127,
-    "enabledCount": 127,
+    "entryCount": 714,
+    "enabledCount": 714,
     "categoryCounts": {
-      "Label": 36,
-      "Button": 9,
-      "Format": 28,
-      "Toast": 20,
-      "Error": 23,
-      "Dialog": 2,
-      "Help": 9
+      "Label": 246,
+      "Button": 63,
+      "Format": 192,
+      "Toast": 47,
+      "Error": 85,
+      "Dialog": 18,
+      "Help": 63
     }
   },
   "columns": [
@@ -1063,6 +1063,4702 @@
       "params": 0,
       "category": "Button",
       "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.rarity_common",
+      "text": "普通",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.rarity_rare",
+      "text": "稀有",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.rarity_epic",
+      "text": "史诗",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.none",
+      "text": "无",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.list_separator",
+      "text": "、",
+      "params": 0,
+      "category": "Format",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.vertical_separator",
+      "text": "｜",
+      "params": 0,
+      "category": "Format",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.header_count",
+      "text": "{0}（{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.placeholder_dash",
+      "text": "—",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.format.seconds",
+      "text": "{0:0.0} 秒",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.format.speed",
+      "text": "{0:0.00} 米/秒",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.max_hp",
+      "text": "生命上限",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.move_speed",
+      "text": "移速",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.attack_damage",
+      "text": "攻击伤害",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.defense",
+      "text": "防御",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.skill_cooldown",
+      "text": "技能冷却",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.max_sanity",
+      "text": "理智上限",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_kind.other",
+      "text": "属性",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.slot_format",
+      "text": "槽{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat.no_modifier",
+      "text": "无属性加成",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.damage",
+      "text": "伤害 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.cooldown",
+      "text": "冷却 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.range",
+      "text": "范围 +{0} 米",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.angle",
+      "text": "张角 +{0}°",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.corruption",
+      "text": "腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.modifier.none",
+      "text": "无数值影响",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_health",
+      "text": "未找到 Health",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.hp.bonus_cap",
+      "text": "上限 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.health.missing",
+      "text": "未找到 Health 组件，无法读取生命值。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.health.summary",
+      "text": "生命：当前 {0} / {1}（{2}）",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.health.defense_line",
+      "text": "\n防御：-{0} 点伤害",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.health.build_bonus",
+      "text": "\n构筑生命上限加成：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.health.dead",
+      "text": "\n状态：已阵亡",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_combat",
+      "text": "未找到 PlayerCombat",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.no_combo_config",
+      "text": "无法读取连击配置",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.multiplier_summary",
+      "text": "倍率 {0}｜均值 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.missing",
+      "text": "未找到 PlayerCombat 组件，无法读取普攻配置。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.formula_hint",
+      "text": "伤害公式：每段基础值 × 伤害倍率（夹 0.1~5），结果至少 1 点。",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.multiplier_line",
+      "text": "\n当前伤害倍率：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.build_total",
+      "text": "（构筑合计 {0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.combo_missing",
+      "text": "\n无法读取 PlayerCombat 的连击段配置。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.segment_line",
+      "text": "\n第 {0} 段：基础 {1} → {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.combat.combo_active",
+      "text": "\n状态：连击中（第 {0} 段）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.attack.value",
+      "text": "攻击：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.attack.value_with_segments",
+      "text": "攻击：{0}（{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.value",
+      "text": "移速：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.weight_multiplier",
+      "text": "（负重 {0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.build_multiplier",
+      "text": "（构筑 {0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.value",
+      "text": "理智：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.value_percent",
+      "text": "理智：{0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.no_source",
+      "text": "（无数据源）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.insane_suffix",
+      "text": "（癫狂）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.value",
+      "text": "腐化：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.value_percent",
+      "text": "腐化：{0}%{1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.stage_mutation_short",
+      "text": "（深渊突变）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.stage_second_short",
+      "text": "（第二层侵蚀）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.stage_first_short",
+      "text": "（第一层侵蚀）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_motor",
+      "text": "未找到 PlayerMotor",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.detail",
+      "text": "基础 {0}｜负重 {1}｜构筑 {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.missing",
+      "text": "未找到 PlayerMotor 组件，无法读取移速。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.formula_hint",
+      "text": "移速 = 基础移速 ×（跑动倍率）×（负重乘区）×（构筑乘区）。",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.base_line",
+      "text": "\n基础移速：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.weight_line",
+      "text": "\n负重乘区：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.build_line",
+      "text": "\n构筑乘区：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.current_line",
+      "text": "\n当前移速：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.move.run_hint",
+      "text": "\n（跑动时按跑动倍率额外提升）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.line",
+      "text": "\n负重：{0} / {1}（{2}）",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.capped_state",
+      "text": "\n状态：负重上限（移速已被压到最低乘区）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.over_state",
+      "text": "\n状态：超重（移速降低）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_skills",
+      "text": "未找到 PlayerSkillController",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.slot_empty",
+      "text": "{0} 未装配",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.remaining",
+      "text": " 剩余 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.all_ready",
+      "text": "全部就绪",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.build_multiplier",
+      "text": "｜构筑 {0}（尚未下发到技能）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.missing",
+      "text": "未找到 PlayerSkillController 组件，无法读取技能冷却。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.formula_hint",
+      "text": "冷却 = 技能配置冷却 × 词条冷却倍率；Build 冷却倍率当前尚未下发到技能控制器。",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.config_line",
+      "text": "\n{0} · {1}：配置 {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.erosion_multiplier",
+      "text": "（词条 {0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.remaining_suffix",
+      "text": "｜剩余 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.ready_suffix",
+      "text": "｜就绪",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.build_cooldown_line",
+      "text": "\n构筑冷却倍率：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skill.build_cooldown_note",
+      "text": "（模型已计算，尚未接入技能结算）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.missing",
+      "text": "未找到 Health 组件，无法读取防御。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.formula_hint",
+      "text": "防御：每点抵消 1 点最终伤害，最低仍受 1 点。",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.current_line",
+      "text": "\n当前防御：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.base_line",
+      "text": "\n基础防御：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.build_line",
+      "text": "\n构筑加成：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.bonus_value",
+      "text": "构筑 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.defense.base_only",
+      "text": "仅基础值",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_inventory",
+      "text": "未找到 PlayerInventory",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.full_suffix",
+      "text": "｜已满载",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.over_suffix",
+      "text": "｜超重",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.missing",
+      "text": "未找到 PlayerInventory 组件，无法读取负重。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.formula_hint",
+      "text": "背包总重 / 负重上限决定负重乘区，进而影响移速。",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.total_line",
+      "text": "\n当前总重：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.max_line",
+      "text": "\n负重上限：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.ratio_line",
+      "text": "\n占比：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.multiplier_line",
+      "text": "\n负重乘区：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.weight.capped_line",
+      "text": "\n状态：已到负重上限（无法继续拾取）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.full_value",
+      "text": "理智：{0} / {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.error.no_axes",
+      "text": "未接入 RunAxesController",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.state_collapsed",
+      "text": "崩溃（理智耗尽）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.state_critical",
+      "text": "濒临崩溃",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.state_shaken",
+      "text": "动摇",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.state_stable",
+      "text": "稳定",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.missing",
+      "text": "未接入 RunAxesController，无法读取理智。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.formula_hint",
+      "text": "理智（蓝轴）：0~{0}，归零视为崩溃。",
+      "params": 1,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.current_line",
+      "text": "\n当前：{0}（{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.build_bonus_line",
+      "text": "\n构筑理智上限加成：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.full_value",
+      "text": "腐化：{0} / {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.state_mutation",
+      "text": "深渊突变（≥85%）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.state_second",
+      "text": "第二层侵蚀（60%~）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.state_first",
+      "text": "第一层侵蚀（30%~）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.state_early",
+      "text": "初现（低于 30%）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.state_pure",
+      "text": "纯净",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.full_suffix",
+      "text": "·已满",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.missing",
+      "text": "未接入 RunAxesController，无法读取腐化。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.formula_hint",
+      "text": "腐化（红轴）：0~{0}，30% / 60% 触发技能槽侵蚀，85% 触发深渊突变。",
+      "params": 1,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.current_line",
+      "text": "\n当前：{0}（{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.threshold_line",
+      "text": "\n侵蚀阈值：30% {0}｜60% {1}｜85% {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.eroded_slots_line",
+      "text": "\n已侵蚀技能槽：{0} / {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.mutations_line",
+      "text": "\n已生效突变：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.floor_line",
+      "text": "\n永久腐化下限：{0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.tier_first_line",
+      "text": "30% 技能槽侵蚀：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.tier_second_line",
+      "text": "｜60% 第二槽侵蚀：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.tier_mutation_line",
+      "text": "\n85% 深渊突变：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.no_axes_suffix",
+      "text": "（未接入 RunAxesController）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tier.triggered",
+      "text": "已触发",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tier.not_triggered",
+      "text": "未触发",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.invalid",
+      "text": "无效的赐福定义。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tooltip.no_description",
+      "text": "（无描述）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tooltip.effect_line",
+      "text": "\n效果：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.quality_line",
+      "text": "\n品质：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.corruption_line",
+      "text": "\n代价：腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.evil_source_line",
+      "text": "\n来源：邪神赐福",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.invalid",
+      "text": "无效的深渊突变。",
+      "params": 0,
+      "category": "Error",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.type_line",
+      "text": "\n类型：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.max_stacks_line",
+      "text": "\n层数上限：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.unknown",
+      "text": "未知词条",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.no_description",
+      "text": "（该词条没有描述文本）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.id_line",
+      "text": "\n词条 ID：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.extra_cost_line",
+      "text": "\n额外代价：腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_title.hp",
+      "text": "生命",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_title.attack",
+      "text": "攻击",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat_title.weight",
+      "text": "负重",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.stat.row_format",
+      "text": "{0}：{1}{2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.title",
+      "text": "角色详情",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.close",
+      "text": "关闭 (Esc)",
+      "params": 0,
+      "category": "Button",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tab.attributes",
+      "text": "属性",
+      "params": 0,
+      "category": "Button",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.tab.skilltree",
+      "text": "技能树",
+      "params": 0,
+      "category": "Button",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.attributes.header",
+      "text": "基础属性",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.axes.header",
+      "text": "状态",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.sanity.axis_label",
+      "text": "理智（蓝）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.corruption.axis_label",
+      "text": "腐化（红）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.header",
+      "text": "已接受赐福",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.header_placeholder",
+      "text": "已接受赐福（0）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.empty",
+      "text": "尚未接受赐福（战斗段落结束后的三选一）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.corruption_badge",
+      "text": " · 腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.blessing.evil_badge",
+      "text": " · 邪神",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.header",
+      "text": "腐化词条 · 技能侵蚀",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.header_placeholder",
+      "text": "腐化词条 · 技能侵蚀（0）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.empty",
+      "text": "尚未发生技能侵蚀（腐化 30% / 60% 时触发）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.slot_line",
+      "text": "{0} 槽 · {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.corruption_badge",
+      "text": "腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.erosion.eroded_badge",
+      "text": "已侵蚀",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.header",
+      "text": "深渊突变",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.header_placeholder",
+      "text": "深渊突变（0）",
+      "params": 0,
+      "category": "Label",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.empty",
+      "text": "尚未触发深渊突变（腐化 85% 时三选一）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.effect_line",
+      "text": "{0}｜{1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.mutation.max_stacks_badge",
+      "text": "层数上限 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.row.badge",
+      "text": "（{0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.hint.back_to_bag",
+      "text": "Esc 返回背包",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.character.skilltree.builder_note",
+      "text": "\n\n（技能树节点由场景构建器接入 SkillTreePlaceholderUI；本面板只负责页签切换与展示。）",
+      "params": 0,
+      "category": "Help",
+      "owner": "CharacterPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.title",
+      "text": "技能树 · 永久成长",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.placeholder_notice",
+      "text": "技能树为永久成长内容，【占位符】节点将在后续版本开放。",
+      "params": 0,
+      "category": "Help",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.add_point_notice",
+      "text": "提示：选中节点后可在下方查看详情、学习加点，并把已解锁技能装配到 Q / E 槽。",
+      "params": 0,
+      "category": "Help",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.points_format",
+      "text": "剩余技能点：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.progress_format",
+      "text": "击杀进度：{0}/{1}  累计经验：{2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.progress_none",
+      "text": "击杀进度：--/{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.notice_drag",
+      "text": "左键拖动平移画布 · 点击节点查看详情与加点 · 【占位符】节点敬请期待",
+      "params": 0,
+      "category": "Help",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.reset_view",
+      "text": "重置视图",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.resource_line_none",
+      "text": "可用技能点：--  击杀进度：--/{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.resource_line",
+      "text": "可用技能点：{0}  击杀进度：{1}/{2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.summary_line",
+      "text": "已解锁节点：{0}/{1}  剑术分支：{2}/{3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.summary_branch_line",
+      "text": "圣光分支：{0}/{1}  盾卫分支：{2}/{3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.branch.all",
+      "text": "全部分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.core",
+      "text": "核心",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.branch.sword",
+      "text": "剑术分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.branch.holy",
+      "text": "圣光分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.branch.shield",
+      "text": "盾卫分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.branch.converge",
+      "text": "双分支汇聚",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.unknown_node",
+      "text": "未知节点",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.coming_soon",
+      "text": "敬请期待",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.uninitialized",
+      "text": "技能树尚未初始化",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.unlocked",
+      "text": "已解锁",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.unlockable",
+      "text": "可解锁",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.prereq_missing",
+      "text": "未满足前置",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.prereq_unsatisfied",
+      "text": "前置未满足",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.not_initialized",
+      "text": "未初始化",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.placeholder_bracket",
+      "text": "[占位符]",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.state.placeholder",
+      "text": "占位符",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.type.root",
+      "text": "起始节点",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.type.stat_boost",
+      "text": "属性加成",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.type.skill_unlock",
+      "text": "技能解锁",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.badge.stat",
+      "text": "[属性]",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.badge.skill",
+      "text": "[技能]",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.title",
+      "text": "节点详情",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.free",
+      "text": "免费",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.cost_format",
+      "text": "{0} 点",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.meta",
+      "text": "分支：{0}  类型：{1}  消耗：{2}  状态：{3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.skill_unlock",
+      "text": "\n解锁技能：《{0}》，装配到 Q/E 槽后可在战斗中使用。",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.placeholder_note",
+      "text": "\n该节点为【占位符】，后续版本开放，敬请期待。",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.detail.converge_note",
+      "text": "\n双分支交点：需同时满足 剑术分支 与 圣光分支。",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.none_short",
+      "text": "前置：无（起始节点）",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.prefix_short",
+      "text": "前置：",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.item_unlocked_short",
+      "text": "{0}【已解锁】",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.item_locked_short",
+      "text": "{0}【未解锁】",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.none_long",
+      "text": "前置条件：无（起始节点）",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.prefix_long",
+      "text": "前置条件：",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.item_unlocked_long",
+      "text": "\n- {0} 【已解锁】",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.prereq.item_locked_long",
+      "text": "\n- {0} 【未解锁】",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.coming_soon",
+      "text": " · 敬请期待",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.unlocked_equippable",
+      "text": " · 已解锁（可装配）",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.unlocked",
+      "text": " · 已解锁",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.uninitialized",
+      "text": " · 技能树未初始化",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.learnable",
+      "text": " · 可学习（{0} 点）",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.points_short",
+      "text": " · 技能点不足",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.hint.prereq_short",
+      "text": " · 前置未满足",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.add_point.none_selected",
+      "text": "未选择节点",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.add_point.learn",
+      "text": "学习并加点（{0} 点）",
+      "params": 1,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.add_point.unavailable",
+      "text": "暂不可加点",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.equip.q",
+      "text": "装配到 Q 槽",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.equip.e",
+      "text": "装配到 E 槽",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.equip.locked",
+      "text": "未解锁",
+      "params": 0,
+      "category": "Button",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.uninitialized_add",
+      "text": "技能树尚未初始化，无法加点。",
+      "params": 0,
+      "category": "Error",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.unlocked_node",
+      "text": "已解锁【{0}】。",
+      "params": 1,
+      "category": "Format",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.add_failed",
+      "text": "加点失败。",
+      "params": 0,
+      "category": "Error",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.uninitialized_equip",
+      "text": "技能树尚未初始化，无法装配。",
+      "params": 0,
+      "category": "Error",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.equipped",
+      "text": "已装配。",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.equip_failed",
+      "text": "装配失败。",
+      "params": 0,
+      "category": "Error",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.skilltree.status.canvas_reset",
+      "text": "画布已重置到结构中心。",
+      "params": 0,
+      "category": "Label",
+      "owner": "SkillTreePlaceholderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mutation.title",
+      "text": "深渊突变（三选一）",
+      "params": 0,
+      "category": "Label",
+      "owner": "AbyssMutationPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mutation.hint",
+      "text": "腐化已达 {0}%，必须选择一项突变继续深入（不可拒绝）。",
+      "params": 1,
+      "category": "Help",
+      "owner": "AbyssMutationPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mutation.unknown",
+      "text": "未知突变",
+      "params": 0,
+      "category": "Label",
+      "owner": "AbyssMutationPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mutation.select",
+      "text": "选择",
+      "params": 0,
+      "category": "Button",
+      "owner": "AbyssMutationPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.title",
+      "text": "赐福三选一",
+      "params": 0,
+      "category": "Label",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.hint",
+      "text": "按 1 / 2 / 3 选择，按 0 全部拒绝",
+      "params": 0,
+      "category": "Help",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.reject_all",
+      "text": "全部拒绝（0）",
+      "params": 0,
+      "category": "Button",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.footer_hint",
+      "text": "接受后立即生效；全部拒绝只关闭本次，不拉黑这些赐福",
+      "params": 0,
+      "category": "Help",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.footer_region",
+      "text": "区域 {0} · 接受后立即生效；全部拒绝只关闭本次",
+      "params": 1,
+      "category": "Format",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.faction.evil",
+      "text": "【邪神】",
+      "params": 0,
+      "category": "Label",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.faction.holy",
+      "text": "【正神】",
+      "params": 0,
+      "category": "Label",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.rarity_badge",
+      "text": "[{0}]",
+      "params": 1,
+      "category": "Format",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.pantheon.evil_suffix",
+      "text": " · 邪神赐福",
+      "params": 0,
+      "category": "Label",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.pantheon.holy_suffix",
+      "text": " · 正神赐福",
+      "params": 0,
+      "category": "Label",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.blessing.corruption_cost",
+      "text": "\n代价：腐化 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "BlessingPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.prompt_view",
+      "text": "按 F 查看",
+      "params": 0,
+      "category": "Help",
+      "owner": "LootContainer.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.prompt_lockpick",
+      "text": "按 F 撬锁（消耗撬锁器 ×1）",
+      "params": 0,
+      "category": "Help",
+      "owner": "LootContainer.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.prompt_prefix",
+      "text": "按 F {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "LootContainer.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.title",
+      "text": "背包",
+      "params": 0,
+      "category": "Label",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.hp_placeholder",
+      "text": "生命：— / —",
+      "params": 0,
+      "category": "Label",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.current_weight",
+      "text": "当前总重：{0} / {1}（{2}%）",
+      "params": 3,
+      "category": "Format",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_placeholder",
+      "text": "当前总重：0 / 0（0%）",
+      "params": 0,
+      "category": "Label",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_capped_line",
+      "text": " · 已达负重上限（100%）：无法继续拾取",
+      "params": 0,
+      "category": "Error",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_over_speed",
+      "text": " · 负重过高：移动速度 -{0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.slots_weight",
+      "text": "占格：{0}/{1} · 总重量：{2}/{3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "InventoryPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.tab.backpack",
+      "text": "背包",
+      "params": 0,
+      "category": "Button",
+      "owner": "InventoryTabRailUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.tab.skilltree",
+      "text": "技能树",
+      "params": 0,
+      "category": "Button",
+      "owner": "InventoryTabRailUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.tab.character",
+      "text": "角色详情",
+      "params": 0,
+      "category": "Button",
+      "owner": "InventoryTabRailUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.unassigned",
+      "text": "未装配",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.unknown",
+      "text": "未知",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.confirm_required",
+      "text": "需要确认",
+      "params": 0,
+      "category": "Label",
+      "owner": "通用",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.title",
+      "text": "据点 · 营地",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.slot",
+      "text": "存档槽 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.slot_with_name",
+      "text": "存档槽 {0} · {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.supplies",
+      "text": "物资 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.supplies_empty",
+      "text": "物资 —",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.debt_placeholder",
+      "text": "欠债 无",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.debt_suffix",
+      "text": "{0}（变现扣缴 {1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.merc_none",
+      "text": "无出战佣兵",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.status_placeholder",
+      "text": "状态：—",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.vitals_placeholder",
+      "text": "腐化：—\n理智：—",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.vitals_initial",
+      "text": "腐化：0%\n理智：0%",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.skills_placeholder",
+      "text": "Q 键：—\nE 键：—",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.skills_format",
+      "text": "Q 键：{0}\nE 键：{1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.level_exp",
+      "text": "Lv {0} · 经验 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.merc_status",
+      "text": "状态：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.merc_vitals",
+      "text": "腐化：{0}% 理智：{1}%\n永久腐化下限：{2}%",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.recovery_suffix",
+      "text": " · 剩 {0} 局",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.sidebar_title",
+      "text": "当前出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.hint",
+      "text": "提示：\n· 出击会带上《战前预装》补给。\n· 战斗失败或撤离后结算债款。\n· 佣兵疗养期间不可出战。\n· 疯狂滞留的佣兵可放弃除名。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.banner_blocked",
+      "text": "【警告】 当前出战佣兵不可出战。出击时将自动切换可用佣兵，或触发应急贷款招募。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.banner_no_merc",
+      "text": "【警告】 无可用佣兵。出击将触发应急贷款招募（据点垫付，计入玩家欠债）；也可到《佣兵管理》页招募。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.banner_ready",
+      "text": "【备战就绪】可出战《{0}》，已预装 {1} 件补给。",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.banner_ready_noloadout",
+      "text": "【备战就绪】可出战《{0}》。建议先到《仓库与商店》预装补给。",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.who_format",
+      "text": "{0}（Lv {1} · {2}）",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.who_none",
+      "text": "无可用佣兵（出击时将自动切换或触发应急贷款兜底）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy_body_head",
+      "text": "即将携带《{0}》下潜出击。\n战前预装补给：{1} 件。\n",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy_body_debt",
+      "text": "注意：玩家欠债 {0} 物资，一键全部变现会扣缴收益的 {1} 用于偿还贷款。\n",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy_body_no_merc",
+      "text": "注意：当前没有《可用》状态的佣兵，出击时会尝试应急贷款招募兜底。\n",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy_confirm_tail",
+      "text": "确定出发吗？",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy",
+      "text": "下潜出击",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.deploy_ok",
+      "text": "出击",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.think_again",
+      "text": "再想想",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.return_menu",
+      "text": "返回主菜单",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.return_body",
+      "text": "返回主菜单前会先保存据点进度（物资、仓库、佣兵、强化与配装）。未出击的本次据点调整不会丢失。\n确定返回主菜单吗？",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.stay",
+      "text": "留在据点",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.header.error_no_data",
+      "text": "据点数据尚未载入，无法出击。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubHeaderUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.page.data_not_loaded",
+      "text": "据点数据尚未载入。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubPageBase.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.workshop",
+      "text": "工作台",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.mercenaries",
+      "text": "佣兵管理",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.mercenaries_short",
+      "text": "佣兵",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.sanatorium",
+      "text": "疗养院",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.warehouse",
+      "text": "仓库与商店",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.tab.warehouse_short",
+      "text": "仓库",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubPanelHost.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.subtitle",
+      "text": "名册 {0} 人 · 可出战 {1} 人 · 现有 {2} 物资 · 点左侧名册查看详情",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.recruit",
+      "text": "招募新兵 · {0} 物资",
+      "params": 1,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.emergency_recruit",
+      "text": "应急贷款招募",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.recruit_hint",
+      "text": "招募新兵消耗 {0} 物资，新兵状态为【可用】，并直接进入名册。",
+      "params": 1,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.recruit_hint_poor",
+      "text": "物资不足（招募需 {0} 物资）。没有可出战佣兵时，可申请玩家贷款应急招募。",
+      "params": 1,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.warning_no_merc",
+      "text": "【警告】当前没有可出战佣兵：可点【应急贷款招募】，由据点垫付招募费并记入玩家欠债；直接出击也会自动触发同样的贷款招募。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.ops_hint",
+      "text": "疗养、解雇与除名都在右栏底部【操作】区完成；疗养费用与时长见《疗养院》页。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.roster_title",
+      "text": "佣兵名册",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.detail_title",
+      "text": "佣兵详情",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.roster_empty",
+      "text": "名册为空。点上方【招募新兵】或【立即应急招募】开始。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.roster_active_prefix",
+      "text": "【出战】{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.detail_button",
+      "text": "详情",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.no_selection",
+      "text": "未选中佣兵（或该佣兵已不在名册中）。点左侧名册任意一行查看详情。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.active_suffix",
+      "text": " · 出战中",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.section_base",
+      "text": "基础属性",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_level",
+      "text": "等级",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.level_value",
+      "text": "Lv {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_status",
+      "text": "状态",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_sanity",
+      "text": "理智",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_corruption",
+      "text": "腐化",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.value_over_100",
+      "text": "{0} / 100",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_corruption_floor",
+      "text": "永久腐化底",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_slot",
+      "text": "出战位",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.slot_active",
+      "text": "当前出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.slot_inactive",
+      "text": "未出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_max_hp",
+      "text": "最大生命",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.max_hp_value",
+      "text": "战斗中基础值 + {0}（工作台加成）",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_attack",
+      "text": "基础攻击",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_move",
+      "text": "移动速度",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.unrecorded",
+      "text": "—（据点未记录，由战斗内角色数据定义）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_sell_bonus",
+      "text": "变现加成",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.sell_bonus_value",
+      "text": "{0}（工作台，出售结算时生效）",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.stats_hint",
+      "text": "说明：佣兵存档只记录等级、经验、理智、腐化等成长字段；生命上限、攻击、移速等战斗基础值由战斗内角色数据定义，据点这里只展示工作台加成，避免出现两处不一致的【假数值】。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.section_skills",
+      "text": "技能装配",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.skills_hint",
+      "text": "只能替换 Q / E 两个槽，装配后立即保存；Q 与 E 不能装配同一个技能。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.key_q",
+      "text": "Q 键",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.key_e",
+      "text": "E 键",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.skill_pool_empty",
+      "text": "技能池为空：请检查 Skills 资产与经济配置。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.skill_pool",
+      "text": "可用技能池",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.equipped_both",
+      "text": " · 已装配 Q/E",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.equipped_q",
+      "text": " · 已装配 Q",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.equipped_e",
+      "text": " · 已装配 E",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.qe_equipped",
+      "text": " · Q / E 已装配",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.need_unlock",
+      "text": " · 需在技能树解锁",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.assign_q",
+      "text": "装配 Q",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.assign_e",
+      "text": "装配 E",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.toast_gone",
+      "text": "该佣兵已不在名册中。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.toast_same_skill",
+      "text": "Q 与 E 不能装配同一个技能。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.skilltree_progress",
+      "text": "技能树进度（已解锁 {0} / {1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.skilltree_hint",
+      "text": "20 节点真技能树：加点在战斗内进行，撤离结算后写回存档；据点只展示永久进度。占位符节点尚未开放。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_points",
+      "text": "技能点",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.points_value",
+      "text": "可用 {0} · 已获得 {1} · 已消耗 {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_kill_exp",
+      "text": "累计击杀经验",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.kill_exp_value",
+      "text": "{0} / 每 {1} 经验 1 点",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_core",
+      "text": "核心节点",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.core_unlocked",
+      "text": "已解锁（起始节点 u0）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.core_locked",
+      "text": "未解锁（进入战斗后自动点亮）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.branch_shield",
+      "text": "盾卫分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.branch_sword",
+      "text": "剑术分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.branch_holy",
+      "text": "圣光分支",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.branch_converge",
+      "text": "双分支汇聚",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_placeholder_nodes",
+      "text": "占位节点",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.placeholder_nodes_value",
+      "text": "{0} 个 · 敬请期待（{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.unlocked_list",
+      "text": "已解锁节点：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.unlocked_empty",
+      "text": "（无，战斗内加点并撤离后会同步到此）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.node_progress",
+      "text": "已解锁 {0} / {1}{2} · {3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.placeholder_note",
+      "text": "（另 {0} 个占位）",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.state_done",
+      "text": "分支完成",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.state_unlockable",
+      "text": "可解锁 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.state_no_points",
+      "text": "技能点不足",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.state_prereq",
+      "text": "未满足前置",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.section_history",
+      "text": "历史战绩",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.history_hint",
+      "text": "存档目前只记录等级与经验，出击 / 撤离 / 阵亡次数将由 M5 战绩系统接入后展示。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_recovery",
+      "text": "疗养剩余",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.recovery_runs",
+      "text": "{0} 局",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.returning",
+      "text": "即将回归",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.attr_total_exp",
+      "text": "累计经验",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.section_actions",
+      "text": "操作",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.action_active",
+      "text": "当前出战",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.action_set_active",
+      "text": "设为出战",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.action_dismiss",
+      "text": "解雇",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.action_purge",
+      "text": "放弃除名",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_already_active",
+      "text": "该佣兵已是当前出战佣兵。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_set_active",
+      "text": "设为出战后，出击会带上该佣兵的技能与状态。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_cannot_deploy",
+      "text": "该佣兵当前不可出战：{0}。",
+      "params": 1,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_dismiss",
+      "text": "解雇后名册条目删除，不退还任何物资。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_dismiss_blocked",
+      "text": "疯狂滞留 / 篡夺滞留 / 真死需要使用【放弃除名】。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_purge",
+      "text": "仅对无法出战的滞留佣兵可用，除名不可恢复。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_purge_blocked",
+      "text": "只有疯狂滞留 / 篡夺滞留 / 真死的佣兵可以除名。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.hint_sanatorium",
+      "text": "疗养入口已独立到《疗养院》页签：在那里选择【可用】状态的佣兵送往疗养，费用、局数与理智 / 腐化收益统一在那边展示。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.toast_active_set",
+      "text": "{0} 已设为出战佣兵。",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.dismiss_title",
+      "text": "解雇佣兵",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.dismiss_body",
+      "text": "将永久解雇 {0}，不退还任何物资（疗养中的治疗费同样不退）。\n\n是否确认解雇？",
+      "params": 1,
+      "category": "Dialog",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.dismiss_ok",
+      "text": "确认解雇",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.purge_title",
+      "text": "放弃除名",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.purge_body",
+      "text": "{0} 已处于无法出战的状态。除名视为永久丧失，名册条目将被删除，无法恢复。\n\n是否确认除名？",
+      "params": 1,
+      "category": "Dialog",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.mercenary.purge_ok",
+      "text": "确认除名",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubMercenaryPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.subtitle",
+      "text": "仓库 {0} 格 · 变现合计 {1} 物资 · 现有 {2} 物资",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.section",
+      "text": "仓库",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_all_amount",
+      "text": "一键全部变现（+{0} 物资）",
+      "params": 1,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_all",
+      "text": "一键全部变现",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.debt_hint",
+      "text": "注意：玩家当前欠债 {0} 物资。一键变现会按 {1} 扣缴收益用于偿还贷款；单件出售则全部计入物资。",
+      "params": 2,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.hint",
+      "text": "仓库物品可随时出售换取物资；玩家欠债时，一键全部变现会自动扣缴收益还债。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.empty",
+      "text": "仓库空空的。下潜带回来的战利品会出现在这里。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.unit_price",
+      "text": "{0} / 件",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.no_price",
+      "text": "无法定价",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell",
+      "text": "出售",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_stack",
+      "text": "全出 +{0}",
+      "params": 1,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.toast_empty",
+      "text": "仓库里没有可以变现的物品。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_all_title",
+      "text": "一键全部变现",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_all_body",
+      "text": "将清空仓库，预计收入 {0} 物资。\n玩家当前欠债 {1} 物资，本次收益的 {2} 将用于偿还贷款。\n\n是否继续？",
+      "params": 3,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.sell_all_ok",
+      "text": "全部变现",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.cancel",
+      "text": "再想想",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.shop_section",
+      "text": "商店 · 补给与净化",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.shop_hint",
+      "text": "购买后优先放入随身补给槽；随身槽放不下时会询问是否改放主背包。当前购买倍率 {0}%。",
+      "params": 1,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.item_missing",
+      "text": "未找到物品：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.item_missing_desc",
+      "text": "缺少物品定义，请检查资源目录",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.price",
+      "text": "{0} 物资",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.buy",
+      "text": "购买",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.toast_buy_missing",
+      "text": "未找到物品定义，无法购买。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.toast_buy_no_id",
+      "text": "物品定义缺少 id，无法购买。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.carry_full_title",
+      "text": "随身槽已满",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.carry_full_tail",
+      "text": "\n\n是否把剩余的补给放入主背包？",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.carry_full_ok",
+      "text": "放入主背包",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.loadout_section",
+      "text": "战前预装（下潜时自动带入）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.return_all",
+      "text": "全部退回（全额）",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.loadout_hint",
+      "text": "预装物品会在《下潜出击》时一并带入战斗；退回按当前买价全额返还物资。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.loadout_empty",
+      "text": "当前没有战前预装物品。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.refund",
+      "text": "退回 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.refund_unknown",
+      "text": "无法计算退款",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.return_item",
+      "text": "退回",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.return_all_title",
+      "text": "全部退回预装",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.return_all_body",
+      "text": "将退回全部战前预装物品，并按当前买价全额返还物资。是否继续？",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.return_all_ok",
+      "text": "全部退回",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.warehouse.toast_returned",
+      "text": "已退回全部预装物品，返还 {0} 物资。",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubWarehousePageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.subtitle",
+      "text": "名册 {0} 人 · 疗养中 {1} 人 · 可疗养 {2} 人 · 现有 {3} 物资",
+      "params": 4,
+      "category": "Format",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.active_on",
+      "text": "当前出战：{0} {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.active_none",
+      "text": "当前出战：无（请先到《佣兵管理》页设置出战佣兵）",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.rules",
+      "text": "疗养规则：消耗 {0} 物资，送入后 {1} 局回归；疗养期间无法出战。\n疗养效果：理智 +{2}，腐化 -{3}（理智上限 100，腐化不低于永久腐化底）。\n送往疗养的是当前出战佣兵时，出战位会自动改派给其它可用佣兵；没有可用佣兵时会触发应急贷款招募。",
+      "params": 4,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.section_recovering",
+      "text": "疗养中（{0} 人）",
+      "params": 1,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.empty_recovering",
+      "text": "当前没有佣兵在疗养院。下面列出的可用佣兵可以直接送入疗养。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.remaining",
+      "text": "剩 {0} 局",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.returning",
+      "text": "即将回归",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.regression",
+      "text": "回归时恢复【可用】",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.in_progress",
+      "text": "疗养中",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.section_available",
+      "text": "可疗养（{0} 人）",
+      "params": 1,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.empty_available",
+      "text": "当前没有可送入疗养的佣兵（只有【可用】状态的佣兵可以疗养）。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.fee_hint",
+      "text": "同一时间只要求【可用】状态即可送入；疗养费在确认后立即扣除，中途不解雇也不退费。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.send",
+      "text": "送往疗养 · {0}",
+      "params": 1,
+      "category": "Button",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.no_supplies",
+      "text": "物资不足",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.after",
+      "text": "疗养后 理智 {0} · 腐化 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.after_capped",
+      "text": "（已到上限）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.section_blocked",
+      "text": "不可疗养（{0} 人）",
+      "params": 1,
+      "category": "Label",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.blocked_hint",
+      "text": "疯狂滞留 / 篡夺滞留 / 真死的佣兵无法送入疗养院，需要在《佣兵管理》页选择【放弃除名】处理。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.roster_active",
+      "text": "{0} 【出战中】",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.confirm_title",
+      "text": "送往疗养院",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.confirm_body",
+      "text": "将 {0} 送入疗养院：消耗 {1} 物资，\n{2} 局后回归；期间无法出战。",
+      "params": 3,
+      "category": "Dialog",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.confirm_body_tail",
+      "text": "疗养效果：理智 +{0}，腐化 -{1}。\n\n是否继续？",
+      "params": 2,
+      "category": "Dialog",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.sanatorium.confirm_ok",
+      "text": "送往疗养",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubSanatoriumPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.subtitle",
+      "text": "生命加成 +{0} · 变现加成 {1} · 现有 {2} 物资",
+      "params": 3,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.hint",
+      "text": "工作台强化永久生效，并作用于之后的所有下潜。标为【占位符】的强化（背包扩充 / 随身槽扩充）本版本仅占位：\n不显示费用、按钮置灰，点击也不会扣除任何物资；开放时间以版本记录为准。",
+      "params": 0,
+      "category": "Help",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.empty",
+      "text": "工作台暂无可用强化（经济配置缺少 workshopUpgrades）。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.disabled_effect",
+      "text": "占位符 · {0}；本版本不开放，升级按钮置灰。",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.disabled_reason",
+      "text": "该强化暂未开放",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.max_level",
+      "text": "已满级",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.cost",
+      "text": "{0} 物资",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.placeholder",
+      "text": "占位符",
+      "params": 0,
+      "category": "Button",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.upgrade",
+      "text": "升级 · {0}",
+      "params": 1,
+      "category": "Button",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.effect_hp",
+      "text": "每级 +{0} 最大生命（当前累计 +{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.effect_sell",
+      "text": "每级 +{0} 仓库变现收益（当前累计 {1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.effect_generic",
+      "text": "每级 +{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.toast_placeholder",
+      "text": "《{0}》为占位符，本版本尚未开放；未扣除任何物资。",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.workshop.toast_max",
+      "text": "《{0}》已达等级上限。",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubWorkshopPageUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.unknown_item",
+      "text": "未知物品",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.heal",
+      "text": "使用后回复 {0} 点生命",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.sanity",
+      "text": "使用后回复 {0} 点理智",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.corruption",
+      "text": "使用后降低 {0} 点腐化",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.lockpick",
+      "text": "可撬开锁定的容器与门",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.loot",
+      "text": "战利品，撤离后可用于变现",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.no_effect",
+      "text": "暂未定义效果",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.skill_line",
+      "text": "冷却 {0} 秒 · 伤害 x{1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.placement_carry",
+      "text": "随身槽",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.placement_safe",
+      "text": "安全口袋",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.catalog.placement_bag",
+      "text": "主背包",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubContentCatalog.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.debt",
+      "text": "玩家欠债 {0} 物资",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.no_debt",
+      "text": "玩家无欠债",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.vitals_empty",
+      "text": "理智 — · 腐化 —",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.vitals",
+      "text": "理智 {0} / 100 · 腐化 {1} / 100",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.merc_missing",
+      "text": "佣兵不存在",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.recovering_runs",
+      "text": "疗养中，还需 {0} 局才能出战",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.recovering",
+      "text": "疗养中，暂不可出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.insane",
+      "text": "疯狂滞留，需在《佣兵管理》页放弃除名",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.dead",
+      "text": "已真死，无法出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.usurped",
+      "text": "已被篡夺，需在《佣兵管理》页放弃除名",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.format.blocked",
+      "text": "状态不可出战",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubMercenaryFormat.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.scene.panel_create_failed",
+      "text": "据点面板创建失败",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubSceneController.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.scene.data_not_ready",
+      "text": "据点数据尚未就绪，无法出击。",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubSceneController.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.not_loaded",
+      "text": "尚未加载存档槽",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.load_failed",
+      "text": "读取存档槽失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.save_failed",
+      "text": "保存失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.loaded",
+      "text": "已加载存档槽 {0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.hub_initialized",
+      "text": "据点已初始化",
+      "params": 0,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.hub_initialized_supplies",
+      "text": "据点已初始化：物资 {0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.saved",
+      "text": "已保存",
+      "params": 0,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sell_empty",
+      "text": "该仓库格没有可卖出的物品",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sell_unpriced",
+      "text": "仓库物品均无法定价（缺少物品定义），请检查资源目录",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sell_result",
+      "text": "卖出 {0} x{1}，获得 {2} 物资",
+      "params": 3,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.liquidate",
+      "text": "一键变现：{0} 物资",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.liquidate_debt",
+      "text": "（自动还债 {0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.liquidate_skip",
+      "text": "，跳过 {0} 种未知物品",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.buy_qty_invalid",
+      "text": "购买数量必须大于 0",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.insufficient",
+      "text": "物资不足：需要 {0}，当前 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.capacity_full",
+      "text": "随身槽与主背包都放不下 {0} 个 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.carry_overflow",
+      "text": "随身槽只能放 {0} 个，剩余 {1} 个需要放入主背包，是否继续？",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.buy_result",
+      "text": "购买 {0} x{1}，花费 {2} 物资",
+      "params": 3,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.return_result",
+      "text": "退回 {0} x{1}，返还 {2} 物资",
+      "params": 3,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.loadout_cleared",
+      "text": "已清空战前预装",
+      "params": 0,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.upgrade_max",
+      "text": "该强化已达等级上限",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.upgrade_result",
+      "text": "强化《{0}》至 Lv{1}，花费 {2} 物资",
+      "params": 3,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.recruit_insufficient",
+      "text": "招募需要 {0} 物资，当前 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.recruit_result",
+      "text": "招募了 {0}（花费 {1} 物资）",
+      "params": 2,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.has_deployable",
+      "text": "已有可出战佣兵：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.recruit_manually",
+      "text": "暂无可用佣兵，但资产仍足够招募（需 {0} 物资），请先手动招募",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.emergency_result",
+      "text": "已生成应急贷款新兵 {0}（玩家欠债 {1} 物资，后续一键变现将扣缴 {2}% 收益还债）",
+      "params": 3,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.merc_missing",
+      "text": "佣兵不存在：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.merc_blocked",
+      "text": "{0} 当前状态为《{1}》，无法出战",
+      "params": 2,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.active_changed",
+      "text": "出战佣兵已切换为 {0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.purge_hint",
+      "text": "《{0}》的佣兵请使用除名",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.dismissed",
+      "text": "已解雇 {0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.dismissed_recovering",
+      "text": "（疗养中，无退费）",
+      "params": 0,
+      "category": "Label",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.purge_only",
+      "text": "只有《疯狂滞留 / 篡夺滞留》的佣兵可以除名",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.purged",
+      "text": "已除名 {0}（永久丧失）",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sanatorium_only",
+      "text": "只有《可用》佣兵可以送入疗养院，当前为《{0}》",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sanatorium_insufficient",
+      "text": "疗养需要 {0} 物资，当前 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.sanatorium_sent",
+      "text": "已将 {0} 送入疗养院（{1} 局后回归）",
+      "params": 2,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.skills_empty",
+      "text": "Q/E 技能都不能为空",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.q_not_in_pool",
+      "text": "Q 技能不在可用技能池中：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.e_not_in_pool",
+      "text": "E 技能不在可用技能池中：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.q_locked",
+      "text": "Q 技能{0}尚未在技能树解锁，请先在战斗内点亮对应节点。",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.e_locked",
+      "text": "E 技能{0}尚未在技能树解锁，请先在战斗内点亮对应节点。",
+      "params": 1,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.loadout_saved",
+      "text": "已保存 {0} 的 Q/E 配装",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.no_deployable",
+      "text": "没有可出战佣兵，且当前资产不足以触发应急贷款招募",
+      "params": 0,
+      "category": "Error",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.prepared",
+      "text": "已准备下潜：{0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.skill_bracket",
+      "text": "【{0}】",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hub.data.skill_paren",
+      "text": "（{0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "HubDataService.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.waiting",
+      "text": "按下按键…",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.space",
+      "text": "空格",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.left_shift",
+      "text": "左Shift",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.right_shift",
+      "text": "右Shift",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.left_ctrl",
+      "text": "左Ctrl",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.right_ctrl",
+      "text": "右Ctrl",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.left_alt",
+      "text": "左Alt",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.right_alt",
+      "text": "右Alt",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.enter",
+      "text": "回车",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.backspace",
+      "text": "退格",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.mouse_left",
+      "text": "鼠标左键",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.mouse_right",
+      "text": "鼠标右键",
+      "params": 0,
+      "category": "Label",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.key.numpad",
+      "text": "小键盘{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "KeyBindingRow.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.create_failed",
+      "text": "创建失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.created",
+      "text": "已创建第 {0} 个存档",
+      "params": 1,
+      "category": "Toast",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.deleted",
+      "text": "已删除存档",
+      "params": 0,
+      "category": "Toast",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.delete_failed",
+      "text": "删除失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.delete_title",
+      "text": "删除存档",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.delete_confirm",
+      "text": "确定删除第 {0} 个槽位的存档吗？删除后不可恢复。",
+      "params": 1,
+      "category": "Dialog",
+      "owner": "SaveSlotPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.corrupted",
+      "text": "存档损坏",
+      "params": 0,
+      "category": "Label",
+      "owner": "SaveSlotRowView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.unreadable",
+      "text": "数据无法读取",
+      "params": 0,
+      "category": "Label",
+      "owner": "SaveSlotRowView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.progress",
+      "text": "存档进度 {0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "SaveSlotRowView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.playtime",
+      "text": "游戏时长 {0:00}:{1:00}:{2:00}",
+      "params": 3,
+      "category": "Format",
+      "owner": "SaveSlotRowView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.settings.saved",
+      "text": "设置已保存",
+      "params": 0,
+      "category": "Toast",
+      "owner": "SettingsPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.settings.save_failed",
+      "text": "保存失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "SettingsPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.settings.reset_done",
+      "text": "已恢复默认设置",
+      "params": 0,
+      "category": "Toast",
+      "owner": "SettingsPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.load_failed",
+      "text": "读档失败：{0}",
+      "params": 1,
+      "category": "Error",
+      "owner": "SaveSlotListPresenter.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.mainmenu.saveslot.loaded",
+      "text": "已读取「{0}」，进入游戏流程待接入",
+      "params": 1,
+      "category": "Toast",
+      "owner": "SaveSlotListPresenter.cs",
       "enabled": true
     }
   ]

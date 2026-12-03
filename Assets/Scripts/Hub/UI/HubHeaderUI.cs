@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using Rouge.Core.Data;
 using Rouge.Hub.Services;
 using Rouge.Save;
 using TMPro;
@@ -117,7 +118,7 @@ namespace Rouge.Hub.UI
             HubDataService service = host != null ? host.Service : null;
             if (service == null)
             {
-                ApplyEmptyState("据点数据尚未载入。");
+                ApplyEmptyState(ConfigUITexts.Hub.PageDataNotLoaded);
                 return;
             }
 
@@ -127,12 +128,12 @@ namespace Rouge.Hub.UI
                     ? service.SlotData.displayName
                     : "无名冒险者";
                 int index = service.SlotIndex >= 0 ? service.SlotIndex : slotIndex;
-                slotText.text = "存档槽 " + (index + 1) + " · " + displayName;
+                slotText.text = UIText.Format(ConfigUITexts.Hub.HeaderSlotWithName, index + 1, displayName);
             }
 
             if (suppliesText != null)
             {
-                suppliesText.text = "物资  " + service.Supplies;
+                suppliesText.text = UIText.Format(ConfigUITexts.Hub.HeaderSupplies, service.Supplies);
             }
 
             RefreshDebt(service);
@@ -149,14 +150,17 @@ namespace Rouge.Hub.UI
             int debtAmount = service.DebtAmount;
             if (debtAmount <= 0)
             {
-                debtText.text = "欠债  无";
+                debtText.text = ConfigUITexts.Hub.HeaderDebtPlaceholder;
                 debtText.color = HubPalette.TextFaint;
                 return;
             }
 
             float ratio = service.Economy != null ? service.Economy.DebtRepayRatio : 0.5f;
             debtText.color = HubPalette.Danger;
-            debtText.text = HubMercenaryFormat.DebtText(debtAmount) + "（变现扣缴 " + HubUIFactory.Percent(ratio) + "）";
+            debtText.text = UIText.Format(
+                ConfigUITexts.Hub.HeaderDebtSuffix,
+                HubMercenaryFormat.DebtText(debtAmount),
+                HubUIFactory.Percent(ratio));
         }
 
         private void RefreshMercenary(HubDataService service)
@@ -167,7 +171,7 @@ namespace Rouge.Hub.UI
             {
                 if (mercNameText != null)
                 {
-                    mercNameText.text = "无出战佣兵";
+                    mercNameText.text = ConfigUITexts.Hub.HeaderMercNone;
                     mercNameText.color = HubPalette.Warning;
                 }
 
@@ -178,18 +182,18 @@ namespace Rouge.Hub.UI
 
                 if (mercStatusText != null)
                 {
-                    mercStatusText.text = "状态：—";
+                    mercStatusText.text = ConfigUITexts.Hub.HeaderStatusPlaceholder;
                     mercStatusText.color = HubPalette.TextFaint;
                 }
 
                 if (vitalsText != null)
                 {
-                    vitalsText.text = "腐化：—\n理智：—";
+                    vitalsText.text = ConfigUITexts.Hub.HeaderVitalsPlaceholder;
                 }
 
                 if (skillsText != null)
                 {
-                    skillsText.text = "Q 键：—\nE 键：—";
+                    skillsText.text = ConfigUITexts.Hub.HeaderSkillsPlaceholder;
                 }
             }
             else
@@ -202,25 +206,31 @@ namespace Rouge.Hub.UI
 
                 if (mercLevelText != null)
                 {
-                    mercLevelText.text = "Lv " + active.level + " · 经验 " + active.experience;
+                    mercLevelText.text = UIText.Format(ConfigUITexts.Hub.HeaderLevelExp, active.level, active.experience);
                 }
 
                 if (mercStatusText != null)
                 {
-                    mercStatusText.text = "状态：" + BuildStatusText(active);
+                    mercStatusText.text = UIText.Format(ConfigUITexts.Hub.HeaderMercStatus, BuildStatusText(active));
                     mercStatusText.color = StatusColor(active);
                 }
 
                 if (vitalsText != null)
                 {
-                    vitalsText.text = "腐化：" + active.corruption + "%   理智：" + active.sanity + "%\n永久腐化下限：" + active.permanentCorruptionFloor + "%";
+                    vitalsText.text = UIText.Format(
+                        ConfigUITexts.Hub.HeaderMercVitals,
+                        active.corruption,
+                        active.sanity,
+                        active.permanentCorruptionFloor);
                 }
 
                 if (skillsText != null)
                 {
                     string q = host != null && host.Catalog != null ? host.Catalog.GetSkillName(active.equippedQSkillId) : active.equippedQSkillId;
                     string e = host != null && host.Catalog != null ? host.Catalog.GetSkillName(active.equippedESkillId) : active.equippedESkillId;
-                    skillsText.text = "Q 键：" + (string.IsNullOrEmpty(q) ? "未装配" : q) + "\nE 键：" + (string.IsNullOrEmpty(e) ? "未装配" : e);
+                    string qName = string.IsNullOrEmpty(q) ? ConfigUITexts.Common.Unassigned : q;
+                    string eName = string.IsNullOrEmpty(e) ? ConfigUITexts.Common.Unassigned : e;
+                    skillsText.text = UIText.Format(ConfigUITexts.Hub.HeaderSkillsFormat, qName, eName);
                 }
             }
 
@@ -232,7 +242,7 @@ namespace Rouge.Hub.UI
             string status = mercenary.GetStatusDisplayName();
             if (mercenary.status == MercenaryStatus.Recovering)
             {
-                status += " · 剩 " + Mathf.Max(0, mercenary.recoveryRunsRemaining) + " 局";
+                status += UIText.Format(ConfigUITexts.Hub.HeaderRecoverySuffix, Mathf.Max(0, mercenary.recoveryRunsRemaining));
             }
 
             return status;
@@ -262,8 +272,8 @@ namespace Rouge.Hub.UI
             if (available == null)
             {
                 bannerText.text = active != null
-                    ? "【警告】 当前出战佣兵不可出战。出击时将自动切换可用佣兵，或触发应急贷款招募。"
-                    : "【警告】 无可用佣兵。出击将触发应急贷款招募（据点垫付，计入玩家欠债）；也可到《佣兵管理》页招募。";
+                    ? ConfigUITexts.Hub.HeaderBannerBlocked
+                    : ConfigUITexts.Hub.HeaderBannerNoMerc;
                 bannerText.color = HubPalette.Danger;
                 return;
             }
@@ -271,12 +281,12 @@ namespace Rouge.Hub.UI
             int loadoutCount = service.PreRunLoadoutItems != null ? service.PreRunLoadoutItems.Count : 0;
             if (loadoutCount > 0)
             {
-                bannerText.text = "【备战就绪】可出战《" + available.name + "》，已预装 " + loadoutCount + " 件补给。";
+                bannerText.text = UIText.Format(ConfigUITexts.Hub.HeaderBannerReady, available.name, loadoutCount);
                 bannerText.color = HubPalette.Success;
             }
             else
             {
-                bannerText.text = "【备战就绪】可出战《" + available.name + "》。建议先到《仓库与商店》预装补给。";
+                bannerText.text = UIText.Format(ConfigUITexts.Hub.HeaderBannerReadyNoloadout, available.name);
                 bannerText.color = HubPalette.TextDim;
             }
         }
@@ -285,12 +295,12 @@ namespace Rouge.Hub.UI
         {
             if (slotText != null)
             {
-                slotText.text = "存档槽 " + (slotIndex + 1);
+                slotText.text = UIText.Format(ConfigUITexts.Hub.HeaderSlot, slotIndex + 1);
             }
 
             if (suppliesText != null)
             {
-                suppliesText.text = "物资  —";
+                suppliesText.text = ConfigUITexts.Hub.HeaderSuppliesEmpty;
             }
 
             if (debtText != null)
@@ -301,7 +311,7 @@ namespace Rouge.Hub.UI
 
             if (mercNameText != null)
             {
-                mercNameText.text = "无出战佣兵";
+                mercNameText.text = ConfigUITexts.Hub.HeaderMercNone;
                 mercNameText.color = HubPalette.TextFaint;
             }
 
@@ -339,7 +349,7 @@ namespace Rouge.Hub.UI
             {
                 if (host != null)
                 {
-                    host.ShowToast("据点数据尚未载入，无法出击。", true);
+                    host.ShowToast(ConfigUITexts.Hub.HeaderErrorNoData, true);
                 }
 
                 return;
@@ -347,34 +357,35 @@ namespace Rouge.Hub.UI
 
             SaveMercenary active = service.GetMercenary(service.ActiveMercenaryId);
             string who = active != null
-                ? active.name + "（Lv " + active.level + " · " + active.GetStatusDisplayName() + "）"
-                : "无可用佣兵（出击时将自动切换或触发应急贷款兜底）";
+                ? UIText.Format(ConfigUITexts.Hub.HeaderWhoFormat, active.name, active.level, active.GetStatusDisplayName())
+                : ConfigUITexts.Hub.HeaderWhoNone;
             int loadoutCount = service.PreRunLoadoutItems != null ? service.PreRunLoadoutItems.Count : 0;
 
             StringBuilder builder = new StringBuilder();
-            builder.Append("即将携带《").Append(who).Append("》下潜出击。\n");
-            builder.Append("战前预装补给：").Append(loadoutCount).Append(" 件。\n");
+            builder.Append(UIText.Format(ConfigUITexts.Hub.HeaderDeployBodyHead, who, loadoutCount));
             if (service.DebtAmount > 0)
             {
                 float ratio = service.Economy != null ? service.Economy.DebtRepayRatio : 0.5f;
-                builder.Append("注意：玩家欠债 ").Append(service.DebtAmount).Append(" 物资，一键全部变现会扣缴收益的 ")
-                    .Append(HubUIFactory.Percent(ratio)).Append(" 用于偿还贷款。\n");
+                builder.Append(UIText.Format(
+                    ConfigUITexts.Hub.HeaderDeployBodyDebt,
+                    service.DebtAmount,
+                    HubUIFactory.Percent(ratio)));
             }
 
             if (service.GetFirstAvailableMercenary() == null)
             {
-                builder.Append("注意：当前没有《可用》状态的佣兵，出击时会尝试应急贷款招募兜底。\n");
+                builder.Append(ConfigUITexts.Hub.HeaderDeployBodyNoMerc);
             }
 
-            builder.Append("确定出发吗？");
+            builder.Append(ConfigUITexts.Hub.HeaderDeployConfirmTail);
 
             if (host != null)
             {
                 host.ShowConfirm(
-                    "下潜出击",
+                    ConfigUITexts.Hub.HeaderDeploy,
                     builder.ToString(),
-                    "出击",
-                    "再想想",
+                    ConfigUITexts.Hub.HeaderDeployOk,
+                    ConfigUITexts.Hub.HeaderThinkAgain,
                     () => { if (DeployRequested != null) { DeployRequested(); } });
             }
         }
@@ -387,10 +398,10 @@ namespace Rouge.Hub.UI
             }
 
             host.ShowConfirm(
-                "返回主菜单",
-                "返回主菜单前会先保存据点进度（物资、仓库、佣兵、强化与配装）。未出击的本次据点调整不会丢失。\n确定返回主菜单吗？",
-                "返回主菜单",
-                "留在据点",
+                ConfigUITexts.Hub.HeaderReturnMenu,
+                ConfigUITexts.Hub.HeaderReturnBody,
+                ConfigUITexts.Hub.HeaderReturnMenu,
+                ConfigUITexts.Hub.HeaderStay,
                 () => { if (ReturnRequested != null) { ReturnRequested(); } });
         }
 
@@ -452,35 +463,35 @@ namespace Rouge.Hub.UI
             topBarBackground = HubUIFactory.CreateImage("Background", topBar, HubPalette.Panel, false);
 
             titleText = Place(
-                HubUIFactory.CreateText("Title", topBar, "据点 · 营地", HubPalette.TitleSize, TextAlignmentOptions.MidlineLeft, HubPalette.Accent, fontAsset),
+                HubUIFactory.CreateText("Title", topBar, ConfigUITexts.Hub.HeaderTitle, HubPalette.TitleSize, TextAlignmentOptions.MidlineLeft, HubPalette.Accent, fontAsset),
                 new Vector2(0f, 0.5f),
                 new Vector2(0f, 0.5f),
                 new Vector2(0f, 0f),
                 new Vector2(280f, 48f));
 
             slotText = Place(
-                HubUIFactory.CreateText("Slot", topBar, "存档槽 1", HubPalette.SmallSize, TextAlignmentOptions.MidlineLeft, HubPalette.TextDim, fontAsset),
+                HubUIFactory.CreateText("Slot", topBar, UIText.Format(ConfigUITexts.Hub.HeaderSlot, 1), HubPalette.SmallSize, TextAlignmentOptions.MidlineLeft, HubPalette.TextDim, fontAsset),
                 new Vector2(0f, 0.5f),
                 new Vector2(0f, 0.5f),
                 new Vector2(290f, 2f),
                 new Vector2(320f, 34f));
 
             suppliesText = Place(
-                HubUIFactory.CreateText("Supplies", topBar, "物资  0", HubPalette.SectionSize, TextAlignmentOptions.Center, HubPalette.AccentSoft, fontAsset),
+                HubUIFactory.CreateText("Supplies", topBar, UIText.Format(ConfigUITexts.Hub.HeaderSupplies, 0), HubPalette.SectionSize, TextAlignmentOptions.Center, HubPalette.AccentSoft, fontAsset),
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(-90f, -16f),
                 new Vector2(360f, 36f));
 
             debtText = Place(
-                HubUIFactory.CreateText("Debt", topBar, "欠债  无", HubPalette.SmallSize, TextAlignmentOptions.Center, HubPalette.TextFaint, fontAsset),
+                HubUIFactory.CreateText("Debt", topBar, ConfigUITexts.Hub.HeaderDebtPlaceholder, HubPalette.SmallSize, TextAlignmentOptions.Center, HubPalette.TextFaint, fontAsset),
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
                 new Vector2(-90f, 14f),
                 new Vector2(520f, 28f));
 
             menuButton = HubUIFactory.CreateButton(
-                "ReturnButton", topBar, "返回主菜单", HubPalette.ButtonNormal, fontAsset, out menuLabel, HubPalette.ButtonSize);
+                "ReturnButton", topBar, ConfigUITexts.Hub.HeaderReturnMenu, HubPalette.ButtonNormal, fontAsset, out menuLabel, HubPalette.ButtonSize);
             RectTransform menuRect = menuButton.GetComponent<RectTransform>();
             menuRect.anchorMin = new Vector2(1f, 0.5f);
             menuRect.anchorMax = new Vector2(1f, 0.5f);
@@ -489,7 +500,7 @@ namespace Rouge.Hub.UI
             menuRect.sizeDelta = new Vector2(200f, 58f);
 
             deployButton = HubUIFactory.CreateButton(
-                "DeployButton", topBar, "下潜出击", HubPalette.Accent, fontAsset, out deployLabel, HubPalette.ButtonSize);
+                "DeployButton", topBar, ConfigUITexts.Hub.HeaderDeploy, HubPalette.Accent, fontAsset, out deployLabel, HubPalette.ButtonSize);
             RectTransform deployRect = deployButton.GetComponent<RectTransform>();
             deployRect.anchorMin = new Vector2(1f, 0.5f);
             deployRect.anchorMax = new Vector2(1f, 0.5f);
@@ -516,14 +527,14 @@ namespace Rouge.Hub.UI
             sidebarBackground = HubUIFactory.CreateImage("Background", sidebar, HubPalette.Panel, false);
 
             sidebarTitleText = Place(
-                HubUIFactory.CreateText("SidebarTitle", sidebar, "当前出战", HubPalette.SectionSize, TextAlignmentOptions.MidlineLeft, HubPalette.Text, fontAsset),
+                HubUIFactory.CreateText("SidebarTitle", sidebar, ConfigUITexts.Hub.HeaderSidebarTitle, HubPalette.SectionSize, TextAlignmentOptions.MidlineLeft, HubPalette.Text, fontAsset),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -16f),
                 new Vector2(324f, 32f));
 
             mercNameText = Place(
-                HubUIFactory.CreateText("MercName", sidebar, "无出战佣兵", 28f, TextAlignmentOptions.MidlineLeft, HubPalette.Accent, fontAsset),
+                HubUIFactory.CreateText("MercName", sidebar, ConfigUITexts.Hub.HeaderMercNone, 28f, TextAlignmentOptions.MidlineLeft, HubPalette.Accent, fontAsset),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -56f),
@@ -537,7 +548,7 @@ namespace Rouge.Hub.UI
                 new Vector2(324f, 30f));
 
             mercStatusText = Place(
-                HubUIFactory.CreateText("MercStatus", sidebar, "状态：—", HubPalette.BodySize, TextAlignmentOptions.MidlineLeft, HubPalette.TextFaint, fontAsset),
+                HubUIFactory.CreateText("MercStatus", sidebar, ConfigUITexts.Hub.HeaderStatusPlaceholder, HubPalette.BodySize, TextAlignmentOptions.MidlineLeft, HubPalette.TextFaint, fontAsset),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -132f),
@@ -552,14 +563,14 @@ namespace Rouge.Hub.UI
             dividerRect.sizeDelta = new Vector2(324f, 2f);
 
             vitalsText = Place(
-                HubUIFactory.CreateText("Vitals", sidebar, "腐化：0%\n理智：0%", HubPalette.BodySize, TextAlignmentOptions.TopLeft, HubPalette.Text, fontAsset),
+                HubUIFactory.CreateText("Vitals", sidebar, ConfigUITexts.Hub.HeaderVitalsInitial, HubPalette.BodySize, TextAlignmentOptions.TopLeft, HubPalette.Text, fontAsset),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -182f),
                 new Vector2(324f, 72f));
 
             skillsText = Place(
-                HubUIFactory.CreateText("Skills", sidebar, "Q 键：—\nE 键：—", HubPalette.BodySize, TextAlignmentOptions.TopLeft, HubPalette.Text, fontAsset),
+                HubUIFactory.CreateText("Skills", sidebar, ConfigUITexts.Hub.HeaderSkillsPlaceholder, HubPalette.BodySize, TextAlignmentOptions.TopLeft, HubPalette.Text, fontAsset),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -262f),
@@ -577,7 +588,7 @@ namespace Rouge.Hub.UI
                 HubUIFactory.CreateText(
                     "SidebarHint",
                     sidebar,
-                    "提示：\n· 出击会带上《战前预装》补给。\n· 战斗失败或撤离后结算债款。\n· 佣兵疗养期间不可出战。\n· 疯狂滞留的佣兵可放弃除名。",
+                    ConfigUITexts.Hub.HeaderHint,
                     HubPalette.SmallSize,
                     TextAlignmentOptions.TopLeft,
                     HubPalette.TextFaint,

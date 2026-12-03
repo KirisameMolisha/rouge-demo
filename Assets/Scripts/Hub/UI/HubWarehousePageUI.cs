@@ -41,8 +41,11 @@ namespace Rouge.Hub.UI
 
             int warehouseCount = service.WarehouseItems != null ? service.WarehouseItems.Count : 0;
             int liquidation = service.GetWarehouseLiquidationValue();
-            SetSubtitle(
-                "仓库 " + warehouseCount + " 格 · 变现合计 " + liquidation + " 物资 · 现有 " + service.Supplies + " 物资");
+            SetSubtitle(UIText.Format(
+                ConfigUITexts.Hub.WarehouseSubtitle,
+                warehouseCount,
+                liquidation,
+                service.Supplies));
 
             BuildWarehouseSection(service, liquidation);
             BuildShopSection(service);
@@ -54,11 +57,11 @@ namespace Rouge.Hub.UI
         private void BuildWarehouseSection(HubDataService service, int liquidation)
         {
             TextMeshProUGUI title;
-            RectTransform header = HubUIFactory.CreateSectionHeader(Content, "仓库", out title);
+            RectTransform header = HubUIFactory.CreateSectionHeader(Content, ConfigUITexts.Hub.WarehouseSection, out title);
 
             string sellAllLabel = liquidation > 0
-                ? "一键全部变现（+" + liquidation + " 物资）"
-                : "一键全部变现";
+                ? UIText.Format(ConfigUITexts.Hub.WarehouseSellAllAmount, liquidation)
+                : ConfigUITexts.Hub.WarehouseSellAll;
 
             Button sellAllButton = HubUIFactory.AddRowButton(
                 header,
@@ -77,9 +80,10 @@ namespace Rouge.Hub.UI
             {
                 HubUIFactory.CreateHint(
                     Content,
-                    "注意：玩家当前欠债 " + debtAmount +
-                    " 物资。一键变现会按 " + HubUIFactory.Percent(repayRatio) +
-                    " 扣缴收益用于偿还贷款；单件出售则全部计入物资。",
+                    UIText.Format(
+                        ConfigUITexts.Hub.WarehouseDebtHint,
+                        debtAmount,
+                        HubUIFactory.Percent(repayRatio)),
                     fontAsset,
                     HubPalette.Warning,
                     68f);
@@ -88,7 +92,7 @@ namespace Rouge.Hub.UI
             {
                 HubUIFactory.CreateHint(
                     Content,
-                    "仓库物品可随时出售换取物资；玩家欠债时，一键全部变现会自动扣缴收益还债。",
+                    ConfigUITexts.Hub.WarehouseHint,
                     fontAsset,
                     HubPalette.TextFaint,
                     40f);
@@ -97,7 +101,7 @@ namespace Rouge.Hub.UI
             IReadOnlyList<SaveItemStack> stacks = service.WarehouseItems;
             if (stacks == null || stacks.Count == 0)
             {
-                HubUIFactory.CreateHint(Content, "仓库空空的。下潜带回来的战利品会出现在这里。", fontAsset, HubPalette.TextDim, 46f);
+                HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.WarehouseEmpty, fontAsset, HubPalette.TextDim, 46f);
                 return;
             }
 
@@ -148,7 +152,9 @@ namespace Rouge.Hub.UI
                 HubUIFactory.AddCell(
                     row,
                     "UnitPrice",
-                    sellable ? unitPrice + " / 件" : "无法定价",
+                    sellable
+                        ? UIText.Format(ConfigUITexts.Hub.WarehouseUnitPrice, unitPrice)
+                        : ConfigUITexts.Hub.WarehouseNoPrice,
                     130f,
                     HubPalette.AccentSoft,
                     TextAlignmentOptions.Right,
@@ -158,7 +164,7 @@ namespace Rouge.Hub.UI
                 int count = stack.count;
                 Button sellButton = HubUIFactory.AddRowButton(
                     row,
-                    "出售",
+                    ConfigUITexts.Hub.WarehouseSell,
                     88f,
                     HubPalette.ButtonNormal,
                     fontAsset,
@@ -171,7 +177,7 @@ namespace Rouge.Hub.UI
                 {
                     Button sellStackButton = HubUIFactory.AddRowButton(
                         row,
-                        "全出 +" + stackPrice,
+                        UIText.Format(ConfigUITexts.Hub.WarehouseSellStack, stackPrice),
                         118f,
                         HubPalette.ButtonNormal,
                         fontAsset,
@@ -206,7 +212,7 @@ namespace Rouge.Hub.UI
 
             if (expectedValue <= 0)
             {
-                Toast("仓库里没有可以变现的物品。", true);
+                Toast(ConfigUITexts.Hub.WarehouseToastEmpty, true);
                 return;
             }
 
@@ -215,12 +221,10 @@ namespace Rouge.Hub.UI
             {
                 float repayRatio = service.Economy != null ? service.Economy.DebtRepayRatio : 0.5f;
                 Confirm(
-                    "一键全部变现",
-                    "将清空仓库，预计收入 " + expectedValue + " 物资。\n" +
-                    "玩家当前欠债 " + debtAmount + " 物资，本次收益的 " +
-                    HubUIFactory.Percent(repayRatio) + " 将用于偿还贷款。\n\n是否继续？",
-                    "全部变现",
-                    "再想想",
+                    ConfigUITexts.Hub.WarehouseSellAllTitle,
+                    UIText.Format(ConfigUITexts.Hub.WarehouseSellAllBody, expectedValue, debtAmount, HubUIFactory.Percent(repayRatio)),
+                    ConfigUITexts.Hub.WarehouseSellAllOk,
+                    ConfigUITexts.Hub.WarehouseCancel,
                     () =>
                     {
                         HubSellResult result = service.SellAll();
@@ -256,12 +260,13 @@ namespace Rouge.Hub.UI
         private void BuildShopSection(HubDataService service)
         {
             TextMeshProUGUI title;
-            HubUIFactory.CreateSectionHeader(Content, "商店 · 补给与净化", out title);
+            HubUIFactory.CreateSectionHeader(Content, ConfigUITexts.Hub.WarehouseShopSection, out title);
 
             HubUIFactory.CreateHint(
                 Content,
-                "购买后优先放入随身补给槽；随身槽放不下时会询问是否改放主背包。" +
-                "当前购买倍率 " + Mathf.RoundToInt(service.Economy.BuyPriceRatio * 100f) + "%。",
+                UIText.Format(
+                    ConfigUITexts.Hub.WarehouseShopHint,
+                    Mathf.RoundToInt(service.Economy.BuyPriceRatio * 100f)),
                 fontAsset,
                 HubPalette.TextFaint,
                 40f);
@@ -277,7 +282,9 @@ namespace Rouge.Hub.UI
                 HubUIFactory.AddCell(
                     row,
                     "Name",
-                    item != null ? item.displayName : "未找到物品：" + keys[i],
+                    item != null
+                        ? item.displayName
+                        : UIText.Format(ConfigUITexts.Hub.WarehouseItemMissing, keys[i]),
                     240f,
                     item != null ? HubPalette.Text : HubPalette.Danger,
                     TextAlignmentOptions.Left,
@@ -286,7 +293,9 @@ namespace Rouge.Hub.UI
                 HubUIFactory.AddCell(
                     row,
                     "Description",
-                    item != null && Catalog != null ? Catalog.DescribeItem(item) : "缺少物品定义，请检查资源目录",
+                    item != null && Catalog != null
+                        ? Catalog.DescribeItem(item)
+                        : ConfigUITexts.Hub.WarehouseItemMissingDesc,
                     0f,
                     HubPalette.TextDim,
                     TextAlignmentOptions.Left,
@@ -297,7 +306,9 @@ namespace Rouge.Hub.UI
                 HubUIFactory.AddCell(
                     row,
                     "Price",
-                    item != null ? price + " 物资" : "—",
+                    item != null
+                        ? UIText.Format(ConfigUITexts.Hub.WarehousePrice, price)
+                        : ConfigUITexts.Common.PlaceholderDash,
                     120f,
                     affordable ? HubPalette.Accent : HubPalette.Danger,
                     TextAlignmentOptions.Right,
@@ -306,7 +317,7 @@ namespace Rouge.Hub.UI
                 ItemDefinitionSO captured = item;
                 Button buyButton = HubUIFactory.AddRowButton(
                     row,
-                    "购买",
+                    ConfigUITexts.Hub.WarehouseBuy,
                     104f,
                     affordable ? HubPalette.ButtonAccent : HubPalette.ButtonDisabled,
                     fontAsset,
@@ -327,14 +338,14 @@ namespace Rouge.Hub.UI
 
             if (item == null)
             {
-                Toast("未找到物品定义，无法购买。", true);
+                Toast(ConfigUITexts.Hub.WarehouseToastBuyMissing, true);
                 return;
             }
 
             string itemId = ResolveItemId(item, item.name);
             if (string.IsNullOrEmpty(itemId))
             {
-                Toast("物品定义缺少 id，无法购买。", true);
+                Toast(ConfigUITexts.Hub.WarehouseToastBuyNoId, true);
                 return;
             }
 
@@ -350,10 +361,10 @@ namespace Rouge.Hub.UI
             {
                 string pendingItemId = itemId;
                 Confirm(
-                    "随身槽已满",
-                    result.Message + "\n\n是否把剩余的补给放入主背包？",
-                    "放入主背包",
-                    "取消",
+                    ConfigUITexts.Hub.WarehouseCarryFullTitle,
+                    result.Message + ConfigUITexts.Hub.WarehouseCarryFullTail,
+                    ConfigUITexts.Hub.WarehouseCarryFullOk,
+                    ConfigUITexts.Common.Cancel,
                     () =>
                     {
                         HubPurchaseResult forced = service.PurchaseItem(pendingItemId, 1, true);
@@ -372,7 +383,7 @@ namespace Rouge.Hub.UI
         private void BuildLoadoutSection(HubDataService service)
         {
             TextMeshProUGUI title;
-            RectTransform header = HubUIFactory.CreateSectionHeader(Content, "战前预装（下潜时自动带入）", out title);
+            RectTransform header = HubUIFactory.CreateSectionHeader(Content, ConfigUITexts.Hub.WarehouseLoadoutSection, out title);
 
             IReadOnlyList<SaveItemStack> loadout = service.PreRunLoadoutItems;
             int loadoutCount = loadout != null ? loadout.Count : 0;
@@ -381,7 +392,7 @@ namespace Rouge.Hub.UI
             {
                 Button returnAllButton = HubUIFactory.AddRowButton(
                     header,
-                    "全部退回（全额）",
+                    ConfigUITexts.Hub.WarehouseReturnAll,
                     190f,
                     HubPalette.ButtonNormal,
                     fontAsset,
@@ -393,14 +404,14 @@ namespace Rouge.Hub.UI
 
             HubUIFactory.CreateHint(
                 Content,
-                "预装物品会在《下潜出击》时一并带入战斗；退回按当前买价全额返还物资。",
+                ConfigUITexts.Hub.WarehouseLoadoutHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 40f);
 
             if (loadoutCount == 0)
             {
-                HubUIFactory.CreateHint(Content, "当前没有战前预装物品。", fontAsset, HubPalette.TextDim, 46f);
+                HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.WarehouseLoadoutEmpty, fontAsset, HubPalette.TextDim, 46f);
                 return;
             }
 
@@ -449,7 +460,9 @@ namespace Rouge.Hub.UI
                 HubUIFactory.AddCell(
                     row,
                     "Refund",
-                    item != null ? "退回 " + refund : "无法计算退款",
+                    item != null
+                        ? UIText.Format(ConfigUITexts.Hub.WarehouseRefund, refund)
+                        : ConfigUITexts.Hub.WarehouseRefundUnknown,
                     150f,
                     item != null ? HubPalette.AccentSoft : HubPalette.Danger,
                     TextAlignmentOptions.Right,
@@ -458,7 +471,7 @@ namespace Rouge.Hub.UI
                 int index = i;
                 Button returnButton = HubUIFactory.AddRowButton(
                     row,
-                    "退回",
+                    ConfigUITexts.Hub.WarehouseReturnItem,
                     104f,
                     HubPalette.ButtonNormal,
                     fontAsset,
@@ -491,10 +504,10 @@ namespace Rouge.Hub.UI
             }
 
             Confirm(
-                "全部退回预装",
-                "将退回全部战前预装物品，并按当前买价全额返还物资。是否继续？",
-                "全部退回",
-                "取消",
+                ConfigUITexts.Hub.WarehouseReturnAllTitle,
+                ConfigUITexts.Hub.WarehouseReturnAllBody,
+                ConfigUITexts.Hub.WarehouseReturnAllOk,
+                ConfigUITexts.Common.Cancel,
                 () =>
                 {
                     int guard = 0;
@@ -515,7 +528,7 @@ namespace Rouge.Hub.UI
                         guard++;
                     }
 
-                    Toast("已退回全部预装物品，返还 " + totalRefund + " 物资。");
+                    Toast(UIText.Format(ConfigUITexts.Hub.WarehouseToastReturned, totalRefund));
                     RequestRefresh();
                 });
         }

@@ -74,9 +74,8 @@ namespace Rouge.Hub.UI
                 }
             }
 
-            SetSubtitle(
-                "名册 " + total + " 人 · 疗养中 " + recovering + " 人 · 可疗养 " + available + " 人 · 现有 " +
-                service.Supplies + " 物资");
+            SetSubtitle(UIText.Format(
+                ConfigUITexts.Hub.SanatoriumSubtitle, total, recovering, available, service.Supplies));
 
             BuildRules(service);
             BuildRecovering(service, mercenaries, recovering);
@@ -96,15 +95,13 @@ namespace Rouge.Hub.UI
 
             SaveMercenary active = service.GetMercenary(service.ActiveMercenaryId);
             string activeText = active != null
-                ? "当前出战：" + active.name + "  " + HubMercenaryFormat.StatusText(active)
-                : "当前出战：无（请先到《佣兵管理》页设置出战佣兵）";
+                ? UIText.Format(ConfigUITexts.Hub.SanatoriumActiveOn, active.name, HubMercenaryFormat.StatusText(active))
+                : ConfigUITexts.Hub.SanatoriumActiveNone;
             HubUIFactory.CreateHint(Content, activeText, fontAsset, HubPalette.Text, 38f);
 
             HubUIFactory.CreateHint(
                 Content,
-                "疗养规则：消耗 " + cost + " 物资，送入后 " + runs + " 局回归；疗养期间无法出战。\n" +
-                "疗养效果：理智 +" + sanityGain + "，腐化 -" + corruptionReduce + "（理智上限 100，腐化不低于永久腐化底）。\n" +
-                "送往疗养的是当前出战佣兵时，出战位会自动改派给其它可用佣兵；没有可用佣兵时会触发应急贷款招募。",
+                UIText.Format(ConfigUITexts.Hub.SanatoriumRules, cost, runs, sanityGain, corruptionReduce),
                 fontAsset,
                 HubPalette.TextFaint,
                 92f);
@@ -115,11 +112,14 @@ namespace Rouge.Hub.UI
         private void BuildRecovering(HubDataService service, IReadOnlyList<SaveMercenary> mercenaries, int count)
         {
             TextMeshProUGUI title;
-            HubUIFactory.CreateSectionHeader(Content, "疗养中（" + count + " 人）", out title);
+            HubUIFactory.CreateSectionHeader(
+                Content,
+                UIText.Format(ConfigUITexts.Hub.SanatoriumSectionRecovering, count),
+                out title);
 
             if (count == 0)
             {
-                HubUIFactory.CreateHint(Content, "当前没有佣兵在疗养院。下面列出的可用佣兵可以直接送入疗养。", fontAsset, HubPalette.TextFaint, 38f);
+                HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.SanatoriumEmptyRecovering, fontAsset, HubPalette.TextFaint, 38f);
                 return;
             }
 
@@ -145,7 +145,9 @@ namespace Rouge.Hub.UI
             HubUIFactory.AddCell(
                 row,
                 "Remaining",
-                mercenary.recoveryRunsRemaining > 0 ? "剩 " + mercenary.recoveryRunsRemaining + " 局" : "即将回归",
+                mercenary.recoveryRunsRemaining > 0
+                    ? UIText.Format(ConfigUITexts.Hub.SanatoriumRemaining, mercenary.recoveryRunsRemaining)
+                    : ConfigUITexts.Hub.SanatoriumReturning,
                 110f,
                 HubPalette.Warning,
                 TextAlignmentOptions.Center,
@@ -165,7 +167,7 @@ namespace Rouge.Hub.UI
             HubUIFactory.AddCell(
                 row,
                 "Regression",
-                "回归时恢复【可用】",
+                ConfigUITexts.Hub.SanatoriumRegression,
                 0f,
                 HubPalette.TextFaint,
                 TextAlignmentOptions.Left,
@@ -175,7 +177,7 @@ namespace Rouge.Hub.UI
 
             Button button = HubUIFactory.AddRowButton(
                 row,
-                "疗养中",
+                ConfigUITexts.Hub.SanatoriumInProgress,
                 104f,
                 HubPalette.ButtonDisabled,
                 fontAsset,
@@ -190,17 +192,18 @@ namespace Rouge.Hub.UI
         private void BuildCandidates(HubDataService service, IReadOnlyList<SaveMercenary> mercenaries, int count)
         {
             TextMeshProUGUI title;
-            HubUIFactory.CreateSectionHeader(Content, "可疗养（" + count + " 人）", out title);
+            HubUIFactory.CreateSectionHeader(
+                Content, UIText.Format(ConfigUITexts.Hub.SanatoriumSectionAvailable, count), out title);
 
             if (count == 0)
             {
-                HubUIFactory.CreateHint(Content, "当前没有可送入疗养的佣兵（只有【可用】状态的佣兵可以疗养）。", fontAsset, HubPalette.TextDim, 38f);
+                HubUIFactory.CreateHint(Content, ConfigUITexts.Hub.SanatoriumEmptyAvailable, fontAsset, HubPalette.TextDim, 38f);
                 return;
             }
 
             HubUIFactory.CreateHint(
                 Content,
-                "同一时间只要求【可用】状态即可送入；疗养费在确认后立即扣除，中途不解雇也不退费。",
+                ConfigUITexts.Hub.SanatoriumFeeHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 34f);
@@ -259,7 +262,9 @@ namespace Rouge.Hub.UI
             string capturedName = mercenary.name;
             Button button = HubUIFactory.AddRowButton(
                 row,
-                canAfford ? "送往疗养 · " + cost : "物资不足",
+                canAfford
+                    ? UIText.Format(ConfigUITexts.Hub.SanatoriumSend, cost)
+                    : ConfigUITexts.Hub.SanatoriumNoSupplies,
                 148f,
                 canAfford ? HubPalette.ButtonAccent : HubPalette.ButtonDisabled,
                 fontAsset,
@@ -277,10 +282,10 @@ namespace Rouge.Hub.UI
             int corruptionReduce = economy != null ? economy.SanatoriumCorruptionReduce : 0;
             int afterSanity = Mathf.Clamp(mercenary.sanity + sanityGain, 0, 100);
             int afterCorruption = Mathf.Max(mercenary.permanentCorruptionFloor, mercenary.corruption - corruptionReduce);
-            string text = "疗养后 理智 " + afterSanity + " · 腐化 " + afterCorruption;
+            string text = UIText.Format(ConfigUITexts.Hub.SanatoriumAfter, afterSanity, afterCorruption);
             if (afterSanity == mercenary.sanity && afterCorruption == mercenary.corruption)
             {
-                text += "（已到上限）";
+                text += ConfigUITexts.Hub.SanatoriumAfterCapped;
             }
 
             return text;
@@ -296,10 +301,11 @@ namespace Rouge.Hub.UI
             }
 
             TextMeshProUGUI title;
-            HubUIFactory.CreateSectionHeader(Content, "不可疗养（" + count + " 人）", out title);
+            HubUIFactory.CreateSectionHeader(
+                Content, UIText.Format(ConfigUITexts.Hub.SanatoriumSectionBlocked, count), out title);
             HubUIFactory.CreateHint(
                 Content,
-                "疯狂滞留 / 篡夺滞留 / 真死的佣兵无法送入疗养院，需要在《佣兵管理》页选择【放弃除名】处理。",
+                ConfigUITexts.Hub.SanatoriumBlockedHint,
                 fontAsset,
                 HubPalette.TextFaint,
                 38f);
@@ -346,7 +352,9 @@ namespace Rouge.Hub.UI
             HubUIFactory.AddCell(
                 row,
                 "Name",
-                isActive ? mercenary.name + " 【出战中】" : mercenary.name,
+                isActive
+                    ? UIText.Format(ConfigUITexts.Hub.SanatoriumRosterActive, mercenary.name)
+                    : mercenary.name,
                 190f,
                 isActive ? HubPalette.Accent : HubPalette.Text,
                 TextAlignmentOptions.Left,
@@ -371,12 +379,11 @@ namespace Rouge.Hub.UI
             int corruptionReduce = economy != null ? economy.SanatoriumCorruptionReduce : 0;
 
             Confirm(
-                "送往疗养院",
-                "将 " + mercenaryName + " 送入疗养院：消耗 " + cost + " 物资，\n" +
-                runs + " 局后回归；期间无法出战。\n" +
-                "疗养效果：理智 +" + sanityGain + "，腐化 -" + corruptionReduce + "。\n\n是否继续？",
-                "送往疗养",
-                "取消",
+                ConfigUITexts.Hub.SanatoriumConfirmTitle,
+                UIText.Format(ConfigUITexts.Hub.SanatoriumConfirmBody, mercenaryName, cost, runs)
+                + "\n" + UIText.Format(ConfigUITexts.Hub.SanatoriumConfirmBodyTail, sanityGain, corruptionReduce),
+                ConfigUITexts.Hub.SanatoriumConfirmOk,
+                ConfigUITexts.Common.Cancel,
                 () =>
                 {
                     HubOperationResult result = service.SendToSanatorium(mercenaryId);

@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -99,11 +100,11 @@ namespace Rouge.Battle.UI
             switch (tab)
             {
                 case InventoryTab.SkillTree:
-                    return "技能树";
+                    return ConfigUITexts.Inventory.TabSkilltree;
                 case InventoryTab.Character:
-                    return "角色详情";
+                    return ConfigUITexts.Inventory.TabCharacter;
                 default:
-                    return "背包";
+                    return ConfigUITexts.Inventory.TabBackpack;
             }
         }
 

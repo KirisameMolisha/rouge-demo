@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Rouge.Core.Data;
 
 /// <summary>
 /// 键位设置页的一行：左边是动作名，右边是当前按键按钮。
@@ -88,7 +89,7 @@ public class KeyBindingRow : MonoBehaviour
     {
         listening = true;
 
-        if (keyLabel != null) keyLabel.text = "按下按键…";
+        if (keyLabel != null) keyLabel.text = ConfigUITexts.Mainmenu.KeyWaiting;
         if (keyImage != null && listeningSprite != null) keyImage.sprite = listeningSprite;
     }
 
@@ -135,23 +136,23 @@ public class KeyBindingRow : MonoBehaviour
     {
         switch (code)
         {
-            case KeyCode.Space: return "空格";
+            case KeyCode.Space: return ConfigUITexts.Mainmenu.KeySpace;
             case KeyCode.Escape: return "Esc";
-            case KeyCode.LeftShift: return "左Shift";
-            case KeyCode.RightShift: return "右Shift";
-            case KeyCode.LeftControl: return "左Ctrl";
-            case KeyCode.RightControl: return "右Ctrl";
-            case KeyCode.LeftAlt: return "左Alt";
-            case KeyCode.RightAlt: return "右Alt";
+            case KeyCode.LeftShift: return ConfigUITexts.Mainmenu.KeyLeftShift;
+            case KeyCode.RightShift: return ConfigUITexts.Mainmenu.KeyRightShift;
+            case KeyCode.LeftControl: return ConfigUITexts.Mainmenu.KeyLeftCtrl;
+            case KeyCode.RightControl: return ConfigUITexts.Mainmenu.KeyRightCtrl;
+            case KeyCode.LeftAlt: return ConfigUITexts.Mainmenu.KeyLeftAlt;
+            case KeyCode.RightAlt: return ConfigUITexts.Mainmenu.KeyRightAlt;
             case KeyCode.Tab: return "Tab";
-            case KeyCode.Return: return "回车";
-            case KeyCode.Backspace: return "退格";
+            case KeyCode.Return: return ConfigUITexts.Mainmenu.KeyEnter;
+            case KeyCode.Backspace: return ConfigUITexts.Mainmenu.KeyBackspace;
             case KeyCode.UpArrow: return "↑";
             case KeyCode.DownArrow: return "↓";
             case KeyCode.LeftArrow: return "←";
             case KeyCode.RightArrow: return "→";
-            case KeyCode.Mouse0: return "鼠标左键";
-            case KeyCode.Mouse1: return "鼠标右键";
+            case KeyCode.Mouse0: return ConfigUITexts.Mainmenu.KeyMouseLeft;
+            case KeyCode.Mouse1: return ConfigUITexts.Mainmenu.KeyMouseRight;
         }
 
         string name = code.ToString();
@@ -160,7 +161,7 @@ public class KeyBindingRow : MonoBehaviour
         if (name.Length == 6 && name.StartsWith("Alpha")) return name.Substring(5);
 
         // Keypad0~Keypad9 → 小键盘 0~9
-        if (name.StartsWith("Keypad")) return "小键盘" + name.Substring(6);
+        if (name.StartsWith("Keypad")) return UIText.Format(ConfigUITexts.Mainmenu.KeyNumpad, name.Substring(6));
 
         return name;
     }

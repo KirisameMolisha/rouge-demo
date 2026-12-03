@@ -173,7 +173,7 @@ namespace Rouge.Hub
                 }
                 else
                 {
-                    LastBootError = "据点面板创建失败";
+                    LastBootError = ConfigUITexts.Hub.ScenePanelCreateFailed;
                     Debug.LogError("[HubSceneController] 据点面板创建失败：请检查 Canvas 与 autoCreateUI。", this);
                 }
 
@@ -203,7 +203,7 @@ namespace Rouge.Hub
         {
             if (DataService == null)
             {
-                ShowToast("据点数据尚未就绪，无法出击。", true);
+                ShowToast(ConfigUITexts.Hub.SceneDataNotReady, true);
                 return;
             }
 
