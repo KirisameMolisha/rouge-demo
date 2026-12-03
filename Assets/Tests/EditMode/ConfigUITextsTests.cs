@@ -8,7 +8,6 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Rouge.Core.Data;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace Rouge.Tests
 {
@@ -24,6 +23,56 @@ namespace Rouge.Tests
     {
         private const string HpFormatId = "ui.hud.hp_format";
         private const string LootTitleDefaultId = "ui.loot.title_default";
+
+        /// <summary>
+        /// 捕获日志的 ILogHandler：负向用例会故意触发一次 Debug.LogError，
+        /// 这里把它接住并断言，不再把红色错误写进 Console（否则会污染探针/回归的 Console 基线）。
+        /// </summary>
+        private sealed class CapturedLogHandler : ILogHandler
+        {
+            private readonly ILogHandler _inner;
+            public readonly List<LogType> Types = new List<LogType>();
+            public readonly List<string> Messages = new List<string>();
+
+            public CapturedLogHandler(ILogHandler inner)
+            {
+                _inner = inner;
+            }
+
+            public void LogException(Exception exception, UnityEngine.Object context)
+            {
+                _inner.LogException(exception, context);
+            }
+
+            public void Log(LogType logType, UnityEngine.Object context, string format, params object[] args)
+            {
+                Types.Add(logType);
+                Messages.Add(Compose(format, args));
+            }
+
+            public void LogFormat(LogType logType, UnityEngine.Object context, string format, params object[] args)
+            {
+                Types.Add(logType);
+                Messages.Add(Compose(format, args));
+            }
+
+            private static string Compose(string format, object[] args)
+            {
+                if (args == null || args.Length == 0)
+                {
+                    return format;
+                }
+
+                try
+                {
+                    return string.Format(CultureInfo.InvariantCulture, format, args);
+                }
+                catch (FormatException)
+                {
+                    return format + " " + string.Join(", ", args);
+                }
+            }
+        }
 
         /// <summary>
         /// 二期 Wave2 落表后的分组条数（合计 714 条 / 17 分组）。
@@ -324,13 +373,26 @@ namespace Rouge.Tests
         [Test]
         public void Format_BadArguments_LogsErrorAndReturnsTemplate()
         {
-            LogAssert.Expect(
-                LogType.Error,
-                new Regex(@"\[UIText\] 文案格式化失败"));
+            // 必填占位符是 {0}/{1}，这里故意只传 1 个实参，验证 Format 的异常兜底。
+            // 用自定义 ILogHandler 捕获日志，避免这条「预期内错误」污染 Unity Console。
+            ILogHandler originalHandler = Debug.unityLogger.logHandler;
+            CapturedLogHandler capture = new CapturedLogHandler(originalHandler);
+            string result;
+            Debug.unityLogger.logHandler = capture;
+            try
+            {
+                result = UIText.Format(HpFormatId, 12);
+            }
+            finally
+            {
+                Debug.unityLogger.logHandler = originalHandler;
+            }
 
-            string result = UIText.Format(HpFormatId, 12);
-
-            Assert.AreEqual(ConfigUITexts.Hud.HpFormat, result);
+            Assert.AreEqual(1, capture.Messages.Count, "参数不足应记录且只记录一条错误日志。");
+            Assert.AreEqual(LogType.Error, capture.Types[0], "格式化失败应以 Error 级记录。");
+            StringAssert.Contains("[UIText] 文案格式化失败", capture.Messages[0]);
+            StringAssert.Contains(HpFormatId, capture.Messages[0]);
+            Assert.AreEqual(ConfigUITexts.Hud.HpFormat, result, "格式化失败应回退为原始模板。");
         }
 
         [Test]
