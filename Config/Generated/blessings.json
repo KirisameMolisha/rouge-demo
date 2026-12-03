@@ -1,0 +1,184 @@
+{
+  "table": "04_赐福",
+  "source": "Rouge_Config.xlsx#04_赐福",
+  "schemaVersion": 1,
+  "rowCount": 8,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "赐福唯一 ID"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "显示名称"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "描述文本"
+    },
+    {
+      "key": "rarity",
+      "type": "enum:BlessingRarity",
+      "desc": "稀有度"
+    },
+    {
+      "key": "isEvilPantheon",
+      "type": "bool",
+      "desc": "是否邪恶万神殿赐福"
+    },
+    {
+      "key": "corruptionGain",
+      "type": "int",
+      "desc": "获得时增加的腐化值"
+    },
+    {
+      "key": "modifiers",
+      "type": "modifiers",
+      "desc": "属性加成：kind|flat|percent，多条用 ; 分隔"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    }
+  ],
+  "rows": [
+    {
+      "id": "bless_abysscall",
+      "displayName": "深渊呼唤",
+      "description": "攻击伤害 +30%。",
+      "rarity": "Epic",
+      "isEvilPantheon": true,
+      "corruptionGain": 15,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.3
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_abysscall.asset"
+    },
+    {
+      "id": "bless_guard",
+      "displayName": "守望",
+      "description": "防御 +2。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "Defense",
+          "flat": 2.0,
+          "percent": 0.0
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_guard.asset"
+    },
+    {
+      "id": "bless_quick",
+      "displayName": "疾咏",
+      "description": "技能冷却 -8%。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "SkillCooldown",
+          "flat": 0.0,
+          "percent": -0.08
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_quick.asset"
+    },
+    {
+      "id": "bless_sharp",
+      "displayName": "利刃",
+      "description": "攻击伤害 +10%。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.1
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_sharp.asset"
+    },
+    {
+      "id": "bless_stillmind",
+      "displayName": "静心",
+      "description": "理智上限 +10。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "MaxSanity",
+          "flat": 10.0,
+          "percent": 0.0
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_stillmind.asset"
+    },
+    {
+      "id": "bless_stoneheart",
+      "displayName": "石心",
+      "description": "生命上限 +20。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 20.0,
+          "percent": 0.0
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_stoneheart.asset"
+    },
+    {
+      "id": "bless_swift",
+      "displayName": "疾行",
+      "description": "移动速度 +8%。",
+      "rarity": "Common",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "MoveSpeed",
+          "flat": 0.0,
+          "percent": 0.08
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_swift.asset"
+    },
+    {
+      "id": "bless_twinpath",
+      "displayName": "双途",
+      "description": "攻击伤害 +15%，移动速度 +5%。",
+      "rarity": "Rare",
+      "isEvilPantheon": false,
+      "corruptionGain": 0,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.15
+        },
+        {
+          "kind": "MoveSpeed",
+          "flat": 0.0,
+          "percent": 0.05
+        }
+      ],
+      "assetPath": "Assets/ScriptableObjects/Blessings/Blessing_bless_twinpath.asset"
+    }
+  ]
+}

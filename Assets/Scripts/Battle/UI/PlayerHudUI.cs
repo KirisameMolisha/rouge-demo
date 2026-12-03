@@ -41,34 +41,34 @@ namespace Rouge.Battle.UI
     public sealed class PlayerHudUI : MonoBehaviour
     {
         // ───────────────────────────── 常量 ─────────────────────────────
-        private const string QuickSlotKeyLabel = "[R]";
-        private const string EmptyQuickSlotText = "补给槽：空";
-        private const string AbilityQKeyLabel = "[Q]";
-        private const string AbilityEKeyLabel = "[E]";
+        private const string QuickSlotKeyLabel = ConfigUITexts.Hud.QuickSlotKey;
+        private const string EmptyQuickSlotText = ConfigUITexts.Hud.QuickSlotEmpty;
+        private const string AbilityQKeyLabel = ConfigUITexts.Hud.SkillQKey;
+        private const string AbilityEKeyLabel = ConfigUITexts.Hud.SkillEKey;
 
         /// <summary>双轴未接入真实系统时的中性文案：不再伪造「理智 100%」这类看起来像真实数据的占位数值。</summary>
-        public const string SanityPlaceholderLabel = "理智 --";
+        public const string SanityPlaceholderLabel = ConfigUITexts.Hud.SanityPlaceholder;
 
         /// <summary>双轴未接入真实系统时的中性文案：不再伪造「腐化 0%」这类看起来像真实数据的占位数值。</summary>
-        public const string CorruptionPlaceholderLabel = "腐化 --";
+        public const string CorruptionPlaceholderLabel = ConfigUITexts.Hud.CorruptionPlaceholder;
 
-        private const string DefaultSanityFormat = "理智 {0} / 100";
-        private const string DefaultCorruptionFormat = "腐化 {0} / 100";
-        private const string DefaultWeightWarningFormat = "负重过高：移速 -{0}%";
-        private const string DefaultWeightCriticalText = "已达负重上限：无法拾取";
+        private const string DefaultSanityFormat = ConfigUITexts.Hud.SanityFormat;
+        private const string DefaultCorruptionFormat = ConfigUITexts.Hud.CorruptionFormat;
+        private const string DefaultWeightWarningFormat = ConfigUITexts.Hud.WeightWarning;
+        private const string DefaultWeightCriticalText = ConfigUITexts.Hud.WeightCapped;
 
-        private const string PollutionEnterHintText = "已进入污染带：腐化持续攀升，尽快离开";
-        private const string PollutionExitHintText = "已离开污染带";
-        private const string CheckpointSealedHintText = "安全区已封锁：击破守卫后继续探索";
-        private const string CheckpointClearedHintText = "安全区守卫已清除";
+        private const string PollutionEnterHintText = ConfigUITexts.Hud.ZonePollutionEnter;
+        private const string PollutionExitHintText = ConfigUITexts.Hud.ZonePollutionExit;
+        private const string CheckpointSealedHintText = ConfigUITexts.Hud.ZoneCheckpointSealed;
+        private const string CheckpointClearedHintText = ConfigUITexts.Hud.ZoneCheckpointCleared;
 
-        private const int CorruptionTickFirst = 30;
-        private const int CorruptionTickSecond = 60;
-        private const int CorruptionTickMutation = 85;
+        private const int CorruptionTickFirst = ConfigConstants.Corruption.TierFirstErosion;
+        private const int CorruptionTickSecond = ConfigConstants.Corruption.TierSecondErosion;
+        private const int CorruptionTickMutation = ConfigConstants.Corruption.TierMutation;
 
-        private const float AxisMaximum = 100f;
-        private const float DefaultSanity = 100f;
-        private const float DefaultCorruption = 0f;
+        private const float AxisMaximum = ConfigConstants.Run.AxisMax;
+        private const float DefaultSanity = ConfigConstants.Run.DefaultSanity;
+        private const float DefaultCorruption = ConfigConstants.Run.AxisMin;
 
         /// <summary>自动解析战斗系统的重试间隔（秒）。系统可能在 HUD 之后 Awake，故允许轮询兜底。</summary>
         private const float SystemLookupInterval = 1f;
@@ -827,7 +827,7 @@ namespace Rouge.Battle.UI
 
             if (toastText != null)
             {
-                ShowToast("受到 " + applied.ToString(CultureInfo.InvariantCulture) + " 点伤害");
+                ShowToast(UIText.Format(ConfigUITexts.Hud.DamageToast, applied));
             }
         }
 
@@ -863,36 +863,36 @@ namespace Rouge.Battle.UI
                 case ConsumableEffectType.HealHp:
                     if (health != null && health.CurrentHp >= health.MaxHp)
                     {
-                        message = "生命已满，无需使用";
+                        message = ConfigUITexts.Hud.FullHpToast;
                     }
                     else if (item.effectValue > 0)
                     {
-                        message = "使用 " + name + "：生命 +" + item.effectValue.ToString(CultureInfo.InvariantCulture);
+                        message = UIText.Format(ConfigUITexts.Hud.UseItemHp, name, item.effectValue);
                     }
                     else
                     {
-                        message = "使用 " + name;
+                        message = UIText.Format(ConfigUITexts.Hud.UseItem, name);
                     }
 
                     break;
                 case ConsumableEffectType.ReduceCorruption:
                     message = item.effectValue > 0
-                        ? "使用 " + name + "：腐化 -" + item.effectValue.ToString(CultureInfo.InvariantCulture)
-                        : "使用 " + name;
+                        ? UIText.Format(ConfigUITexts.Hud.UseItemCorruption, name, item.effectValue)
+                        : UIText.Format(ConfigUITexts.Hud.UseItem, name);
                     break;
                 case ConsumableEffectType.RestoreSanity:
                     message = item.effectValue > 0
-                        ? "使用 " + name + "：理智 +" + item.effectValue.ToString(CultureInfo.InvariantCulture)
-                        : "使用 " + name;
+                        ? UIText.Format(ConfigUITexts.Hud.UseItemSanity, name, item.effectValue)
+                        : UIText.Format(ConfigUITexts.Hud.UseItem, name);
                     break;
                 case ConsumableEffectType.Lockpick:
-                    message = "使用 " + name + "：撬锁";
+                    message = UIText.Format(ConfigUITexts.Hud.UseItemLockpick, name);
                     break;
                 case ConsumableEffectType.SmokeBomb:
-                    message = "使用 " + name + "：烟雾";
+                    message = UIText.Format(ConfigUITexts.Hud.UseItemSmoke, name);
                     break;
                 default:
-                    message = "使用 " + name;
+                    message = UIText.Format(ConfigUITexts.Hud.UseItem, name);
                     break;
             }
 
@@ -1011,8 +1011,7 @@ namespace Rouge.Battle.UI
 
             if (hpText != null)
             {
-                hpText.text = "生命：" + safeCurrent.ToString(CultureInfo.InvariantCulture) +
-                              " / " + safeMax.ToString(CultureInfo.InvariantCulture);
+                hpText.text = UIText.Format(ConfigUITexts.Hud.HpFormat, safeCurrent, safeMax);
             }
         }
 
@@ -1037,7 +1036,7 @@ namespace Rouge.Battle.UI
                 // 单个物品也显示「×1」：T5/M3 探针与设计口径统一为「数量恒显」，
                 // 避免玩家把「只有 1 个」误读成「快捷槽为空」。
                 quickSlotCountText.text = hasItem
-                    ? "×" + entry.Count.ToString(CultureInfo.InvariantCulture)
+                    ? UIText.Format(ConfigUITexts.Common.Count, entry.Count)
                     : EmptyQuickSlotText;
             }
         }
@@ -1082,7 +1081,7 @@ namespace Rouge.Battle.UI
             weightWarningText.text = string.Format(
                 CultureInfo.InvariantCulture,
                 DefaultWeightWarningFormat,
-                Mathf.RoundToInt(penalty).ToString(CultureInfo.InvariantCulture));
+                Mathf.RoundToInt(penalty));
             weightWarningText.color = weightWarningColor;
             ApplyWeightWarningBackdrop(false);
             SetWeightWarningVisible(true);

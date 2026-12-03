@@ -280,8 +280,12 @@ namespace Rouge.EditorTools
             Check("hud.axes.bound", _hud.IsAxesBound && _hud.BoundAxes == _axes,
                 "IsAxesBound=" + _hud.IsAxesBound + " BoundAxes=" + (_hud.BoundAxes != null ? _hud.BoundAxes.name : "null"));
 
-            bool labelsReal = !string.IsNullOrEmpty(_hud.SanityLabel) && _hud.SanityLabel.Contains("理智") && !_hud.SanityLabel.Contains("占位")
-                && !string.IsNullOrEmpty(_hud.CorruptionLabel) && _hud.CorruptionLabel.Contains("腐化") && !_hud.CorruptionLabel.Contains("占位");
+            bool labelsReal = !string.IsNullOrEmpty(_hud.SanityLabel)
+                && _hud.SanityLabel.Contains(UIText.Format(ConfigUITexts.Hud.SanityFormat, _axes.Sanity))
+                && !_hud.SanityLabel.Contains("占位")
+                && !string.IsNullOrEmpty(_hud.CorruptionLabel)
+                && _hud.CorruptionLabel.Contains(UIText.Format(ConfigUITexts.Hud.CorruptionFormat, _axes.Corruption))
+                && !_hud.CorruptionLabel.Contains("占位");
             Check("hud.labels.real", labelsReal, "SanityLabel=" + _hud.SanityLabel + " CorruptionLabel=" + _hud.CorruptionLabel);
 
             float expectedSanity = _axes.Sanity / 100f;
@@ -419,7 +423,9 @@ namespace Rouge.EditorTools
                 + " ratio=" + _bag.Inventory.WeightRatio.ToString("F3"));
 
             bool overweight = _bag.Inventory.IsOverweight && _bag.Inventory.WeightRatio >= 0.7f;
-            Check("hud.weight.over70", overweight && _hud.IsWeightWarningVisible && _hud.WeightWarningLabel.Contains("负重"),
+            int overweightPenalty = Mathf.RoundToInt((1f - _bag.Inventory.CurrentSpeedMultiplier) * 100f);
+            Check("hud.weight.over70", overweight && _hud.IsWeightWarningVisible
+                && _hud.WeightWarningLabel.Contains(UIText.Format(ConfigUITexts.Hud.WeightWarning, overweightPenalty)),
                 "overweight=" + _bag.Inventory.IsOverweight + " ratio=" + _bag.Inventory.WeightRatio.ToString("F3")
                 + " visible=" + _hud.IsWeightWarningVisible + " label=" + _hud.WeightWarningLabel);
 
@@ -440,7 +446,7 @@ namespace Rouge.EditorTools
 
             bool capped = _bag.Inventory.IsWeightCapped;
             Check("hud.weight.capped",
-                capped && _hud.IsWeightWarningVisible && _hud.WeightWarningLabel.Contains("上限"),
+                capped && _hud.IsWeightWarningVisible && _hud.WeightWarningLabel.Contains(ConfigUITexts.Hud.WeightCapped),
                 "capped=" + capped + " weight=" + _bag.Inventory.CurrentTotalWeight.ToString("F2")
                 + " visible=" + _hud.IsWeightWarningVisible + " label=" + _hud.WeightWarningLabel);
         }
@@ -752,15 +758,17 @@ namespace Rouge.EditorTools
                 "IsOpen=" + _pause.IsOpen + " frozen=" + _pause.IsFrozen);
             string pauseText = CollectText(_pause.gameObject);
             Check("pause.copy.updated",
-                pauseText.Contains("快速离场") && !pauseText.Contains("本局进度尚未结算") && !pauseText.Contains("立即结束本局"),
-                "含快速离场=" + pauseText.Contains("快速离场")
+                pauseText.Contains(ConfigUITexts.Pause.Status) && !pauseText.Contains("本局进度尚未结算") && !pauseText.Contains("立即结束本局"),
+                "含快速离场=" + pauseText.Contains(ConfigUITexts.Pause.Status)
                 + " 旧口径=" + (pauseText.Contains("本局进度尚未结算") || pauseText.Contains("立即结束本局")));
             Check("pause.freeze", Mathf.Approximately(Time.timeScale, 0f) && BattleTimeScaleLock.IsLocked,
                 "timeScale=" + Time.timeScale + " lockCount=" + BattleTimeScaleLock.LockCount);
 
             List<string> labels = CollectButtonLabels(_pause.gameObject);
             Check("pause.buttons",
-                ContainsLabel(labels, "继续游戏") && ContainsLabel(labels, "游戏设置") && ContainsLabel(labels, "放弃撤离"),
+                ContainsLabel(labels, ConfigUITexts.Pause.Resume)
+                && ContainsLabel(labels, ConfigUITexts.Pause.Settings)
+                && ContainsLabel(labels, ConfigUITexts.Pause.Abandon),
                 "labels=" + string.Join(" / ", labels.ToArray()));
             Check("pause.noRestartLoad",
                 !ContainsLabel(labels, "重开") && !ContainsLabel(labels, "读档"),
@@ -920,9 +928,9 @@ namespace Rouge.EditorTools
             List<string> labels = _dialog != null ? CollectButtonLabels(_dialog.gameObject) : new List<string>();
             string abandonText = _dialog != null ? CollectText(_dialog.gameObject) : string.Empty;
             Check("abandon.copy.updated",
-                abandonText.Contains("测试与试玩阶段") && abandonText.Contains("背包与随身补给槽")
+                abandonText.Contains(ConfigUITexts.Pause.AbandonBody)
                 && !abandonText.Contains("立即结束本局") && !abandonText.Contains("本局进度尚未结算"),
-                "含测试与试玩阶段=" + abandonText.Contains("测试与试玩阶段")
+                "含测试与试玩阶段=" + abandonText.Contains(ConfigUITexts.Pause.AbandonBody)
                 + " 含丢失说明=" + abandonText.Contains("背包与随身补给槽")
                 + " 旧口径=" + (abandonText.Contains("立即结束本局") || abandonText.Contains("本局进度尚未结算")));
             Check("abandon.confirm.show",
@@ -930,7 +938,8 @@ namespace Rouge.EditorTools
                 "dialog=" + (_dialog != null && _dialog.IsShowing) + " pending=" + (_dialog != null && _dialog.HasPendingChoice)
                 + " labels=" + string.Join(" / ", labels.ToArray()));
             Check("abandon.confirm.labels",
-                ContainsLabel(labels, "确定放弃") && ContainsLabel(labels, "再想想"),
+                ContainsLabel(labels, ConfigUITexts.Pause.AbandonYes)
+                && ContainsLabel(labels, ConfigUITexts.Pause.AbandonNo),
                 "labels=" + string.Join(" / ", labels.ToArray()));
 
             // UI#7：确认弹窗必须压在暂停面板之上（Show 时提升为最后一个兄弟），Plate / Body 放大到中文文案不再被遮挡。

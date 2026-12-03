@@ -1,0 +1,528 @@
+{
+  "table": "11_技能树节点",
+  "source": "Rouge_Config.xlsx#11_技能树节点",
+  "schemaVersion": 1,
+  "rowCount": 20,
+  "metadata": {
+    "class_id": "joanna",
+    "class_display_name": "圣盾使 · 乔安娜",
+    "root_node_id": "u0",
+    "kill_exp_per_kill": 15,
+    "exp_per_skill_point": 30,
+    "reference_min_x": 374.0,
+    "reference_min_y": 524.0,
+    "reference_max_x": 2965.0,
+    "reference_max_y": 3051.0,
+    "nodeCount": 20,
+    "edgeCount": 26
+  },
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "节点唯一 ID（u 前缀）"
+    },
+    {
+      "key": "order",
+      "type": "order",
+      "desc": "在 SkillTreeCatalog.s_nodes 中的顺序（1 起）"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "节点显示名称"
+    },
+    {
+      "key": "nodeType",
+      "type": "enum:SkillTreeNodeType",
+      "desc": "节点类型"
+    },
+    {
+      "key": "pointCost",
+      "type": "int",
+      "desc": "解锁消耗技能点"
+    },
+    {
+      "key": "skillId",
+      "type": "ref:skillId",
+      "desc": "解锁的技能 ID（无则留空）"
+    },
+    {
+      "key": "skillAssetPath",
+      "type": "string|null",
+      "desc": "解锁的技能资产路径（无则留空）"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "节点描述文本"
+    },
+    {
+      "key": "referenceX",
+      "type": "float",
+      "desc": "参考坐标 X（美术稿 374..2965）"
+    },
+    {
+      "key": "referenceY",
+      "type": "float",
+      "desc": "参考坐标 Y（美术稿 524..3051，个别超出）"
+    },
+    {
+      "key": "normalizedX",
+      "type": "float",
+      "desc": "归一化 X（派生：max(0,(refX-374)/2591)）"
+    },
+    {
+      "key": "normalizedY",
+      "type": "float",
+      "desc": "归一化 Y（派生：max(0,(refY-524)/2527)）"
+    },
+    {
+      "key": "prereq1",
+      "type": "ref:nodeId",
+      "desc": "前置节点 1（无则留空）"
+    },
+    {
+      "key": "prereq2",
+      "type": "ref:nodeId",
+      "desc": "前置节点 2（无则留空）"
+    },
+    {
+      "key": "prereq3",
+      "type": "ref:nodeId",
+      "desc": "前置节点 3（无则留空）"
+    },
+    {
+      "key": "modifiers",
+      "type": "modifiers",
+      "desc": "属性加成：kind|flat|percent，多条用 ; 分隔"
+    }
+  ],
+  "rows": [
+    {
+      "id": "u0",
+      "order": 1,
+      "displayName": "圣盾使 · 乔安娜",
+      "nodeType": "Root",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "职业根节点：圣盾使的起点，默认解锁。",
+      "referenceX": 1669.5,
+      "referenceY": 1750.3,
+      "normalizedX": 0.5,
+      "normalizedY": 0.485279,
+      "prereq1": null,
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u1",
+      "order": 2,
+      "displayName": "盾卫总纲",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "盾卫总纲：最大生命 +8%。盾卫分支起点，后续版本继续扩展格挡与反击。",
+      "referenceX": 1669.5,
+      "referenceY": 1329.2,
+      "normalizedX": 0.5,
+      "normalizedY": 0.318639,
+      "prereq1": "u0",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.08
+        }
+      ]
+    },
+    {
+      "id": "u40",
+      "order": 3,
+      "displayName": "格挡精熟",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "格挡精熟：防御 +2。",
+      "referenceX": 1290.0,
+      "referenceY": 982.3,
+      "normalizedX": 0.353531,
+      "normalizedY": 0.181361,
+      "prereq1": "u1",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "Defense",
+          "flat": 2.0,
+          "percent": 0.0
+        }
+      ]
+    },
+    {
+      "id": "u41",
+      "order": 4,
+      "displayName": "持盾推进",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "持盾推进：最大生命 +12%，移动速度 −4%。",
+      "referenceX": 2049.0,
+      "referenceY": 982.3,
+      "normalizedX": 0.646469,
+      "normalizedY": 0.181361,
+      "prereq1": "u1",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.12
+        },
+        {
+          "kind": "MoveSpeed",
+          "flat": 0.0,
+          "percent": -0.04
+        }
+      ]
+    },
+    {
+      "id": "u42",
+      "order": 5,
+      "displayName": "坚盾壁垒",
+      "nodeType": "Placeholder",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "坚盾壁垒占位：后续版本开放盾牌格挡与反击终端。",
+      "referenceX": 1669.5,
+      "referenceY": 635.5,
+      "normalizedX": 0.5,
+      "normalizedY": 0.044123,
+      "prereq1": "u40",
+      "prereq2": "u41",
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u3",
+      "order": 6,
+      "displayName": "剑术精通",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "剑术精通：攻击伤害 +10%。",
+      "referenceX": 910.4,
+      "referenceY": 2134.3,
+      "normalizedX": 0.207024,
+      "normalizedY": 0.637238,
+      "prereq1": "u0",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.1
+        }
+      ]
+    },
+    {
+      "id": "u7",
+      "order": 7,
+      "displayName": "锋锐锻造",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "锋锐锻造：攻击伤害 +8%。",
+      "referenceX": 530.9,
+      "referenceY": 2134.3,
+      "normalizedX": 0.060556,
+      "normalizedY": 0.637238,
+      "prereq1": "u3",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.08
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "order": 8,
+      "displayName": "破阵重斩",
+      "nodeType": "SkillUnlock",
+      "pointCost": 1,
+      "skillId": "skill_sword_heavyatk",
+      "skillAssetPath": "Assets/ScriptableObjects/Skills/Resources/Skill_Sword_HeavyAtk.asset",
+      "description": "破阵重斩：解锁主动技能「破阵重斩」（Q/E 槽可装配）。",
+      "referenceX": 1290.0,
+      "referenceY": 2481.2,
+      "normalizedX": 0.353531,
+      "normalizedY": 0.774515,
+      "prereq1": "u3",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u8",
+      "order": 9,
+      "displayName": "疾风步法",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "疾风步法：移动速度 +8%。",
+      "referenceX": 530.9,
+      "referenceY": 2481.2,
+      "normalizedX": 0.060556,
+      "normalizedY": 0.774515,
+      "prereq1": "u3",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MoveSpeed",
+          "flat": 0.0,
+          "percent": 0.08
+        }
+      ]
+    },
+    {
+      "id": "u11",
+      "order": 10,
+      "displayName": "剑势连携",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "剑势连携：攻击伤害 +12%（需要破阵重斩与疾风步法）。",
+      "referenceX": 910.4,
+      "referenceY": 2828.0,
+      "normalizedX": 0.207024,
+      "normalizedY": 0.911753,
+      "prereq1": "u10",
+      "prereq2": "u8",
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.12
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "order": 11,
+      "displayName": "圣光启迪",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "圣光启迪：最大生命 +15%。",
+      "referenceX": 2428.6,
+      "referenceY": 2134.3,
+      "normalizedX": 0.792976,
+      "normalizedY": 0.637238,
+      "prereq1": "u0",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.15
+        }
+      ]
+    },
+    {
+      "id": "u22",
+      "order": 12,
+      "displayName": "冷却专精",
+      "nodeType": "Placeholder",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "冷却专精占位：后续版本开放技能冷却缩减分支。",
+      "referenceX": 2808.1,
+      "referenceY": 2134.3,
+      "normalizedX": 0.939444,
+      "normalizedY": 0.637238,
+      "prereq1": "u4",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u19",
+      "order": 13,
+      "displayName": "坚毅体魄",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "坚毅体魄：最大生命 +20%。",
+      "referenceX": 2049.0,
+      "referenceY": 2481.2,
+      "normalizedX": 0.646469,
+      "normalizedY": 0.774515,
+      "prereq1": "u4",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.2
+        }
+      ]
+    },
+    {
+      "id": "u21",
+      "order": 14,
+      "displayName": "圣疗术",
+      "nodeType": "SkillUnlock",
+      "pointCost": 1,
+      "skillId": "skill_holy_saintheal",
+      "skillAssetPath": "Assets/ScriptableObjects/Skills/Resources/Skill_Holy_SaintHeal.asset",
+      "description": "圣疗术：解锁主动技能「圣疗术」（回复 30% 最大生命，不造成伤害）。",
+      "referenceX": 2808.1,
+      "referenceY": 2481.2,
+      "normalizedX": 0.939444,
+      "normalizedY": 0.774515,
+      "prereq1": "u4",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u20",
+      "order": 15,
+      "displayName": "圣盾庇佑",
+      "nodeType": "StatBoost",
+      "pointCost": 1,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "圣盾庇佑：最大生命 +25%（需要坚毅体魄与圣疗术）。",
+      "referenceX": 2428.6,
+      "referenceY": 2828.0,
+      "normalizedX": 0.792976,
+      "normalizedY": 0.911753,
+      "prereq1": "u19",
+      "prereq2": "u21",
+      "prereq3": null,
+      "modifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.25
+        }
+      ]
+    },
+    {
+      "id": "u25",
+      "order": 16,
+      "displayName": "圣光余韵 · 上",
+      "nodeType": "Placeholder",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "圣光余韵（上）占位：后续版本开放圣光持续回复分支。",
+      "referenceX": 2808.1,
+      "referenceY": 2828.0,
+      "normalizedX": 0.939444,
+      "normalizedY": 0.911753,
+      "prereq1": "u21",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u24",
+      "order": 17,
+      "displayName": "圣光余韵 · 下",
+      "nodeType": "Placeholder",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "圣光余韵（下）占位：后续版本开放圣光余韵强化分支。",
+      "referenceX": 2808.1,
+      "referenceY": 3174.9,
+      "normalizedX": 0.939444,
+      "normalizedY": 1.04903,
+      "prereq1": "u25",
+      "prereq2": null,
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u9",
+      "order": 18,
+      "displayName": "光切",
+      "nodeType": "SkillUnlock",
+      "pointCost": 1,
+      "skillId": "skill_e_lightcut",
+      "skillAssetPath": "Assets/ScriptableObjects/Skills/Skill_E_LightCut.asset",
+      "description": "光切：解锁主动技能「光切」（剑系与圣光系交点，需破阵重斩 + 圣光启迪）。",
+      "referenceX": 1290.0,
+      "referenceY": 2828.0,
+      "normalizedX": 0.353531,
+      "normalizedY": 0.911753,
+      "prereq1": "u10",
+      "prereq2": "u4",
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u23",
+      "order": 19,
+      "displayName": "圣光斩",
+      "nodeType": "SkillUnlock",
+      "pointCost": 1,
+      "skillId": "skill_q_holyslash",
+      "skillAssetPath": "Assets/ScriptableObjects/Skills/Skill_Q_HolySlash.asset",
+      "description": "圣光斩：解锁主动技能「圣光斩」（剑系与圣光系交点，需破阵重斩 + 坚毅体魄）。",
+      "referenceX": 2049.0,
+      "referenceY": 2828.0,
+      "normalizedX": 0.646469,
+      "normalizedY": 0.911753,
+      "prereq1": "u10",
+      "prereq2": "u19",
+      "prereq3": null,
+      "modifiers": []
+    },
+    {
+      "id": "u36",
+      "order": 20,
+      "displayName": "圣盾终极奥义",
+      "nodeType": "Placeholder",
+      "pointCost": 0,
+      "skillId": null,
+      "skillAssetPath": null,
+      "description": "终极奥义占位：后续版本开放圣盾使终极技能（需剑势连携 + 圣光斩 + 圣盾庇佑）。",
+      "referenceX": 1669.5,
+      "referenceY": 3174.9,
+      "normalizedX": 0.5,
+      "normalizedY": 1.04903,
+      "prereq1": "u11",
+      "prereq2": "u23",
+      "prereq3": "u20",
+      "modifiers": []
+    }
+  ]
+}

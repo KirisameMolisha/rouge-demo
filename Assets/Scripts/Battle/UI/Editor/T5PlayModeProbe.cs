@@ -365,8 +365,11 @@ namespace Rouge.EditorTools
             var hudToast = hud != null ? F<TextMeshProUGUI>(hud, "toastText") : null;
             Check("ui.hud", hud != null && bridge.PlayerHud == hud && hud.BoundHealth == _player.Health && hud.BoundInventory == _bag
                 && hudHpFill != null && hudHpFill.type == Image.Type.Filled && hudHpFill.fillMethod == Image.FillMethod.Horizontal
-                && hudHpText != null && hudHpText.text == "生命：" + _player.Health.CurrentHp + " / " + _player.Health.MaxHp
-                && hudKey != null && hudKey.text == "[R]" && hudCount != null && hudToast != null,
+                && hudHpText != null && hudHpText.text == UIText.Format(
+                    ConfigUITexts.Hud.HpFormat,
+                    _player.Health.CurrentHp,
+                    _player.Health.MaxHp)
+                && hudKey != null && hudKey.text == ConfigUITexts.Hud.QuickSlotKey && hudCount != null && hudToast != null,
                 "hud=" + (hud != null) + " bridge=" + (hud != null && bridge.PlayerHud == hud)
                 + " hp=" + (hudHpText != null ? hudHpText.text : "null") + " key=" + (hudKey != null ? hudKey.text : "null")
                 + " count=" + (hudCount != null ? hudCount.text : "null"));
@@ -502,13 +505,19 @@ namespace Rouge.EditorTools
                 var ttStat = F<TextMeshProUGUI>(tooltip, "statText");
                 Check("tooltip.show", tooltip.gameObject.activeInHierarchy && ttName != null && ttName.text.Contains(relic.displayName),
                     "active=" + tooltip.gameObject.activeInHierarchy + " name=" + (ttName != null ? ttName.text : "null") + " effect=" + (ttEffect != null ? ttEffect.text : "null"));
-                Check("tooltip.weight", ttStat != null && ttStat.text.Contains("单件重量") && ttStat.text.Contains("4.5"),
+                Check("tooltip.weight", ttStat != null && ttStat.text.Contains(UIText.Format(
+                        ConfigUITexts.Tooltip.StatFormat,
+                        relic.SlotSize,
+                        relic.Weight.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))),
                     ttStat != null ? ttStat.text : "null");
                 if (ttStat != null && gold != null)
                 {
                     tooltip.Show(gold, 5);
                     yield return null;
-                    Check("tooltip.weightSubtotal", ttStat.text.Contains("小计重量") && ttStat.text.Contains("×5"),
+                    Check("tooltip.weightSubtotal", ttStat.text.Contains(UIText.Format(
+                            ConfigUITexts.Tooltip.StackWeightSuffix,
+                            (gold.Weight * 5).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+                            5)),
                         ttStat.text);
                 }
                 tooltip.Hide();
@@ -564,7 +573,11 @@ namespace Rouge.EditorTools
             yield return null;
             var warn = F<TextMeshProUGUI>(_grid, "overweightWarningText");
             var weightLive = F<TextMeshProUGUI>(_grid, "weightText");
-            bool warnRed = warn != null && warn.gameObject.activeInHierarchy && warn.text.Contains("负重过高") && warn.color.r > 0.7f && warn.color.g < 0.55f;
+            bool warnRed = warn != null && warn.gameObject.activeInHierarchy
+                && warn.text.Contains(UIText.Format(
+                    ConfigUITexts.Inventory.OverweightWarning,
+                    Mathf.RoundToInt((1f - _inv.CurrentSpeedMultiplier) * 100f)))
+                && warn.color.r > 0.7f && warn.color.g < 0.55f;
             Check("weight.warningUI", warnRed, warn == null ? "null" : "text=" + warn.text + " color=" + warn.color + " active=" + warn.gameObject.activeInHierarchy);
             Check("weight.textShowsTotal", weightLive != null && weightLive.text.Contains("总重量") && weightLive.text.Contains("7.8")
                 && weightLive.color.r > 0.7f && weightLive.color.g < 0.55f,
@@ -640,8 +653,10 @@ namespace Rouge.EditorTools
             var capWeightText = F<TextMeshProUGUI>(_grid, "weightText");
             var capWarn = F<TextMeshProUGUI>(_grid, "overweightWarningText");
             bool capUI = capWeightText != null && capWeightText.text.Contains("总重量")
-                && capWeightText.text.Contains("100%") && capWeightText.text.Contains("已达负重上限")
-                && capWarn != null && capWarn.gameObject.activeInHierarchy && capWarn.text.Contains("上限");
+                && capWeightText.text.Contains(UIText.Format(ConfigUITexts.Inventory.WeightPercentSuffix, 100))
+                && capWeightText.text.Contains(ConfigUITexts.Inventory.WeightCappedSuffix)
+                && capWarn != null && capWarn.gameObject.activeInHierarchy
+                && capWarn.text.Contains(ConfigUITexts.Inventory.CappedWarning);
             Check("cap.uiNotice", capUI,
                 "weight=" + (capWeightText != null ? capWeightText.text : "null") + " warn=" + (capWarn != null ? capWarn.text : "null"));
             Check("cap.panelOpenAtCap", panel != null && panel.IsOpen, "panelOpen=" + (panel != null && panel.IsOpen));
@@ -678,11 +693,14 @@ namespace Rouge.EditorTools
             yield return null;
             Check("quickSlot.heal", toQuick && usedQuick && _player.Health.CurrentHp == Mathf.Min(_player.Health.MaxHp, hpBefore + 30) && _inv.QuickSlot.Count == 1,
                 "moved=" + toQuick + " used=" + usedQuick + " hp=" + hpBefore + "->" + _player.Health.CurrentHp + " quickCount=" + (_inv.QuickSlot != null ? _inv.QuickSlot.Count : -1));
-            Check("hud.healToast", hud != null && hud.IsToastVisible && hud.CurrentToast == "使用 治疗药水：生命 +30",
+            Check("hud.healToast", hud != null && hud.IsToastVisible && hud.CurrentToast == UIText.Format(ConfigUITexts.Hud.UseItemHp, "治疗药水", 30),
                 "toast=" + (hud != null ? hud.CurrentToast : "null") + " visible=" + (hud != null && hud.IsToastVisible));
-            Check("hud.hpTextAfterHeal", hudHpText != null && hudHpText.text == "生命：" + _player.Health.CurrentHp + " / " + _player.Health.MaxHp,
+            Check("hud.hpTextAfterHeal", hudHpText != null && hudHpText.text == UIText.Format(
+                    ConfigUITexts.Hud.HpFormat,
+                    _player.Health.CurrentHp,
+                    _player.Health.MaxHp),
                 hudHpText != null ? hudHpText.text : "null");
-            Check("hud.quickCount", hudCount != null && hudCount.text == "×1", "count=" + (hudCount != null ? hudCount.text : "null"));
+            Check("hud.quickCount", hudCount != null && hudCount.text == UIText.Format(ConfigUITexts.Common.Count, 1), "count=" + (hudCount != null ? hudCount.text : "null"));
 
             // 9. 搜刮面板：格位满 / 负重 100% 分别给出清晰提示（均不自动替换）+ 隐藏容器
             _inv.ClearAll();
@@ -716,7 +734,7 @@ namespace Rouge.EditorTools
             bool took = _lootPanel.TakeStack(0);
             yield return null;
             var msg = F<TextMeshProUGUI>(_lootPanel, "messageText");
-            Check("loot.fullMessage", !took && msg != null && msg.text.Contains("背包格位已满"),
+            Check("loot.fullMessage", !took && msg != null && msg.text.Contains(ConfigUITexts.Loot.BagFull),
                 "took=" + took + " msg=" + (msg != null ? msg.text : "null"));
 
             // 格位满断言完成后再恢复建造目录，避免后续步骤缺少融合规则。
@@ -735,7 +753,7 @@ namespace Rouge.EditorTools
             bool tookAtCap = _lootPanel.TakeStack(0);
             yield return null;
             var capMsg = F<TextMeshProUGUI>(_lootPanel, "messageText");
-            Check("loot.weightCappedMessage", !tookAtCap && capMsg != null && capMsg.text.Contains("负重已达上限")
+            Check("loot.weightCappedMessage", !tookAtCap && capMsg != null && capMsg.text.Contains(ConfigUITexts.Loot.WeightCapped)
                 && _inv.IsWeightCapped && _inv.FreeSlots == 2 && _inv.UsedSlots == 4,
                 "took=" + tookAtCap + " free=" + _inv.FreeSlots + " used=" + _inv.UsedSlots
                 + " msg=" + (capMsg != null ? capMsg.text : "null"));
@@ -884,9 +902,13 @@ namespace Rouge.EditorTools
             int hpAfterHit = _player.Health.CurrentHp;
             int actualDamage = hpBeforeHit - hpAfterHit;
             string hitToast = hud != null ? hud.CurrentToast : null;
-            Check("hud.damageToast", hud != null && hud.IsToastVisible && actualDamage > 0 && hitToast == "受到 " + actualDamage + " 点伤害",
+            Check("hud.damageToast", hud != null && hud.IsToastVisible && actualDamage > 0
+                && hitToast == UIText.Format(ConfigUITexts.Hud.DamageToast, actualDamage),
                 "toast=" + hitToast + " visible=" + (hud != null && hud.IsToastVisible) + " hp=" + hpBeforeHit + "->" + hpAfterHit);
-            Check("hud.hpTextAfterHit", hudHpText != null && hudHpText.text == "生命：" + hpAfterHit + " / " + _player.Health.MaxHp,
+            Check("hud.hpTextAfterHit", hudHpText != null && hudHpText.text == UIText.Format(
+                    ConfigUITexts.Hud.HpFormat,
+                    hpAfterHit,
+                    _player.Health.MaxHp),
                 hudHpText != null ? hudHpText.text : "null");
 
             // 13. Q5：按住 A/D 向左移动 + 鼠标点击向右攻击 → 朝向以鼠标点击方向为准（点击优先于 A/D）

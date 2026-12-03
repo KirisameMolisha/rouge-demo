@@ -285,7 +285,8 @@ namespace Rouge.EditorTools
             var lootMsg = F<UnityEngine.UI.Text>(_lootPanel, "messageText");
             var lootMsgTmp = F<TMPro.TextMeshProUGUI>(_lootPanel, "messageText");
             string msgText = lootMsgTmp != null ? lootMsgTmp.text : (lootMsg != null ? lootMsg.text : "null");
-            Check("click.message", msgText != null && msgText.Contains("已拾取"), "msg=" + msgText);
+            Check("click.message", msgText != null
+                && msgText.Contains(ConfigUITexts.Loot.TakenStack.Split('{')[0]), "msg=" + msgText);
 
             // 背包 UI 是否刷新到二阶
             InventorySlotUI slotView = MainSlotViews().FirstOrDefault(s => s.SlotIndex == 0);

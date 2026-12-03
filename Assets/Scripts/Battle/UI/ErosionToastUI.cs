@@ -1,4 +1,5 @@
 using System.Collections;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 
@@ -38,9 +39,14 @@ namespace Rouge.Battle.UI
         public void ShowErosion(int slot, string skillName, string affixName, string costText)
         {
             EnsureBuilt();
-            string slotName = slot == 0 ? "Q" : slot == 1 ? "E" : ("槽" + slot);
-            string cost = string.IsNullOrEmpty(costText) ? string.Empty : "（" + costText + "）";
-            CurrentText = "技能槽 " + slotName + " · " + skillName + " 已被侵蚀：\"" + affixName + "\"" + cost;
+            string slotName = slot == 0
+                ? "Q"
+                : slot == 1
+                    ? "E"
+                    : UIText.Format(ConfigUITexts.Erosion.ExtraSlotFormat, slot);
+            CurrentText = string.IsNullOrEmpty(costText)
+                ? UIText.Format(ConfigUITexts.Erosion.Toast, slotName, skillName, affixName)
+                : UIText.Format(ConfigUITexts.Erosion.ToastWithCost, slotName, skillName, affixName, costText);
 
             if (label != null)
             {

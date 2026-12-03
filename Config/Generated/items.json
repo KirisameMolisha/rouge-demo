@@ -1,0 +1,345 @@
+{
+  "table": "02_物品",
+  "source": "Rouge_Config.xlsx#02_物品",
+  "schemaVersion": 1,
+  "rowCount": 11,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "物品唯一 ID（存档与引用用的稳定 ID）"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "显示名称"
+    },
+    {
+      "key": "category",
+      "type": "enum:ItemCategory",
+      "desc": "物品分类"
+    },
+    {
+      "key": "slotSize",
+      "type": "int",
+      "desc": "占用格数（1..3，跨格判定）"
+    },
+    {
+      "key": "maxStack",
+      "type": "int",
+      "desc": "单格最大堆叠数（Build 类运行期固定按 1 处理）"
+    },
+    {
+      "key": "weight",
+      "type": "float",
+      "desc": "单件重量（0 表示不占负重）"
+    },
+    {
+      "key": "baseValue",
+      "type": "int",
+      "desc": "基础价值（撤离结算 / 商店估价）"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "详情面板描述文本"
+    },
+    {
+      "key": "effectType",
+      "type": "enum:ConsumableEffectType",
+      "desc": "消耗品效果类型（非消耗品填 None）"
+    },
+    {
+      "key": "effectValue",
+      "type": "int",
+      "desc": "效果数值（HealHp=回血量，其它按枚举语义）"
+    },
+    {
+      "key": "buildFamily",
+      "type": "string",
+      "desc": "Build 家族 ID（同族各级共享；非 Build 留空）"
+    },
+    {
+      "key": "buildLevel",
+      "type": "int",
+      "desc": "当前等级（1 起，融合升一级）"
+    },
+    {
+      "key": "buildMaxLevel",
+      "type": "int",
+      "desc": "家族等级上限（满级不再参与融合）"
+    },
+    {
+      "key": "buildModifiers",
+      "type": "modifiers",
+      "desc": "拾取后属性加成：kind|flat|percent，多条用 ; 分隔"
+    },
+    {
+      "key": "inBuildCatalog",
+      "type": "bool",
+      "desc": "是否登记在 BuildCatalog.builds（融合查表用）"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径（导回 Unity 的落地键）"
+    }
+  ],
+  "rows": [
+    {
+      "id": "build_holy_charm_l2",
+      "displayName": "圣洁护符·二阶",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 1.75,
+      "baseValue": 450,
+      "description": "占 1 格。生命上限 +20，生命上限 +5%。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_holy_charm",
+      "buildLevel": 2,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 20.0,
+          "percent": 0.0
+        },
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.05
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Builds/Item_HolyCharm_L2.asset"
+    },
+    {
+      "id": "build_holy_charm_l3",
+      "displayName": "圣洁护符·三阶",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 2.0,
+      "baseValue": 600,
+      "description": "占 1 格。生命上限 +30，生命上限 +10%。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_holy_charm",
+      "buildLevel": 3,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 30.0,
+          "percent": 0.0
+        },
+        {
+          "kind": "MaxHp",
+          "flat": 0.0,
+          "percent": 0.1
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Builds/Item_HolyCharm_L3.asset"
+    },
+    {
+      "id": "build_iron_guard",
+      "displayName": "铁壁护符",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 2.0,
+      "baseValue": 320,
+      "description": "占 1 格。防御 +3。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_iron_guard",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "Defense",
+          "flat": 3.0,
+          "percent": 0.0
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Builds/Item_IronGuard.asset"
+    },
+    {
+      "id": "build_iron_guard_l2",
+      "displayName": "铁壁护符·二阶",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 2.25,
+      "baseValue": 480,
+      "description": "占 1 格。防御 +6，攻击伤害 +5%。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_iron_guard",
+      "buildLevel": 2,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "Defense",
+          "flat": 6.0,
+          "percent": 0.0
+        },
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.05
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Builds/Item_IronGuard_L2.asset"
+    },
+    {
+      "id": "build_iron_guard_l3",
+      "displayName": "铁壁护符·三阶",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 2.5,
+      "baseValue": 640,
+      "description": "占 1 格。防御 +9，攻击伤害 +10%。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_iron_guard",
+      "buildLevel": 3,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "Defense",
+          "flat": 9.0,
+          "percent": 0.0
+        },
+        {
+          "kind": "AttackDamage",
+          "flat": 0.0,
+          "percent": 0.1
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Builds/Item_IronGuard_L3.asset"
+    },
+    {
+      "id": "loot_gold_coin",
+      "displayName": "金币",
+      "category": "Loot",
+      "slotSize": 1,
+      "maxStack": 20,
+      "weight": 0.2,
+      "baseValue": 100,
+      "description": "闪亮的金币，撤离后可用于结算。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [],
+      "inBuildCatalog": false,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_GoldCoin.asset"
+    },
+    {
+      "id": "consumable_heal_potion",
+      "displayName": "治疗药水",
+      "category": "Consumable",
+      "slotSize": 1,
+      "maxStack": 3,
+      "weight": 0.8,
+      "baseValue": 50,
+      "description": "使用后回复 30 点生命值。按 R 可在随身补给槽快捷使用。",
+      "effectType": "HealHp",
+      "effectValue": 30,
+      "buildFamily": "",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [],
+      "inBuildCatalog": false,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_HealPotion.asset"
+    },
+    {
+      "id": "loot_heavy_relic",
+      "displayName": "沉重遗物",
+      "category": "Loot",
+      "slotSize": 2,
+      "maxStack": 1,
+      "weight": 4.5,
+      "baseValue": 250,
+      "description": "沉重的古代遗物，占据 2 个连续背包格位。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [],
+      "inBuildCatalog": false,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_HeavyRelic.asset"
+    },
+    {
+      "id": "build_holy_charm",
+      "displayName": "圣洁护符",
+      "category": "BuildProp",
+      "slotSize": 1,
+      "maxStack": 1,
+      "weight": 1.5,
+      "baseValue": 300,
+      "description": "构筑道具，拾取后为 Build 提供素材。",
+      "effectType": "None",
+      "effectValue": 0,
+      "buildFamily": "build_holy_charm",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [
+        {
+          "kind": "MaxHp",
+          "flat": 10.0,
+          "percent": 0.0
+        }
+      ],
+      "inBuildCatalog": true,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_HolyCharm.asset"
+    },
+    {
+      "id": "consumable_purify_vial",
+      "displayName": "净化药剂",
+      "category": "Consumable",
+      "slotSize": 1,
+      "maxStack": 3,
+      "weight": 0.7,
+      "baseValue": 60,
+      "description": "使用后降低 15 点腐化数值（不能突破永久腐化基底）。可在随身补给槽快捷使用。",
+      "effectType": "ReduceCorruption",
+      "effectValue": 15,
+      "buildFamily": "",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [],
+      "inBuildCatalog": false,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_PurifyVial.asset"
+    },
+    {
+      "id": "consumable_sanity_tonic",
+      "displayName": "理智补剂",
+      "category": "Consumable",
+      "slotSize": 1,
+      "maxStack": 3,
+      "weight": 0.6,
+      "baseValue": 45,
+      "description": "使用后恢复 25 点理智值。可在随身补给槽快捷使用。",
+      "effectType": "RestoreSanity",
+      "effectValue": 25,
+      "buildFamily": "",
+      "buildLevel": 1,
+      "buildMaxLevel": 3,
+      "buildModifiers": [],
+      "inBuildCatalog": false,
+      "assetPath": "Assets/ScriptableObjects/Items/Item_SanityTonic.asset"
+    }
+  ]
+}

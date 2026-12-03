@@ -254,19 +254,23 @@ namespace Rouge.Battle.UI
         {
             if (source == null)
             {
-                ShowMessage("尚未指定战利品来源。", true);
+                ShowMessage(ConfigUITexts.Loot.NoSource, true);
                 return false;
             }
 
             if (inventory == null)
             {
-                ShowMessage("尚未绑定背包数据源。", true);
+                ShowMessage(ConfigUITexts.Loot.NoInventory, true);
                 return false;
             }
 
             if (!source.CanTake)
             {
-                ShowMessage(string.IsNullOrEmpty(source.TakeBlockedReason) ? "当前无法拾取该来源的物品。" : source.TakeBlockedReason, true);
+                ShowMessage(
+                    string.IsNullOrEmpty(source.TakeBlockedReason)
+                        ? ConfigUITexts.Loot.Unavailable
+                        : source.TakeBlockedReason,
+                    true);
                 return false;
             }
 
@@ -274,7 +278,7 @@ namespace Rouge.Battle.UI
             // 与 PlayerInventory.TryCollect「剩余件不得绕过负重判定」保持一致。
             if (inventory.IsWeightCapped)
             {
-                ShowMessage("负重已达上限（100%），无法继续拾取且不自动替换，请先丢弃旧物品腾出负重空间。", true);
+                ShowMessage(ConfigUITexts.Loot.WeightCapped, true);
                 return false;
             }
 
@@ -291,8 +295,8 @@ namespace Rouge.Battle.UI
             if (!taken)
             {
                 ShowMessage(inventory.FreeSlots <= 0
-                    ? "背包格位已满，且该物品无法与背包内同族同级的 Build 融合；请先丢弃旧物品腾出格位。"
-                    : "背包格位或负重不足（该物品可能需要多格连续空位，或放入后将超过负重上限），请先丢弃旧物品腾出格位与负重。", true);
+                    ? ConfigUITexts.Loot.BagFull
+                    : ConfigUITexts.Loot.BagOrWeightShort, true);
                 return false;
             }
 
@@ -301,7 +305,10 @@ namespace Rouge.Battle.UI
                 tooltip.Hide();
             }
 
-            ShowMessage("已拾取：" + ItemDisplayUtility.GetDisplayName(item) + " ×" + count);
+            ShowMessage(UIText.Format(
+                ConfigUITexts.Loot.TakenStack,
+                ItemDisplayUtility.GetDisplayName(item),
+                count));
             inventoryGrid?.Refresh();
             RefreshLeft();
             return true;
@@ -321,7 +328,7 @@ namespace Rouge.Battle.UI
             {
                 if (inventory.IsWeightCapped)
                 {
-                    ShowMessage("负重已达上限（100%），无法继续拾取且不自动替换，请先丢弃旧物品腾出负重空间。", true);
+                    ShowMessage(ConfigUITexts.Loot.WeightCapped, true);
                     return;
                 }
 
@@ -335,7 +342,7 @@ namespace Rouge.Battle.UI
 
             if (total > 0)
             {
-                ShowMessage("已拾取 " + total + " 堆物品。");
+                ShowMessage(UIText.Format(ConfigUITexts.Loot.TakenAll, total));
             }
         }
 
@@ -479,8 +486,8 @@ namespace Rouge.Battle.UI
             if (titleText != null)
             {
                 titleText.text = source != null
-                    ? source.Title + " · " + count + " 堆 / " + source.TotalItemCount + " 件"
-                    : "战利品";
+                    ? UIText.Format(ConfigUITexts.Loot.TitleFormat, source.Title, count, source.TotalItemCount)
+                    : ConfigUITexts.Loot.TitleDefault;
             }
 
             EnsureRows(count);
@@ -512,15 +519,15 @@ namespace Rouge.Battle.UI
                 {
                     if (source == null)
                     {
-                        emptyLeftText.text = "未指定战利品来源";
+                        emptyLeftText.text = ConfigUITexts.Loot.EmptyNoSource;
                     }
                     else if (!source.IsAvailable)
                     {
-                        emptyLeftText.text = "来源已失效";
+                        emptyLeftText.text = ConfigUITexts.Loot.EmptySourceInvalid;
                     }
                     else
                     {
-                        emptyLeftText.text = "这里已经空了";
+                        emptyLeftText.text = ConfigUITexts.Loot.EmptyDepleted;
                     }
                 }
             }
@@ -571,7 +578,10 @@ namespace Rouge.Battle.UI
         {
             Vector3 position = dropOrigin != null ? dropOrigin.position + dropOffset : transform.position;
             ItemDropped?.Invoke(item, count, position, fromQuickSlot);
-            ShowMessage("已丢弃：" + ItemDisplayUtility.GetDisplayName(item) + " ×" + count + "，现在可以继续拾取。");
+            ShowMessage(UIText.Format(
+                ConfigUITexts.Loot.DroppedHint,
+                ItemDisplayUtility.GetDisplayName(item),
+                count));
             RefreshLeft();
         }
 
@@ -585,7 +595,7 @@ namespace Rouge.Battle.UI
             RefreshLeft();
             if (closeWhenDepleted && IsOpen)
             {
-                ShowMessage("容器已被搜刮一空。");
+                ShowMessage(ConfigUITexts.Loot.ContainerDepleted);
                 Close();
             }
         }

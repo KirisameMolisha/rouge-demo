@@ -1,0 +1,280 @@
+{
+  "table": "07_搜刮容器",
+  "source": "Rouge_Config.xlsx#07_搜刮容器",
+  "schemaVersion": 1,
+  "rowCount": 3,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "容器唯一 ID（= 资产名）"
+    },
+    {
+      "key": "containerType",
+      "type": "enum:ContainerType",
+      "desc": "容器类型"
+    },
+    {
+      "key": "useTypeDefaultDuration",
+      "type": "bool",
+      "desc": "时长是否走类型默认值（TRUE 则忽略 channelDuration）"
+    },
+    {
+      "key": "channelDuration",
+      "type": "float",
+      "desc": "开启所需读条时长（秒）"
+    },
+    {
+      "key": "useTypeDefaultRipple",
+      "type": "bool",
+      "desc": "涟漪是否走类型默认值（TRUE 则忽略 rippleRadius）"
+    },
+    {
+      "key": "rippleRadius",
+      "type": "float",
+      "desc": "涟漪半径"
+    },
+    {
+      "key": "rippleWhileChanneling",
+      "type": "bool",
+      "desc": "读条期间是否持续涟漪"
+    },
+    {
+      "key": "rippleInterval",
+      "type": "float",
+      "desc": "涟漪间隔（>=0.05）"
+    },
+    {
+      "key": "burstRippleRadiusMultiplier",
+      "type": "float",
+      "desc": "开启瞬间爆发涟漪倍率"
+    },
+    {
+      "key": "breakable",
+      "type": "bool",
+      "desc": "是否可被击毁"
+    },
+    {
+      "key": "breakHp",
+      "type": "int",
+      "desc": "可击毁血量（>=1）"
+    },
+    {
+      "key": "breakLootLossChance",
+      "type": "float",
+      "desc": "击毁导致掉落损失概率（0..1）"
+    },
+    {
+      "key": "minRolls",
+      "type": "int",
+      "desc": "最少抽取次数"
+    },
+    {
+      "key": "maxRolls",
+      "type": "int",
+      "desc": "最多抽取次数"
+    },
+    {
+      "key": "maxStackPerItem",
+      "type": "int",
+      "desc": "单格产出上限"
+    },
+    {
+      "key": "sanityRevealThreshold",
+      "type": "float",
+      "desc": "显形所需理智阈值（0..100）"
+    },
+    {
+      "key": "requireSanityForInteraction",
+      "type": "bool",
+      "desc": "是否要求理智达标才能交互"
+    },
+    {
+      "key": "interactVerb",
+      "type": "string|null",
+      "desc": "交互动词覆盖（留空=用类型默认文案）"
+    },
+    {
+      "key": "interactKeyLabel",
+      "type": "string|null",
+      "desc": "交互按键文案覆盖（留空=用类型默认）"
+    },
+    {
+      "key": "interactRange",
+      "type": "float",
+      "desc": "交互距离"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    },
+    {
+      "key": "dropTable",
+      "type": "array<dropEntry>",
+      "desc": "掉落明细（来自 07b_掉落明细，顺序即资产 dropTable 顺序）"
+    }
+  ],
+  "rows": [
+    {
+      "id": "LootConfig_HiddenChest_SanityGate",
+      "containerType": "Hidden",
+      "useTypeDefaultDuration": false,
+      "channelDuration": 2.0,
+      "useTypeDefaultRipple": false,
+      "rippleRadius": 9.5,
+      "rippleWhileChanneling": true,
+      "rippleInterval": 0.55,
+      "burstRippleRadiusMultiplier": 1.15,
+      "breakable": true,
+      "breakHp": 30,
+      "breakLootLossChance": 0.4,
+      "minRolls": 2,
+      "maxRolls": 4,
+      "maxStackPerItem": 99,
+      "sanityRevealThreshold": 60.0,
+      "requireSanityForInteraction": true,
+      "interactVerb": null,
+      "interactKeyLabel": "F",
+      "interactRange": 1.8,
+      "assetPath": "Assets/ScriptableObjects/Corruption/LootConfig_HiddenChest_SanityGate.asset",
+      "dropTable": [
+        {
+          "order": 1,
+          "itemId": "loot_gold_coin",
+          "weight": 8.0,
+          "minCount": 5,
+          "maxCount": 9
+        },
+        {
+          "order": 2,
+          "itemId": "consumable_heal_potion",
+          "weight": 4.0,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "order": 3,
+          "itemId": "loot_heavy_relic",
+          "weight": 3.0,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "order": 4,
+          "itemId": "build_holy_charm",
+          "weight": 5.0,
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ]
+    },
+    {
+      "id": "LootConfig_HiddenChest",
+      "containerType": "Hidden",
+      "useTypeDefaultDuration": false,
+      "channelDuration": 2.0,
+      "useTypeDefaultRipple": false,
+      "rippleRadius": 9.5,
+      "rippleWhileChanneling": true,
+      "rippleInterval": 0.55,
+      "burstRippleRadiusMultiplier": 1.15,
+      "breakable": true,
+      "breakHp": 30,
+      "breakLootLossChance": 0.4,
+      "minRolls": 2,
+      "maxRolls": 4,
+      "maxStackPerItem": 99,
+      "sanityRevealThreshold": 60.0,
+      "requireSanityForInteraction": false,
+      "interactVerb": null,
+      "interactKeyLabel": "F",
+      "interactRange": 1.8,
+      "assetPath": "Assets/ScriptableObjects/Loot/LootConfig_HiddenChest.asset",
+      "dropTable": [
+        {
+          "order": 1,
+          "itemId": "loot_gold_coin",
+          "weight": 8.0,
+          "minCount": 5,
+          "maxCount": 9
+        },
+        {
+          "order": 2,
+          "itemId": "consumable_heal_potion",
+          "weight": 4.0,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "order": 3,
+          "itemId": "loot_heavy_relic",
+          "weight": 3.0,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "order": 4,
+          "itemId": "build_holy_charm",
+          "weight": 5.0,
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ]
+    },
+    {
+      "id": "LootConfig_NormalChest",
+      "containerType": "Normal",
+      "useTypeDefaultDuration": false,
+      "channelDuration": 1.5,
+      "useTypeDefaultRipple": false,
+      "rippleRadius": 8.5,
+      "rippleWhileChanneling": true,
+      "rippleInterval": 0.55,
+      "burstRippleRadiusMultiplier": 1.15,
+      "breakable": true,
+      "breakHp": 30,
+      "breakLootLossChance": 0.4,
+      "minRolls": 2,
+      "maxRolls": 4,
+      "maxStackPerItem": 99,
+      "sanityRevealThreshold": 60.0,
+      "requireSanityForInteraction": false,
+      "interactVerb": null,
+      "interactKeyLabel": "F",
+      "interactRange": 1.8,
+      "assetPath": "Assets/ScriptableObjects/Loot/LootConfig_NormalChest.asset",
+      "dropTable": [
+        {
+          "order": 1,
+          "itemId": "loot_gold_coin",
+          "weight": 10.0,
+          "minCount": 3,
+          "maxCount": 6
+        },
+        {
+          "order": 2,
+          "itemId": "consumable_heal_potion",
+          "weight": 6.0,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "order": 3,
+          "itemId": "loot_heavy_relic",
+          "weight": 4.0,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "order": 4,
+          "itemId": "build_holy_charm",
+          "weight": 2.0,
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ]
+    }
+  ]
+}

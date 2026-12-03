@@ -1,0 +1,467 @@
+{
+  "table": "13_全局常量",
+  "source": "Rouge_Config.xlsx#13_全局常量",
+  "schemaVersion": 1,
+  "rowCount": 41,
+  "metadata": {
+    "byValueType": {
+      "int": 19,
+      "string": 7,
+      "float": 15
+    }
+  },
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "常量唯一 ID（域.名称）"
+    },
+    {
+      "key": "value",
+      "type": "raw",
+      "desc": "常量值（按 valueType 解析）"
+    },
+    {
+      "key": "valueType",
+      "type": "enum:ConstantType",
+      "desc": "值类型"
+    },
+    {
+      "key": "unit",
+      "type": "string",
+      "desc": "单位（无则留空）"
+    },
+    {
+      "key": "sourceFile",
+      "type": "string",
+      "desc": "来源脚本（工程内相对路径，以 Assets/ 开头）"
+    },
+    {
+      "key": "sourceSymbol",
+      "type": "string",
+      "desc": "来源符号名"
+    },
+    {
+      "key": "sourceLine",
+      "type": "int",
+      "desc": "来源行号"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "语义说明"
+    }
+  ],
+  "rows": [
+    {
+      "id": "save.slot_count",
+      "value": 3,
+      "valueType": "int",
+      "unit": "个",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "SlotCount",
+      "sourceLine": 14,
+      "description": "存档槽位数量"
+    },
+    {
+      "id": "save.schema_version",
+      "value": 5,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "CurrentSlotSchemaVersion",
+      "sourceLine": 23,
+      "description": "存档槽当前 schema 版本"
+    },
+    {
+      "id": "save.settings_schema_version",
+      "value": 1,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "CurrentSettingsSchemaVersion",
+      "sourceLine": 26,
+      "description": "设置文件 schema 版本"
+    },
+    {
+      "id": "save.max_file_bytes",
+      "value": 4194304,
+      "valueType": "int",
+      "unit": "字节",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "MaxSaveFileBytes",
+      "sourceLine": 62,
+      "description": "单份存档体积上限"
+    },
+    {
+      "id": "save.max_item_stack_count",
+      "value": 99,
+      "valueType": "int",
+      "unit": "个",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "MaxItemStackCount",
+      "sourceLine": 68,
+      "description": "存档侧物品堆叠上限"
+    },
+    {
+      "id": "save.max_id_length",
+      "value": 64,
+      "valueType": "int",
+      "unit": "字符",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "MaxIdLength",
+      "sourceLine": 86,
+      "description": "ID 最大长度"
+    },
+    {
+      "id": "save.default_q_skill_id",
+      "value": "skill_q_holyslash",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "DefaultQSkillId",
+      "sourceLine": 80,
+      "description": "默认 Q 技能 ID"
+    },
+    {
+      "id": "save.default_e_skill_id",
+      "value": "skill_e_lightcut",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "DefaultESkillId",
+      "sourceLine": 83,
+      "description": "默认 E 技能 ID"
+    },
+    {
+      "id": "save.default_starter_mercenary_id",
+      "value": "mercenary_joanna",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "DefaultStarterMercenaryId",
+      "sourceLine": 74,
+      "description": "默认初始佣兵 ID"
+    },
+    {
+      "id": "save.default_display_name",
+      "value": "无名冒险者",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Save/SaveConstants.cs",
+      "sourceSymbol": "DefaultDisplayName",
+      "sourceLine": 59,
+      "description": "默认存档昵称"
+    },
+    {
+      "id": "stat.min_damage_multiplier",
+      "value": 0.1,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MinDamageMultiplier",
+      "sourceLine": 31,
+      "description": "伤害倍率下限（聚合钳制）"
+    },
+    {
+      "id": "stat.max_damage_multiplier",
+      "value": 5,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MaxDamageMultiplier",
+      "sourceLine": 32,
+      "description": "伤害倍率上限（聚合钳制）"
+    },
+    {
+      "id": "stat.min_move_speed_multiplier",
+      "value": 0.5,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MinMoveSpeedMultiplier",
+      "sourceLine": 33,
+      "description": "移速倍率下限"
+    },
+    {
+      "id": "stat.max_move_speed_multiplier",
+      "value": 2,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MaxMoveSpeedMultiplier",
+      "sourceLine": 34,
+      "description": "移速倍率上限"
+    },
+    {
+      "id": "stat.min_cooldown_multiplier",
+      "value": 0.1,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MinCooldownMultiplier",
+      "sourceLine": 35,
+      "description": "冷却倍率下限"
+    },
+    {
+      "id": "stat.max_cooldown_multiplier",
+      "value": 5,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MaxCooldownMultiplier",
+      "sourceLine": 36,
+      "description": "冷却倍率上限"
+    },
+    {
+      "id": "stat.min_sanity_multiplier",
+      "value": 0.1,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MinSanityMultiplier",
+      "sourceLine": 37,
+      "description": "理智倍率下限"
+    },
+    {
+      "id": "stat.max_sanity_multiplier",
+      "value": 5,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MaxSanityMultiplier",
+      "sourceLine": 38,
+      "description": "理智倍率上限"
+    },
+    {
+      "id": "stat.max_recompute_passes",
+      "value": 8,
+      "valueType": "int",
+      "unit": "次",
+      "sourceFile": "Assets/Scripts/Battle/Build/PlayerStatAggregator.cs",
+      "sourceSymbol": "MaxRecomputePasses",
+      "sourceLine": 41,
+      "description": "属性重算最大迭代次数"
+    },
+    {
+      "id": "skill.slot_capacity",
+      "value": 2,
+      "valueType": "int",
+      "unit": "个",
+      "sourceFile": "Assets/Scripts/Battle/Player/PlayerSkillController.cs",
+      "sourceSymbol": "SlotCapacity",
+      "sourceLine": 86,
+      "description": "技能槽数量"
+    },
+    {
+      "id": "skill.slot_q",
+      "value": 0,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Player/PlayerSkillController.cs",
+      "sourceSymbol": "SlotQ",
+      "sourceLine": 89,
+      "description": "Q 槽索引"
+    },
+    {
+      "id": "skill.slot_e",
+      "value": 1,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Player/PlayerSkillController.cs",
+      "sourceSymbol": "SlotE",
+      "sourceLine": 92,
+      "description": "E 槽索引"
+    },
+    {
+      "id": "corruption.tier_first_erosion",
+      "value": 30,
+      "valueType": "int",
+      "unit": "腐化值",
+      "sourceFile": "Assets/Scripts/Battle/Run/CorruptionErosionDriver.cs",
+      "sourceSymbol": "TierFirstErosion",
+      "sourceLine": 32,
+      "description": "第一档侵蚀触发阈值"
+    },
+    {
+      "id": "corruption.tier_second_erosion",
+      "value": 60,
+      "valueType": "int",
+      "unit": "腐化值",
+      "sourceFile": "Assets/Scripts/Battle/Run/CorruptionErosionDriver.cs",
+      "sourceSymbol": "TierSecondErosion",
+      "sourceLine": 35,
+      "description": "第二档侵蚀触发阈值"
+    },
+    {
+      "id": "corruption.tier_mutation",
+      "value": 85,
+      "valueType": "int",
+      "unit": "腐化值",
+      "sourceFile": "Assets/Scripts/Battle/Run/CorruptionErosionDriver.cs",
+      "sourceSymbol": "TierMutation",
+      "sourceLine": 38,
+      "description": "突变触发阈值"
+    },
+    {
+      "id": "corruption.slot_count",
+      "value": 2,
+      "valueType": "int",
+      "unit": "个",
+      "sourceFile": "Assets/Scripts/Battle/Run/CorruptionErosionDriver.cs",
+      "sourceSymbol": "SlotCount",
+      "sourceLine": 29,
+      "description": "侵蚀影响槽位数（= 技能槽数量）"
+    },
+    {
+      "id": "run.axis_min",
+      "value": 0,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Run/RunAxesController.cs",
+      "sourceSymbol": "AxisMin",
+      "sourceLine": 15,
+      "description": "理智 / 腐化轴最小值"
+    },
+    {
+      "id": "run.axis_max",
+      "value": 100,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Run/RunAxesController.cs",
+      "sourceSymbol": "AxisMax",
+      "sourceLine": 16,
+      "description": "理智 / 腐化轴最大值"
+    },
+    {
+      "id": "run.default_sanity",
+      "value": 100,
+      "valueType": "int",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Run/RunAxesController.cs",
+      "sourceSymbol": "DefaultSanity",
+      "sourceLine": 17,
+      "description": "调试 / 默认起始理智"
+    },
+    {
+      "id": "skilltree.class_id",
+      "value": "joanna",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ClassId",
+      "sourceLine": 162,
+      "description": "首职业 ID"
+    },
+    {
+      "id": "skilltree.class_display_name",
+      "value": "圣盾使 · 乔安娜",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ClassDisplayName",
+      "sourceLine": 165,
+      "description": "首职业显示名"
+    },
+    {
+      "id": "skilltree.root_node_id",
+      "value": "u0",
+      "valueType": "string",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "RootNodeId",
+      "sourceLine": 168,
+      "description": "根节点 ID"
+    },
+    {
+      "id": "skilltree.kill_exp_per_kill",
+      "value": 15,
+      "valueType": "int",
+      "unit": "经验",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "KillExpPerKill",
+      "sourceLine": 171,
+      "description": "每次击杀获得经验"
+    },
+    {
+      "id": "skilltree.exp_per_skill_point",
+      "value": 30,
+      "valueType": "int",
+      "unit": "经验",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ExpPerSkillPoint",
+      "sourceLine": 174,
+      "description": "每点技能点所需经验"
+    },
+    {
+      "id": "skilltree.reference_min_x",
+      "value": 374,
+      "valueType": "float",
+      "unit": "像素",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ReferenceMinX",
+      "sourceLine": 177,
+      "description": "坐标归一化参考最小 X"
+    },
+    {
+      "id": "skilltree.reference_min_y",
+      "value": 524,
+      "valueType": "float",
+      "unit": "像素",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ReferenceMinY",
+      "sourceLine": 180,
+      "description": "坐标归一化参考最小 Y"
+    },
+    {
+      "id": "skilltree.reference_max_x",
+      "value": 2965,
+      "valueType": "float",
+      "unit": "像素",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ReferenceMaxX",
+      "sourceLine": 183,
+      "description": "坐标归一化参考最大 X"
+    },
+    {
+      "id": "skilltree.reference_max_y",
+      "value": 3051,
+      "valueType": "float",
+      "unit": "像素",
+      "sourceFile": "Assets/Scripts/Core/Data/SkillTreeCatalog.cs",
+      "sourceSymbol": "ReferenceMaxY",
+      "sourceLine": 186,
+      "description": "坐标归一化参考最大 Y"
+    },
+    {
+      "id": "extraction.presence_check_interval",
+      "value": 0.2,
+      "valueType": "float",
+      "unit": "秒",
+      "sourceFile": "Assets/Scripts/Battle/Extraction/ExtractionPoint.cs",
+      "sourceSymbol": "PresenceCheckInterval",
+      "sourceLine": 180,
+      "description": "撤离点占位检测间隔"
+    },
+    {
+      "id": "extraction.player_search_interval",
+      "value": 1,
+      "valueType": "float",
+      "unit": "秒",
+      "sourceFile": "Assets/Scripts/Battle/Extraction/ExtractionPoint.cs",
+      "sourceSymbol": "PlayerSearchInterval",
+      "sourceLine": 181,
+      "description": "玩家检索间隔"
+    },
+    {
+      "id": "extraction.zone_tolerance",
+      "value": 0.25,
+      "valueType": "float",
+      "unit": "",
+      "sourceFile": "Assets/Scripts/Battle/Extraction/ExtractionPoint.cs",
+      "sourceSymbol": "ZoneTolerance",
+      "sourceLine": 182,
+      "description": "撤离区判定容差"
+    }
+  ]
+}

@@ -218,7 +218,7 @@ namespace Rouge.Battle.UI
             {
                 if (container == null)
                 {
-                    return "容器";
+                    return ConfigUITexts.Loot.ContainerLabel;
                 }
 
                 return ContainerTypeDefaults.GetDisplayName(container.Type);
@@ -242,17 +242,17 @@ namespace Rouge.Battle.UI
             {
                 if (container == null)
                 {
-                    return "容器已失效。";
+                    return ConfigUITexts.Loot.ContainerInvalid;
                 }
 
                 if (!container.IsOpened)
                 {
-                    return "容器尚未打开，请先按住交互键打开。";
+                    return ConfigUITexts.Loot.ContainerUnopened;
                 }
 
                 if (IsDepleted)
                 {
-                    return "容器已被搜刮一空。";
+                    return ConfigUITexts.Loot.ContainerDepleted;
                 }
 
                 return string.Empty;
@@ -345,7 +345,7 @@ namespace Rouge.Battle.UI
 
         public CorpseLootable Corpse { get { return corpse; } }
 
-        public override string Title { get { return "尸体"; } }
+        public override string Title { get { return ConfigUITexts.Loot.CorpseLabel; } }
 
         public override UnityEngine.Object Owner { get { return corpse; } }
 
@@ -361,17 +361,17 @@ namespace Rouge.Battle.UI
             {
                 if (corpse == null)
                 {
-                    return "尸体已消失。";
+                    return ConfigUITexts.Loot.CorpseGone;
                 }
 
                 if (mutableContents == null)
                 {
-                    return "该战利品来源暂不支持逐堆拾取，请靠近尸体后按交互键整体搜刮。";
+                    return ConfigUITexts.Loot.CorpseNotStackable;
                 }
 
                 if (IsDepleted)
                 {
-                    return "尸体已被搜刮一空。";
+                    return ConfigUITexts.Loot.CorpseDepleted;
                 }
 
                 return string.Empty;

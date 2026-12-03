@@ -91,13 +91,13 @@ namespace Rouge.Battle.UI
         // ───────────────────────────── 序列化：文案与样式 ─────────────────────────────
 
         [Header("文案")]
-        [SerializeField] private string emptyExtractedText = "（无）";
-        [SerializeField] private string emptyLostText = "（无）";
-        [SerializeField] private string extractedTitle = "带出物品";
-        [SerializeField] private string lostTitle = "丢失物品";
-        [SerializeField] private string returnButtonLabel = "返回主菜单";
+        [SerializeField] private string emptyExtractedText = ConfigUITexts.Outcome.EmptyItem;
+        [SerializeField] private string emptyLostText = ConfigUITexts.Outcome.EmptyItem;
+        [SerializeField] private string extractedTitle = ConfigUITexts.Outcome.ExtractedTitle;
+        [SerializeField] private string lostTitle = ConfigUITexts.Outcome.LostTitle;
+        [SerializeField] private string returnButtonLabel = ConfigUITexts.Outcome.ReturnMenu;
         [Tooltip("据点可加载时使用的按钮文字（M4-Wave1-B1）。")]
-        [SerializeField] private string hubReturnButtonLabel = "返回据点";
+        [SerializeField] private string hubReturnButtonLabel = ConfigUITexts.Outcome.ReturnHub;
 
         [Header("样式")]
         [Tooltip("撤离成功标题色。")]
@@ -475,12 +475,14 @@ namespace Rouge.Battle.UI
         {
             if (extractedTitleText != null)
             {
-                extractedTitleText.text = extractedTitle + "（" + CountOf(report.ExtractedItems) + " 件）";
+                extractedTitleText.text = extractedTitle
+                    + UIText.Format(ConfigUITexts.Outcome.TitleCountSuffix, CountOf(report.ExtractedItems));
             }
 
             if (lostTitleText != null)
             {
-                lostTitleText.text = lostTitle + "（" + CountOf(report.LostItems) + " 件）";
+                lostTitleText.text = lostTitle
+                    + UIText.Format(ConfigUITexts.Outcome.TitleCountSuffix, CountOf(report.LostItems));
             }
 
             if (extractedListText != null)
@@ -502,19 +504,23 @@ namespace Rouge.Battle.UI
             }
 
             var builder = new StringBuilder(160);
-            builder.Append("最终腐化：").Append(report.FinalCorruption).Append(" / 100");
-            builder.Append("      最终理智：").Append(report.FinalSanity).Append(" / 100");
+            builder.Append(UIText.Format(
+                ConfigUITexts.Outcome.StatsCorruptionSanityFormat,
+                report.FinalCorruption,
+                report.FinalSanity));
             builder.Append('\n');
-            builder.Append("本局结算经验：+").Append(Mathf.Max(0, report.GainedExpApplied));
+            builder.Append(UIText.Format(
+                ConfigUITexts.Outcome.StatExp,
+                Mathf.Max(0, report.GainedExpApplied)));
 
             if (!string.IsNullOrEmpty(report.MercenaryId))
             {
-                builder.Append("      佣兵：").Append(report.MercenaryId);
+                builder.Append(UIText.Format(ConfigUITexts.Outcome.StatMercenary, report.MercenaryId));
             }
 
             if (report.SlotIndex >= 0)
             {
-                builder.Append("      存档位：").Append(report.SlotIndex + 1);
+                builder.Append(UIText.Format(ConfigUITexts.Outcome.StatSlot, report.SlotIndex + 1));
             }
 
             statsText.text = builder.ToString();
@@ -529,7 +535,9 @@ namespace Rouge.Battle.UI
             }
 
             bool ok = report.SaveSucceeded;
-            saveStatusText.text = ok ? "存档：已写入" : "存档：写入失败（请检查存档目录）";
+            saveStatusText.text = ok
+                ? ConfigUITexts.Outcome.SaveOk
+                : ConfigUITexts.Outcome.SaveFailed;
             saveStatusText.color = ok ? saveOkColor : saveFailColor;
         }
 
@@ -554,9 +562,11 @@ namespace Rouge.Battle.UI
                     builder.Append('\n');
                 }
 
-                builder.Append("· ").Append(ResolveItemName(stack.itemId));
-                builder.Append(' ').Append(ItemDisplayUtility.BuildCountText(stack.count));
-                builder.Append("  [").Append(DescribePlacement(stack.placement)).Append(']');
+                builder.Append(UIText.Format(
+                    ConfigUITexts.Outcome.ItemLineFormat,
+                    ResolveItemName(stack.itemId),
+                    ItemDisplayUtility.BuildCountText(stack.count),
+                    DescribePlacement(stack.placement)));
             }
 
             return builder.Length == 0 ? emptyText : builder.ToString();
@@ -566,7 +576,7 @@ namespace Rouge.Battle.UI
         {
             if (string.IsNullOrEmpty(itemId))
             {
-                return "未知物品";
+                return ConfigUITexts.Item.Unknown;
             }
 
             ItemDefinitionSO definition;
@@ -640,11 +650,11 @@ namespace Rouge.Battle.UI
             switch (placement)
             {
                 case ItemPlacement.SafePocket:
-                    return "安全格";
+                    return ConfigUITexts.Outcome.PlacementSafe;
                 case ItemPlacement.CarrySlot:
-                    return "随身槽";
+                    return ConfigUITexts.Outcome.PlacementCarry;
                 default:
-                    return "背包";
+                    return ConfigUITexts.Outcome.PlacementBag;
             }
         }
 
@@ -1136,23 +1146,23 @@ namespace Rouge.Battle.UI
             // M3-T4 的 Abandoned = 5（主动放弃）：按数值兼容，枚举未落地时也能正确展示。
             if ((int)reason == AbandonedReasonValue)
             {
-                return "主动放弃";
+                return ConfigUITexts.Outcome.ReasonAbandoned;
             }
 
             switch (reason)
             {
                 case RunEndReason.ExtractedNormal:
-                    return "常规撤离成功";
+                    return ConfigUITexts.Outcome.ReasonExtractedNormal;
                 case RunEndReason.ExtractedQuick:
-                    return "快速撤离成功";
+                    return ConfigUITexts.Outcome.ReasonExtractedQuick;
                 case RunEndReason.TrueDeath:
-                    return "阵亡（真死亡）";
+                    return ConfigUITexts.Outcome.ReasonDeath;
                 case RunEndReason.Insane:
-                    return "理智崩溃（疯狂）";
+                    return ConfigUITexts.Outcome.ReasonInsane;
                 case RunEndReason.Usurped:
-                    return "腐化篡夺";
+                    return ConfigUITexts.Outcome.ReasonUsurped;
                 default:
-                    return "本局结束";
+                    return ConfigUITexts.Outcome.ReasonDefault;
             }
         }
 

@@ -229,7 +229,7 @@ namespace Rouge.Battle.UI
 
             selectedSlot = null;
             ItemDropped?.Invoke(item, count, slot.Kind == InventorySlotKind.Quick);
-            ShowHint("已丢弃：" + ItemDisplayUtility.GetDisplayName(item) + " ×" + count);
+            ShowHint(UIText.Format(ConfigUITexts.Inventory.DroppedHint, ItemDisplayUtility.GetDisplayName(item), count));
             Refresh();
             return true;
         }
@@ -389,17 +389,24 @@ namespace Rouge.Battle.UI
 
             if (weightText != null)
             {
-                string text = "占格：" + used + "/" + capacity +
-                              " · 总重量：" + FormatWeight(totalWeight) + "/" + FormatWeight(maxWeight) +
-                              "（" + weightPercent + "%）";
+                string text = UIText.Format(
+                                  ConfigUITexts.Inventory.WeightFormat,
+                                  used,
+                                  capacity,
+                                  FormatWeight(totalWeight),
+                                  FormatWeight(maxWeight))
+                              + UIText.Format(ConfigUITexts.Inventory.WeightPercentSuffix, weightPercent);
 
                 if (capped)
                 {
-                    text += " · 已达负重上限";
+                    text += ConfigUITexts.Inventory.WeightCappedSuffix;
                 }
                 else if (overweight)
                 {
-                    text += " · 超 " + thresholdPercent + "%：移动速度 -" + penaltyPercent + "%";
+                    text += UIText.Format(
+                        ConfigUITexts.Inventory.WeightOverSuffix,
+                        thresholdPercent,
+                        penaltyPercent);
                 }
 
                 weightText.text = text;
@@ -412,12 +419,14 @@ namespace Rouge.Battle.UI
                 if (capped)
                 {
                     // 100% 硬上限：格位有空也不允许继续拾取，只能先丢弃旧物。
-                    overweightWarningText.text = "负重已达上限（100%）：无法继续拾取，请先丢弃物品腾出负重空间。";
+                    overweightWarningText.text = ConfigUITexts.Inventory.CappedWarning;
                     overweightWarningText.color = overweightColor;
                 }
                 else if (overweight)
                 {
-                    overweightWarningText.text = "负重过高！移动速度 -" + penaltyPercent + "%，请丢弃物品或使用消耗品。";
+                    overweightWarningText.text = UIText.Format(
+                        ConfigUITexts.Inventory.OverweightWarning,
+                        penaltyPercent);
                     overweightWarningText.color = overweightColor;
                 }
             }
@@ -501,7 +510,7 @@ namespace Rouge.Battle.UI
             {
                 selectedSlot = slot;
                 slot.SetSelected(true);
-                ShowHint("已选中：" + ItemDisplayUtility.GetDisplayName(slot.Item) + "，点击目标格移动 / 交换");
+                ShowHint(UIText.Format(ConfigUITexts.Inventory.SelectedHint, ItemDisplayUtility.GetDisplayName(slot.Item)));
                 return;
             }
 
@@ -638,11 +647,11 @@ namespace Rouge.Battle.UI
 
             if (success)
             {
-                ShowHint("已移动：" + ItemDisplayUtility.GetDisplayName(movingItem));
+                ShowHint(UIText.Format(ConfigUITexts.Inventory.MovedHint, ItemDisplayUtility.GetDisplayName(movingItem)));
             }
             else
             {
-                ShowHint("无法移动：目标格位空间不足，或该物品不能放入随身补给槽（仅占 1 格的消耗品可放）。");
+                ShowHint(ConfigUITexts.Inventory.MoveBlocked);
             }
 
             Refresh();

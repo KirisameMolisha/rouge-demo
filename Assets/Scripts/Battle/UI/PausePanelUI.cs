@@ -1,5 +1,6 @@
 using System;
 using Rouge.Battle.Run;
+using Rouge.Core.Data;
 using Rouge.UI;
 using TMPro;
 using UnityEngine;
@@ -65,24 +66,18 @@ namespace Rouge.Battle.UI
         [SerializeField] private SettingsPanelUI settingsPanel;
 
         [Header("文案")]
-        [SerializeField] private string title = "暂停";
-        [SerializeField] private string resumeLabel = "继续游戏";
-        [SerializeField] private string settingsLabel = "游戏设置";
-        [SerializeField] private string abandonLabel = "放弃撤离";
-        [SerializeField] private string statusLine = "快速离场入口：确认放弃撤离将按失败丢包结算并返回据点";
-        [SerializeField] private string hintLine = "Esc 返回游戏";
-        [SerializeField] private string abandonConfirmTitle = "放弃撤离";
+        [SerializeField] private string title = ConfigUITexts.Pause.Title;
+        [SerializeField] private string resumeLabel = ConfigUITexts.Pause.Resume;
+        [SerializeField] private string settingsLabel = ConfigUITexts.Pause.Settings;
+        [SerializeField] private string abandonLabel = ConfigUITexts.Pause.Abandon;
+        [SerializeField] private string statusLine = ConfigUITexts.Pause.Status;
+        [SerializeField] private string hintLine = ConfigUITexts.Pause.Hint;
+        [SerializeField] private string abandonConfirmTitle = ConfigUITexts.Pause.AbandonConfirmTitle;
         [SerializeField]
         [TextArea(3, 8)]
-        private string abandonConfirmBody =
-            "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n" +
-            "确认后按失败丢包逻辑结算并返回据点：\n" +
-            "· 背包与随身补给槽中的全部物品都会丢失；\n" +
-            "· 佣兵可安全归队，但本局经验不结算；\n" +
-            "· 当前腐化 / 理智会写入存档。\n\n" +
-            "确定要放弃撤离吗？";
-        [SerializeField] private string abandonConfirmYes = "确定放弃";
-        [SerializeField] private string abandonConfirmNo = "再想想";
+        private string abandonConfirmBody = ConfigUITexts.Pause.AbandonBody;
+        [SerializeField] private string abandonConfirmYes = ConfigUITexts.Pause.AbandonYes;
+        [SerializeField] private string abandonConfirmNo = ConfigUITexts.Pause.AbandonNo;
 
         [Header("行为")]
         [Tooltip("打开时冻结战斗时间（BattleTimeScaleLock）。")]

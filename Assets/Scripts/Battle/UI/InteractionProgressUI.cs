@@ -1,4 +1,5 @@
 using Rouge.Battle.Loot;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +31,7 @@ namespace Rouge.Battle.UI
         [SerializeField] private TextMeshProUGUI progressText;
 
         [Tooltip("当 InteractPrompt 为空时使用的兜底文案。")]
-        [SerializeField] private string fallbackPrompt = "[F] 交互";
+        [SerializeField] private string fallbackPrompt = ConfigUITexts.Interaction.FallbackPrompt;
 
         [Tooltip("提示未自带按键前缀时自动补的前缀。")]
         [SerializeField] private string promptPrefix = "[F] ";
@@ -291,7 +292,11 @@ namespace Rouge.Battle.UI
 
             if (progressText != null)
             {
-                progressText.text = show ? Mathf.RoundToInt(Mathf.Clamp01(progress01) * 100f) + "%" : string.Empty;
+                progressText.text = show
+                    ? UIText.Format(
+                        ConfigUITexts.Common.PercentFormat,
+                        Mathf.RoundToInt(Mathf.Clamp01(progress01) * 100f))
+                    : string.Empty;
                 if (progressText.gameObject.activeSelf != show)
                 {
                     progressText.gameObject.SetActive(show);
@@ -338,7 +343,9 @@ namespace Rouge.Battle.UI
                 return prompt;
             }
 
-            return promptPrefix + prompt;
+            return string.IsNullOrEmpty(promptPrefix)
+                ? UIText.Format(ConfigUITexts.Interaction.PromptPrefix, prompt)
+                : promptPrefix + prompt;
         }
 
         private void UpdateWorldPosition()

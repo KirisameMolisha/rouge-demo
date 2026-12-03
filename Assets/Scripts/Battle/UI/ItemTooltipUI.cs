@@ -161,7 +161,7 @@ namespace Rouge.Battle.UI
 
             if (countText != null)
             {
-                countText.text = count > 1 ? "持有 ×" + count : string.Empty;
+                countText.text = count > 1 ? UIText.Format(ConfigUITexts.Tooltip.OwnedCount, count) : string.Empty;
                 countText.gameObject.SetActive(count > 1);
             }
 
@@ -192,14 +192,20 @@ namespace Rouge.Battle.UI
         private static string BuildStatText(ItemDefinitionSO item, int count)
         {
             float unitWeight = item.Weight;
-            string text = "占 " + item.SlotSize + " 格 · 单件重量 " + FormatWeight(unitWeight);
+            string text = UIText.Format(
+                ConfigUITexts.Tooltip.StatFormat,
+                item.SlotSize,
+                FormatWeight(unitWeight));
 
             if (count > 1)
             {
-                text += " · 小计重量 " + FormatWeight(unitWeight * count) + "（×" + count + "）";
+                text += UIText.Format(
+                    ConfigUITexts.Tooltip.StackWeightSuffix,
+                    FormatWeight(unitWeight * count),
+                    count);
             }
 
-            text += " · 价值 " + item.baseValue;
+            text += UIText.Format(ConfigUITexts.Tooltip.ValueSuffix, item.baseValue);
             return text;
         }
 

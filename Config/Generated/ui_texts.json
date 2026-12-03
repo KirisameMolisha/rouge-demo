@@ -1,0 +1,1069 @@
+{
+  "table": "14_UI文案",
+  "source": "Rouge_Config.xlsx#14_UI文案",
+  "schemaVersion": 1,
+  "rowCount": 127,
+  "metadata": {
+    "entryCount": 127,
+    "enabledCount": 127,
+    "categoryCounts": {
+      "Label": 36,
+      "Button": 9,
+      "Format": 28,
+      "Toast": 20,
+      "Error": 23,
+      "Dialog": 2,
+      "Help": 9
+    }
+  },
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "文案唯一 ID（全局小写点分，如 ui.hud.hp_format）"
+    },
+    {
+      "key": "text",
+      "type": "string",
+      "desc": "正文（支持 \\n 换行与 {0}~{3} 占位符，字面花括号写 {{ }}）"
+    },
+    {
+      "key": "params",
+      "type": "int",
+      "desc": "占位符个数（0..4，必须与正文 {0}..{n} 严格一致）"
+    },
+    {
+      "key": "category",
+      "type": "enum:UITextCategory",
+      "desc": "文案分类"
+    },
+    {
+      "key": "owner",
+      "type": "string|null",
+      "desc": "来源脚本 / 模块（nullable）"
+    },
+    {
+      "key": "enabled",
+      "type": "bool",
+      "desc": "是否启用（TRUE / FALSE）"
+    }
+  ],
+  "rows": [
+    {
+      "id": "ui.common.confirm",
+      "text": "确认",
+      "params": 0,
+      "category": "Button",
+      "owner": "ConfirmDialogUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.cancel",
+      "text": "取消",
+      "params": 0,
+      "category": "Button",
+      "owner": "ConfirmDialogUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.count",
+      "text": "×{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemDisplayUtility.cs / PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.parenthesized",
+      "text": "（{0}）",
+      "params": 1,
+      "category": "Format",
+      "owner": "ErosionToastUI.cs / ExtractionOverlayUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.common.percent_format",
+      "text": "{0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "InteractionProgressUI.cs / ExtractionOverlayUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.quick_slot_empty",
+      "text": "补给槽：空",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.quick_slot_key",
+      "text": "[R]",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.skill_q_key",
+      "text": "[Q]",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.skill_e_key",
+      "text": "[E]",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.sanity_placeholder",
+      "text": "理智 --",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.corruption_placeholder",
+      "text": "腐化 --",
+      "params": 0,
+      "category": "Label",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.sanity_format",
+      "text": "理智 {0} / 100",
+      "params": 1,
+      "category": "Format",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.corruption_format",
+      "text": "腐化 {0} / 100",
+      "params": 1,
+      "category": "Format",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.weight_warning",
+      "text": "负重过高：移速 -{0}%",
+      "params": 1,
+      "category": "Format",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.weight_capped",
+      "text": "已达负重上限：无法拾取",
+      "params": 0,
+      "category": "Error",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.hp_format",
+      "text": "生命：{0} / {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.damage_toast",
+      "text": "受到 {0} 点伤害",
+      "params": 1,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.full_hp_toast",
+      "text": "生命已满，无需使用",
+      "params": 0,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item",
+      "text": "使用 {0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item_hp",
+      "text": "使用 {0}：生命 +{1}",
+      "params": 2,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item_corruption",
+      "text": "使用 {0}：腐化 -{1}",
+      "params": 2,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item_sanity",
+      "text": "使用 {0}：理智 +{1}",
+      "params": 2,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item_lockpick",
+      "text": "使用 {0}：撬锁",
+      "params": 1,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.use_item_smoke",
+      "text": "使用 {0}：烟雾",
+      "params": 1,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.zone_pollution_enter",
+      "text": "已进入污染带：腐化持续攀升，尽快离开",
+      "params": 0,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.zone_pollution_exit",
+      "text": "已离开污染带",
+      "params": 0,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.zone_checkpoint_sealed",
+      "text": "安全区已封锁：击破守卫后继续探索",
+      "params": 0,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.hud.zone_checkpoint_cleared",
+      "text": "安全区守卫已清除",
+      "params": 0,
+      "category": "Toast",
+      "owner": "PlayerHudUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_format",
+      "text": "占格：{0}/{1} · 总重量：{2}/{3}",
+      "params": 4,
+      "category": "Format",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_percent_suffix",
+      "text": "（{0}%）",
+      "params": 1,
+      "category": "Format",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_capped_suffix",
+      "text": " · 已达负重上限",
+      "params": 0,
+      "category": "Format",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.weight_over_suffix",
+      "text": " · 超 {0}%：移动速度 -{1}%",
+      "params": 2,
+      "category": "Format",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.capped_warning",
+      "text": "负重已达上限（100%）：无法继续拾取，请先丢弃物品腾出负重空间。",
+      "params": 0,
+      "category": "Error",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.overweight_warning",
+      "text": "负重过高！移动速度 -{0}%，请丢弃物品或使用消耗品。",
+      "params": 1,
+      "category": "Error",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.dropped_hint",
+      "text": "已丢弃：{0} ×{1}",
+      "params": 2,
+      "category": "Toast",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.selected_hint",
+      "text": "已选中：{0}，点击目标格移动 / 交换",
+      "params": 1,
+      "category": "Toast",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.moved_hint",
+      "text": "已移动：{0}",
+      "params": 1,
+      "category": "Toast",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.inventory.move_blocked",
+      "text": "无法移动：目标格位空间不足，或该物品不能放入随身补给槽（仅占 1 格的消耗品可放）。",
+      "params": 0,
+      "category": "Error",
+      "owner": "InventoryGridView.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.title_default",
+      "text": "战利品",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.title_format",
+      "text": "{0} · {1} 堆 / {2} 件",
+      "params": 3,
+      "category": "Format",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.empty_no_source",
+      "text": "未指定战利品来源",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.empty_source_invalid",
+      "text": "来源已失效",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.empty_depleted",
+      "text": "这里已经空了",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.no_source",
+      "text": "尚未指定战利品来源。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.no_inventory",
+      "text": "尚未绑定背包数据源。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.unavailable",
+      "text": "当前无法拾取该来源的物品。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.weight_capped",
+      "text": "负重已达上限（100%），无法继续拾取且不自动替换，请先丢弃旧物品腾出负重空间。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.bag_full",
+      "text": "背包格位已满，且该物品无法与背包内同族同级的 Build 融合；请先丢弃旧物品腾出格位。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.bag_or_weight_short",
+      "text": "背包格位或负重不足（该物品可能需要多格连续空位，或放入后将超过负重上限），请先丢弃旧物品腾出格位与负重。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.taken_stack",
+      "text": "已拾取：{0} ×{1}",
+      "params": 2,
+      "category": "Toast",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.taken_all",
+      "text": "已拾取 {0} 堆物品。",
+      "params": 1,
+      "category": "Toast",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.dropped_hint",
+      "text": "已丢弃：{0} ×{1}，现在可以继续拾取。",
+      "params": 2,
+      "category": "Toast",
+      "owner": "LootPanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.container_depleted",
+      "text": "容器已被搜刮一空。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootPanelUI.cs / LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.container_invalid",
+      "text": "容器已失效。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.container_unopened",
+      "text": "容器尚未打开，请先按住交互键打开。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.container_label",
+      "text": "容器",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.corpse_label",
+      "text": "尸体",
+      "params": 0,
+      "category": "Label",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.corpse_gone",
+      "text": "尸体已消失。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.corpse_not_stackable",
+      "text": "该战利品来源暂不支持逐堆拾取，请靠近尸体后按交互键整体搜刮。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.loot.corpse_depleted",
+      "text": "尸体已被搜刮一空。",
+      "params": 0,
+      "category": "Error",
+      "owner": "LootSource.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.category_consumable",
+      "text": "消耗品",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.category_build",
+      "text": "构筑道具",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.category_loot",
+      "text": "战利品",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.unknown",
+      "text": "未知物品",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs / RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_heal",
+      "text": "使用：回复 {0} 点生命",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_corruption",
+      "text": "使用：降低 {0} 点腐化",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_sanity",
+      "text": "使用：回复 {0} 点理智",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_lockpick",
+      "text": "使用：消耗 1 个撬锁器打开上锁容器",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_smoke",
+      "text": "使用：投掷烟雾弹，遮挡敌人视野",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.effect_build",
+      "text": "构筑道具：具体效果由构筑系统提供",
+      "params": 0,
+      "category": "Label",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.item.summary_format",
+      "text": "{0} · 占 {1} 格 · 价值 {2}",
+      "params": 3,
+      "category": "Format",
+      "owner": "ItemDisplayUtility.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.tooltip.owned_count",
+      "text": "持有 ×{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemTooltipUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.tooltip.stat_format",
+      "text": "占 {0} 格 · 单件重量 {1}",
+      "params": 2,
+      "category": "Format",
+      "owner": "ItemTooltipUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.tooltip.stack_weight_suffix",
+      "text": " · 小计重量 {0}（×{1}）",
+      "params": 2,
+      "category": "Format",
+      "owner": "ItemTooltipUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.tooltip.value_suffix",
+      "text": " · 价值 {0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "ItemTooltipUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.prompt_normal",
+      "text": "长按 [F] 撤离",
+      "params": 0,
+      "category": "Help",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.prompt_quick",
+      "text": "长按 [F] 快速撤离（仅保安全格，随身槽将丢失）",
+      "params": 0,
+      "category": "Help",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.title_normal",
+      "text": "常规撤离中",
+      "params": 0,
+      "category": "Label",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.title_quick",
+      "text": "快速撤离中",
+      "params": 0,
+      "category": "Label",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.hint_quick",
+      "text": "仅保安全格，随身槽将丢失",
+      "params": 0,
+      "category": "Help",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.hint_normal_interruptible",
+      "text": "可整理背包，出圈/受击中断",
+      "params": 0,
+      "category": "Help",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.hint_normal",
+      "text": "可整理背包，出圈中断",
+      "params": 0,
+      "category": "Help",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.countdown_format",
+      "text": "剩余 {0:0.0} 秒",
+      "params": 1,
+      "category": "Format",
+      "owner": "ExtractionOverlayUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.interrupted",
+      "text": "撤离读条已中断！",
+      "params": 0,
+      "category": "Error",
+      "owner": "ExtractionOverlayUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.interrupted_with_reason",
+      "text": "撤离读条已中断！（{0}）",
+      "params": 1,
+      "category": "Error",
+      "owner": "ExtractionOverlayUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.reason_left_zone",
+      "text": "离开了撤离区域",
+      "params": 0,
+      "category": "Error",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.reason_damaged",
+      "text": "受到伤害",
+      "params": 0,
+      "category": "Error",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.reason_player_dead",
+      "text": "玩家阵亡",
+      "params": 0,
+      "category": "Error",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.extraction.reason_run_settled",
+      "text": "本局已结算",
+      "params": 0,
+      "category": "Error",
+      "owner": "ExtractionPoint.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.interaction.fallback_prompt",
+      "text": "[F] 交互",
+      "params": 0,
+      "category": "Help",
+      "owner": "InteractionProgressUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.interaction.prompt_prefix",
+      "text": "[F] {0}",
+      "params": 1,
+      "category": "Help",
+      "owner": "InteractionProgressUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.erosion.toast",
+      "text": "技能槽 {0} · {1} 已被侵蚀：\"{2}\"",
+      "params": 3,
+      "category": "Toast",
+      "owner": "ErosionToastUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.erosion.toast_with_cost",
+      "text": "技能槽 {0} · {1} 已被侵蚀：\"{2}\"（{3}）",
+      "params": 4,
+      "category": "Toast",
+      "owner": "ErosionToastUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.erosion.extra_slot_format",
+      "text": "槽{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "ErosionToastUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_abandoned",
+      "text": "主动放弃",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_extracted_normal",
+      "text": "常规撤离成功",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_extracted_quick",
+      "text": "快速撤离成功",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_death",
+      "text": "阵亡（真死亡）",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_insane",
+      "text": "理智崩溃（疯狂）",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_usurped",
+      "text": "腐化篡夺",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.reason_default",
+      "text": "本局结束",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.empty_item",
+      "text": "（无）",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.extracted_title",
+      "text": "带出物品",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.lost_title",
+      "text": "丢失物品",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.title_count_suffix",
+      "text": "（{0} 件）",
+      "params": 1,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.stats_corruption_sanity_format",
+      "text": "最终腐化：{0} / 100      最终理智：{1} / 100",
+      "params": 2,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.stat_exp",
+      "text": "本局结算经验：+{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.stat_mercenary",
+      "text": "      佣兵：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.stat_slot",
+      "text": "      存档位：{0}",
+      "params": 1,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.save_ok",
+      "text": "存档：已写入",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.save_failed",
+      "text": "存档：写入失败（请检查存档目录）",
+      "params": 0,
+      "category": "Error",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.placement_safe",
+      "text": "安全格",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.placement_carry",
+      "text": "随身槽",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.placement_bag",
+      "text": "背包",
+      "params": 0,
+      "category": "Label",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.item_line_format",
+      "text": "· {0} {1}  [{2}]",
+      "params": 3,
+      "category": "Format",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.return_hub",
+      "text": "返回据点",
+      "params": 0,
+      "category": "Button",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.outcome.return_menu",
+      "text": "返回主菜单",
+      "params": 0,
+      "category": "Button",
+      "owner": "RunOutcomePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.title",
+      "text": "暂停",
+      "params": 0,
+      "category": "Label",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.resume",
+      "text": "继续游戏",
+      "params": 0,
+      "category": "Button",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.settings",
+      "text": "游戏设置",
+      "params": 0,
+      "category": "Button",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.abandon",
+      "text": "放弃撤离",
+      "params": 0,
+      "category": "Button",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.status",
+      "text": "快速离场入口：确认放弃撤离将按失败丢包结算并返回据点",
+      "params": 0,
+      "category": "Help",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.hint",
+      "text": "Esc 返回游戏",
+      "params": 0,
+      "category": "Help",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.abandon_confirm_title",
+      "text": "放弃撤离",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.abandon_body",
+      "text": "放弃撤离是测试与试玩阶段快速离开战斗场景的便捷入口。\n确认后按失败丢包逻辑结算并返回据点：\n· 背包与随身补给槽中的全部物品都会丢失；\n· 佣兵可安全归队，但本局经验不结算；\n· 当前腐化 / 理智会写入存档。\n\n确定要放弃撤离吗？",
+      "params": 0,
+      "category": "Dialog",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.abandon_yes",
+      "text": "确定放弃",
+      "params": 0,
+      "category": "Button",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    },
+    {
+      "id": "ui.pause.abandon_no",
+      "text": "再想想",
+      "params": 0,
+      "category": "Button",
+      "owner": "PausePanelUI.cs",
+      "enabled": true
+    }
+  ]
+}

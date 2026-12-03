@@ -1,0 +1,61 @@
+{
+  "table": "09_背包配置",
+  "source": "Rouge_Config.xlsx#09_背包配置",
+  "schemaVersion": 1,
+  "rowCount": 1,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "背包配置唯一 ID"
+    },
+    {
+      "key": "mainCapacity",
+      "type": "int",
+      "desc": "主背包格数"
+    },
+    {
+      "key": "safeSlotCount",
+      "type": "int",
+      "desc": "安全格数量（<= mainCapacity）"
+    },
+    {
+      "key": "quickSlotCount",
+      "type": "int",
+      "desc": "随身补给槽数量"
+    },
+    {
+      "key": "maxWeight",
+      "type": "float",
+      "desc": "负重上限"
+    },
+    {
+      "key": "overweightRatio",
+      "type": "float",
+      "desc": "超重判定比例（0..1）"
+    },
+    {
+      "key": "overweightSpeedMultiplier",
+      "type": "float",
+      "desc": "超重移动速度倍率"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    }
+  ],
+  "rows": [
+    {
+      "id": "InventoryConfig_Default",
+      "mainCapacity": 6,
+      "safeSlotCount": 2,
+      "quickSlotCount": 1,
+      "maxWeight": 10.0,
+      "overweightRatio": 0.7,
+      "overweightSpeedMultiplier": 0.85,
+      "assetPath": "Assets/ScriptableObjects/Configs/InventoryConfig_Default.asset"
+    }
+  ]
+}

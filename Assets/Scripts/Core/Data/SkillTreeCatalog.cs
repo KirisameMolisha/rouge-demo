@@ -159,31 +159,31 @@ namespace Rouge.Core.Data
     public static class SkillTreeCatalog
     {
         /// <summary>职业 id（与 SaveMercenary.classId 对应）。</summary>
-        public const string ClassId = "joanna";
+        public const string ClassId = ConfigConstants.SkillTree.ClassId;
 
         /// <summary>职业显示名。</summary>
-        public const string ClassDisplayName = "圣盾使 · 乔安娜";
+        public const string ClassDisplayName = ConfigConstants.SkillTree.ClassDisplayName;
 
         /// <summary>根节点 id。</summary>
-        public const string RootNodeId = "u0";
+        public const string RootNodeId = ConfigConstants.SkillTree.RootNodeId;
 
         /// <summary>每次击杀获得的技能树经验。</summary>
-        public const int KillExpPerKill = 15;
+        public const int KillExpPerKill = ConfigConstants.SkillTree.KillExpPerKill;
 
         /// <summary>每多少点技能树经验换 1 个技能点。</summary>
-        public const int ExpPerSkillPoint = 30;
+        public const int ExpPerSkillPoint = ConfigConstants.SkillTree.ExpPerSkillPoint;
 
         /// <summary>参考坐标内容包围盒左边界。</summary>
-        public const float ReferenceMinX = 374f;
+        public const float ReferenceMinX = ConfigConstants.SkillTree.ReferenceMinX;
 
         /// <summary>参考坐标内容包围盒上边界。</summary>
-        public const float ReferenceMinY = 524f;
+        public const float ReferenceMinY = ConfigConstants.SkillTree.ReferenceMinY;
 
         /// <summary>参考坐标内容包围盒右边界。</summary>
-        public const float ReferenceMaxX = 2965f;
+        public const float ReferenceMaxX = ConfigConstants.SkillTree.ReferenceMaxX;
 
         /// <summary>参考坐标内容包围盒下边界（设计稿逻辑下边界；u24 / u36 位于 3174.9）。</summary>
-        public const float ReferenceMaxY = 3051f;
+        public const float ReferenceMaxY = ConfigConstants.SkillTree.ReferenceMaxY;
 
         /// <summary>参考坐标内容宽度（像素）。</summary>
         public static float ReferenceWidth
@@ -207,107 +207,7 @@ namespace Rouge.Core.Data
         {
             // ── 节点（id 顺序与设计稿 §5.1 / §7 阅读顺序一致）──
             // referencePosition 取设计稿 §4.4 反算表，保证 /1660×1056 后落在 176×80 卡位中心。
-            s_nodes = new[]
-            {
-                Node("u0", "圣盾使 · 乔安娜", SkillTreeNodeType.Root, 0, null, null,
-                    "职业根节点：圣盾使的起点，默认解锁。", 1669.5f, 1750.3f,
-                    new string[0]),
-
-                // ── 盾卫分支（u1 本轮由占位改为真实属性节点，u42 仍为占位终端）──
-                Node("u1", "盾卫总纲", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "盾卫总纲：最大生命 +8%。盾卫分支起点，后续版本继续扩展格挡与反击。", 1669.5f, 1329.2f,
-                    new[] { "u0" },
-                    Mod(BuildStatKind.MaxHp, 0f, 0.08f)),
-
-                Node("u40", "格挡精熟", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "格挡精熟：防御 +2。", 1290.0f, 982.3f,
-                    new[] { "u1" },
-                    Mod(BuildStatKind.Defense, 2f, 0f)),
-
-                Node("u41", "持盾推进", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "持盾推进：最大生命 +12%，移动速度 −4%。", 2049.0f, 982.3f,
-                    new[] { "u1" },
-                    Mod(BuildStatKind.MaxHp, 0f, 0.12f),
-                    Mod(BuildStatKind.MoveSpeed, 0f, -0.04f)),
-
-                Node("u42", "坚盾壁垒", SkillTreeNodeType.Placeholder, 0, null, null,
-                    "坚盾壁垒占位：后续版本开放盾牌格挡与反击终端。", 1669.5f, 635.5f,
-                    new[] { "u40", "u41" }),
-
-                // ── 剑术分支 ──
-                Node("u3", "剑术精通", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "剑术精通：攻击伤害 +10%。", 910.4f, 2134.3f,
-                    new[] { "u0" },
-                    Mod(BuildStatKind.AttackDamage, 0f, 0.10f)),
-
-                Node("u7", "锋锐锻造", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "锋锐锻造：攻击伤害 +8%。", 530.9f, 2134.3f,
-                    new[] { "u3" },
-                    Mod(BuildStatKind.AttackDamage, 0f, 0.08f)),
-
-                Node("u10", "破阵重斩", SkillTreeNodeType.SkillUnlock, 1,
-                    "skill_sword_heavyatk", "Assets/ScriptableObjects/Skills/Resources/Skill_Sword_HeavyAtk.asset",
-                    "破阵重斩：解锁主动技能「破阵重斩」（Q/E 槽可装配）。", 1290.0f, 2481.2f,
-                    new[] { "u3" }),
-
-                Node("u8", "疾风步法", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "疾风步法：移动速度 +8%。", 530.9f, 2481.2f,
-                    new[] { "u3" },
-                    Mod(BuildStatKind.MoveSpeed, 0f, 0.08f)),
-
-                Node("u11", "剑势连携", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "剑势连携：攻击伤害 +12%（需要破阵重斩与疾风步法）。", 910.4f, 2828.0f,
-                    new[] { "u10", "u8" },
-                    Mod(BuildStatKind.AttackDamage, 0f, 0.12f)),
-
-                // ── 圣光分支 ──
-                Node("u4", "圣光启迪", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "圣光启迪：最大生命 +15%。", 2428.6f, 2134.3f,
-                    new[] { "u0" },
-                    Mod(BuildStatKind.MaxHp, 0f, 0.15f)),
-
-                Node("u22", "冷却专精", SkillTreeNodeType.Placeholder, 0, null, null,
-                    "冷却专精占位：后续版本开放技能冷却缩减分支。", 2808.1f, 2134.3f,
-                    new[] { "u4" }),
-
-                Node("u19", "坚毅体魄", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "坚毅体魄：最大生命 +20%。", 2049.0f, 2481.2f,
-                    new[] { "u4" },
-                    Mod(BuildStatKind.MaxHp, 0f, 0.20f)),
-
-                Node("u21", "圣疗术", SkillTreeNodeType.SkillUnlock, 1,
-                    "skill_holy_saintheal", "Assets/ScriptableObjects/Skills/Resources/Skill_Holy_SaintHeal.asset",
-                    "圣疗术：解锁主动技能「圣疗术」（回复 30% 最大生命，不造成伤害）。", 2808.1f, 2481.2f,
-                    new[] { "u4" }),
-
-                Node("u20", "圣盾庇佑", SkillTreeNodeType.StatBoost, 1, null, null,
-                    "圣盾庇佑：最大生命 +25%（需要坚毅体魄与圣疗术）。", 2428.6f, 2828.0f,
-                    new[] { "u19", "u21" },
-                    Mod(BuildStatKind.MaxHp, 0f, 0.25f)),
-
-                Node("u25", "圣光余韵 · 上", SkillTreeNodeType.Placeholder, 0, null, null,
-                    "圣光余韵（上）占位：后续版本开放圣光持续回复分支。", 2808.1f, 2828.0f,
-                    new[] { "u21" }),
-
-                Node("u24", "圣光余韵 · 下", SkillTreeNodeType.Placeholder, 0, null, null,
-                    "圣光余韵（下）占位：后续版本开放圣光余韵强化分支。", 2808.1f, 3174.9f,
-                    new[] { "u25" }),
-
-                // ── 双分支交点（平行双线布局）──
-                Node("u9", "光切", SkillTreeNodeType.SkillUnlock, 1,
-                    "skill_e_lightcut", "Assets/ScriptableObjects/Skills/Skill_E_LightCut.asset",
-                    "光切：解锁主动技能「光切」（剑系与圣光系交点，需破阵重斩 + 圣光启迪）。", 1290.0f, 2828.0f,
-                    new[] { "u10", "u4" }),
-
-                Node("u23", "圣光斩", SkillTreeNodeType.SkillUnlock, 1,
-                    "skill_q_holyslash", "Assets/ScriptableObjects/Skills/Skill_Q_HolySlash.asset",
-                    "圣光斩：解锁主动技能「圣光斩」（剑系与圣光系交点，需破阵重斩 + 坚毅体魄）。", 2049.0f, 2828.0f,
-                    new[] { "u10", "u19" }),
-
-                Node("u36", "圣盾终极奥义", SkillTreeNodeType.Placeholder, 0, null, null,
-                    "终极奥义占位：后续版本开放圣盾使终极技能（需剑势连携 + 圣光斩 + 圣盾庇佑）。", 1669.5f, 3174.9f,
-                    new[] { "u11", "u23", "u20" }),
-            };
+            s_nodes = BuildNodes();
 
             s_byId = new Dictionary<string, SkillTreeNodeDefinition>(s_nodes.Length, StringComparer.Ordinal);
             s_bySkillId = new Dictionary<string, SkillTreeNodeDefinition>(StringComparer.Ordinal);
@@ -384,19 +284,19 @@ namespace Rouge.Core.Data
         /// <summary>技能解锁节点 id（u10 / u21 / u9 / u23）。</summary>
         public static IReadOnlyList<string> SkillNodeIds
         {
-            get { return new[] { "u10", "u21", "u9", "u23" }; }
+            get { return CollectNodeIds(SkillTreeNodeType.SkillUnlock); }
         }
 
-        /// <summary>纯属性节点 id（u1 / u40 / u41 + 剑系 4 + 光系 3 = 9）。</summary>
+        /// <summary>纯属性节点 id（u1 / u40 / u41 + 剑系 4 + 光系 3 = 10）。</summary>
         public static IReadOnlyList<string> StatNodeIds
         {
-            get { return new[] { "u1", "u40", "u41", "u3", "u7", "u8", "u11", "u4", "u19", "u20" }; }
+            get { return CollectNodeIds(SkillTreeNodeType.StatBoost); }
         }
 
         /// <summary>占位节点 id（5 个：u42 / u22 / u25 / u24 / u36）。</summary>
         public static IReadOnlyList<string> PlaceholderNodeIds
         {
-            get { return new[] { "u42", "u22", "u25", "u24", "u36" }; }
+            get { return CollectNodeIds(SkillTreeNodeType.Placeholder); }
         }
 
         /// <summary>解锁全部真实节点所需技能点（10 属性 + 4 技能 = 14；u1 本轮已由占位改为属性节点）。</summary>
@@ -477,35 +377,45 @@ namespace Rouge.Core.Data
 
         // ───────────────────────────── 构造辅助 ─────────────────────────────
 
-        private static SkillTreeNodeDefinition Node(
-            string id,
-            string displayName,
-            SkillTreeNodeType type,
-            int pointCost,
-            string skillId,
-            string skillAssetPath,
-            string description,
-            float referenceX,
-            float referenceY,
-            string[] prerequisites,
-            params BuildStatModifier[] modifiers)
+        private static IReadOnlyList<string> CollectNodeIds(SkillTreeNodeType type)
         {
-            return new SkillTreeNodeDefinition(
-                id,
-                displayName,
-                type,
-                pointCost,
-                skillId,
-                skillAssetPath,
-                description,
-                new Vector2(referenceX, referenceY),
-                prerequisites,
-                modifiers);
+            List<string> ids = new List<string>();
+            for (int i = 0; i < s_nodes.Length; i++)
+            {
+                if (s_nodes[i].Type == type)
+                {
+                    ids.Add(s_nodes[i].Id);
+                }
+            }
+
+            return ids;
         }
 
-        private static BuildStatModifier Mod(BuildStatKind kind, float flat, float percent)
+        /// <summary>
+        /// 把配置表生成的数据（<see cref="SkillTreeCatalogGenerated"/>）转换为对外不可变定义，
+        /// 保证 JSON / Excel 是唯一事实来源，目录本身不再保留节点硬编码。
+        /// </summary>
+        private static SkillTreeNodeDefinition[] BuildNodes()
         {
-            return new BuildStatModifier(kind, flat, percent);
+            SkillTreeCatalogGenerated.Node[] source = SkillTreeCatalogGenerated.Nodes;
+            SkillTreeNodeDefinition[] nodes = new SkillTreeNodeDefinition[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                SkillTreeCatalogGenerated.Node node = source[i];
+                nodes[i] = new SkillTreeNodeDefinition(
+                    node.Id,
+                    node.DisplayName,
+                    node.Type,
+                    node.PointCost,
+                    node.SkillId,
+                    node.SkillAssetPath,
+                    node.Description,
+                    new Vector2(node.ReferenceX, node.ReferenceY),
+                    node.Prerequisites,
+                    node.Modifiers);
+            }
+
+            return nodes;
         }
     }
 }

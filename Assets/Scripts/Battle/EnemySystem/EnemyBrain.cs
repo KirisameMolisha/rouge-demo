@@ -5,6 +5,7 @@ using UnityHFSM;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Navigation;
 using Rouge.Battle.Run;
+using Rouge.Core.Data;
 
 namespace Rouge.Battle.EnemySystem
 {
@@ -48,6 +49,9 @@ namespace Rouge.Battle.EnemySystem
 
         [Header("数据")]
         [SerializeField] private EnemyStats stats = new EnemyStats();
+
+        [Tooltip("配置表导出的敌人定义。非空时 Awake 阶段会把定义值同步到 stats；留空则沿用预制体上的 stats。")]
+        [SerializeField] private EnemyDefinitionSO enemyDefinition;
 
         [Header("引用（留空自动获取）")]
         [SerializeField] private EnemyMotor motor;
@@ -130,10 +134,25 @@ namespace Rouge.Battle.EnemySystem
 
         private void Awake()
         {
+            if (enemyDefinition != null)
+            {
+                stats = enemyDefinition.CreateStats();
+            }
+
+            if (stats == null)
+            {
+                stats = new EnemyStats();
+            }
+
             if (motor == null) motor = GetComponent<EnemyMotor>();
             if (view == null) view = GetComponent<EnemyView>();
             if (health == null) health = GetComponent<Health>();
             if (hitResolver == null) hitResolver = GetComponent<HitResolver>();
+
+            if (health != null)
+            {
+                health.SetMaxHp(Mathf.Max(1, stats.maxHp), true);
+            }
 
             if (hitResolver != null)
             {

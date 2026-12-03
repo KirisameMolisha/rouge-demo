@@ -1,0 +1,170 @@
+{
+  "table": "05_腐化词条",
+  "source": "Rouge_Config.xlsx#05_腐化词条",
+  "schemaVersion": 1,
+  "rowCount": 8,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "词条唯一 ID"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "显示名称"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "描述文本"
+    },
+    {
+      "key": "requiredSkillTag",
+      "type": "string",
+      "desc": "要求的技能标签（空=通用）"
+    },
+    {
+      "key": "damageMultiplierBonus",
+      "type": "float",
+      "desc": "伤害倍率加成（0.5 = +50%）"
+    },
+    {
+      "key": "cooldownMultiplier",
+      "type": "float",
+      "desc": "冷却倍率（0.75 = 缩短 25%）"
+    },
+    {
+      "key": "hitRangeBonus",
+      "type": "float",
+      "desc": "判定距离加成（可负）"
+    },
+    {
+      "key": "hitAngleBonus",
+      "type": "float",
+      "desc": "判定角度加成（可负）"
+    },
+    {
+      "key": "corruptionCost",
+      "type": "int",
+      "desc": "每次施放额外腐化"
+    },
+    {
+      "key": "poolOrder",
+      "type": "order",
+      "desc": "在 CorruptionAffixPool.affixes 中的顺序（1 起）"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    }
+  ],
+  "rows": [
+    {
+      "id": "affix_heavy",
+      "displayName": "重压",
+      "description": "伤害 +35%，范围不变；每次施放 +3 腐化。",
+      "requiredSkillTag": "",
+      "damageMultiplierBonus": 0.35,
+      "cooldownMultiplier": 1.0,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": 0.0,
+      "corruptionCost": 3,
+      "poolOrder": 1,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_heavy.asset"
+    },
+    {
+      "id": "affix_carving",
+      "displayName": "刻痕",
+      "description": "攻击距离 +0.6，伤害不变；每次施放 +2 腐化。",
+      "requiredSkillTag": "",
+      "damageMultiplierBonus": 0.0,
+      "cooldownMultiplier": 1.0,
+      "hitRangeBonus": 0.6,
+      "hitAngleBonus": 0.0,
+      "corruptionCost": 2,
+      "poolOrder": 2,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_carving.asset"
+    },
+    {
+      "id": "affix_broad",
+      "displayName": "扩界",
+      "description": "攻击角度 +40°，冷却 ×1.15；每次施放 +2 腐化。",
+      "requiredSkillTag": "",
+      "damageMultiplierBonus": 0.0,
+      "cooldownMultiplier": 1.15,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": 40.0,
+      "corruptionCost": 2,
+      "poolOrder": 3,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_broad.asset"
+    },
+    {
+      "id": "affix_bloodpact",
+      "displayName": "血契",
+      "description": "伤害 +50%，代价沉重；每次施放 +6 腐化。",
+      "requiredSkillTag": "",
+      "damageMultiplierBonus": 0.5,
+      "cooldownMultiplier": 1.0,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": 0.0,
+      "corruptionCost": 6,
+      "poolOrder": 4,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_bloodpact.asset"
+    },
+    {
+      "id": "affix_afterimage",
+      "displayName": "残影",
+      "description": "冷却 ×0.75，攻击距离 -0.3；每次施放 +3 腐化。",
+      "requiredSkillTag": "slash",
+      "damageMultiplierBonus": 0.0,
+      "cooldownMultiplier": 0.75,
+      "hitRangeBonus": -0.3,
+      "hitAngleBonus": 0.0,
+      "corruptionCost": 3,
+      "poolOrder": 5,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_afterimage.asset"
+    },
+    {
+      "id": "affix_sweep",
+      "displayName": "横扫",
+      "description": "攻击角度 +70°，伤害 -15%；每次施放 +2 腐化。",
+      "requiredSkillTag": "slash",
+      "damageMultiplierBonus": -0.15,
+      "cooldownMultiplier": 1.0,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": 70.0,
+      "corruptionCost": 2,
+      "poolOrder": 6,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_sweep.asset"
+    },
+    {
+      "id": "affix_desecrate",
+      "displayName": "堕圣",
+      "description": "伤害 +60%，攻击角度 -20°；每次施放 +6 腐化。",
+      "requiredSkillTag": "holy",
+      "damageMultiplierBonus": 0.6,
+      "cooldownMultiplier": 1.0,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": -20.0,
+      "corruptionCost": 6,
+      "poolOrder": 7,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_desecrate.asset"
+    },
+    {
+      "id": "affix_devourlight",
+      "displayName": "噬光",
+      "description": "冷却 ×0.6；每次施放 +4 腐化。",
+      "requiredSkillTag": "light",
+      "damageMultiplierBonus": 0.0,
+      "cooldownMultiplier": 0.6,
+      "hitRangeBonus": 0.0,
+      "hitAngleBonus": 0.0,
+      "corruptionCost": 4,
+      "poolOrder": 8,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Affixes/Affix_affix_devourlight.asset"
+    }
+  ]
+}

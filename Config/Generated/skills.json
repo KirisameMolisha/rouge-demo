@@ -1,0 +1,265 @@
+{
+  "table": "03_技能",
+  "source": "Rouge_Config.xlsx#03_技能",
+  "schemaVersion": 1,
+  "rowCount": 4,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "技能唯一 ID"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "显示名称"
+    },
+    {
+      "key": "cooldown",
+      "type": "float",
+      "desc": "冷却秒数"
+    },
+    {
+      "key": "clipDuration",
+      "type": "float",
+      "desc": "动作动画时长（秒）"
+    },
+    {
+      "key": "hitTimeRatio",
+      "type": "float",
+      "desc": "判定生效时刻占 clipDuration 的比例"
+    },
+    {
+      "key": "damageMultiplier",
+      "type": "float",
+      "desc": "伤害倍率（乘以攻击力）"
+    },
+    {
+      "key": "knockbackForce",
+      "type": "float",
+      "desc": "击退力度"
+    },
+    {
+      "key": "hitShape",
+      "type": "enum:SkillHitShapeType",
+      "desc": "判定形状"
+    },
+    {
+      "key": "hitRange",
+      "type": "float",
+      "desc": "判定距离（Sector 用）"
+    },
+    {
+      "key": "hitAngle",
+      "type": "float",
+      "desc": "判定总角度（Sector 用）"
+    },
+    {
+      "key": "hitBoxSize",
+      "type": "vector2",
+      "desc": "判定框尺寸，x,y（Box 用）"
+    },
+    {
+      "key": "hitOffset",
+      "type": "float",
+      "desc": "判定中心相对角色的前向偏移"
+    },
+    {
+      "key": "sweepDegrees",
+      "type": "float",
+      "desc": "挥砍视觉扫掠角度"
+    },
+    {
+      "key": "hasDash",
+      "type": "bool",
+      "desc": "是否带位移"
+    },
+    {
+      "key": "dashDistance",
+      "type": "float",
+      "desc": "位移距离"
+    },
+    {
+      "key": "dashSpeed",
+      "type": "float",
+      "desc": "位移速度"
+    },
+    {
+      "key": "dashStartNormalized",
+      "type": "float",
+      "desc": "位移起点（占 clipDuration 比例）"
+    },
+    {
+      "key": "dashEndNormalized",
+      "type": "float",
+      "desc": "位移终点（占 clipDuration 比例）"
+    },
+    {
+      "key": "dashUsesAimDirection",
+      "type": "bool",
+      "desc": "位移是否朝向瞄准方向"
+    },
+    {
+      "key": "skillTag",
+      "type": "string",
+      "desc": "技能标签（腐化词条匹配用）"
+    },
+    {
+      "key": "secondarySkillTag",
+      "type": "string",
+      "desc": "次要技能标签"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "描述文本"
+    },
+    {
+      "key": "corruptedDescription",
+      "type": "string",
+      "desc": "腐化后描述文本"
+    },
+    {
+      "key": "animatorStateName",
+      "type": "string",
+      "desc": "Animator 状态名"
+    },
+    {
+      "key": "healMaxHpPercent",
+      "type": "float",
+      "desc": "治疗量占最大生命比例（0=无治疗）"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    }
+  ],
+  "rows": [
+    {
+      "id": "skill_holy_saintheal",
+      "displayName": "圣疗术",
+      "cooldown": 10.0,
+      "clipDuration": 2.9166667,
+      "hitTimeRatio": 0.5,
+      "damageMultiplier": 0.0,
+      "knockbackForce": 0.0,
+      "hitShape": "Sector",
+      "hitRange": 0.1,
+      "hitAngle": 0.0,
+      "hitBoxSize": {
+        "x": 1.0,
+        "y": 1.0
+      },
+      "hitOffset": 0.0,
+      "sweepDegrees": 0.0,
+      "hasDash": false,
+      "dashDistance": 0.0,
+      "dashSpeed": 0.0,
+      "dashStartNormalized": 0.0,
+      "dashEndNormalized": 0.0,
+      "dashUsesAimDirection": true,
+      "skillTag": "holy",
+      "secondarySkillTag": "heal",
+      "description": "圣疗术：引导圣光回复自身 30% 最大生命。不造成伤害，也不改变理智与腐化。",
+      "corruptedDescription": "",
+      "animatorStateName": "SkillSaintHeal",
+      "healMaxHpPercent": 0.3,
+      "assetPath": "Assets/ScriptableObjects/Skills/Resources/Skill_Holy_SaintHeal.asset"
+    },
+    {
+      "id": "skill_sword_heavyatk",
+      "displayName": "破阵重斩",
+      "cooldown": 7.0,
+      "clipDuration": 1.4166666,
+      "hitTimeRatio": 0.45,
+      "damageMultiplier": 2.4,
+      "knockbackForce": 6.0,
+      "hitShape": "Box",
+      "hitRange": 1.8,
+      "hitAngle": 90.0,
+      "hitBoxSize": {
+        "x": 2.6,
+        "y": 1.5
+      },
+      "hitOffset": 0.9,
+      "sweepDegrees": 40.0,
+      "hasDash": false,
+      "dashDistance": 0.0,
+      "dashSpeed": 0.0,
+      "dashStartNormalized": 0.0,
+      "dashEndNormalized": 0.0,
+      "dashUsesAimDirection": true,
+      "skillTag": "slash",
+      "secondarySkillTag": "heavy",
+      "description": "破阵重斩：向前跨步并以巨力劈砍，对身前矩形范围内的敌人造成高额伤害并将其击退。",
+      "corruptedDescription": "",
+      "animatorStateName": "SkillHeavyAtk",
+      "healMaxHpPercent": 0.0,
+      "assetPath": "Assets/ScriptableObjects/Skills/Resources/Skill_Sword_HeavyAtk.asset"
+    },
+    {
+      "id": "skill_e_lightcut",
+      "displayName": "光切",
+      "cooldown": 4.0,
+      "clipDuration": 2.4166667,
+      "hitTimeRatio": 0.655172,
+      "damageMultiplier": 1.5,
+      "knockbackForce": 3.0,
+      "hitShape": "Sector",
+      "hitRange": 1.7,
+      "hitAngle": 110.0,
+      "hitBoxSize": {
+        "x": 2.0,
+        "y": 1.2
+      },
+      "hitOffset": 0.4,
+      "sweepDegrees": 70.0,
+      "hasDash": true,
+      "dashDistance": 2.8,
+      "dashSpeed": 85.0,
+      "dashStartNormalized": 0.655172,
+      "dashEndNormalized": 0.793103,
+      "dashUsesAimDirection": true,
+      "skillTag": "light",
+      "secondarySkillTag": "slash",
+      "description": "光切：蹲身蓄力后向前突进斩击，对身前方狭长扇形范围造成伤害。",
+      "corruptedDescription": "蚀光切：斩击轨迹残留腐蚀切线，冷却缩短、范围扩大；代价是每次施放消耗生命。",
+      "animatorStateName": "",
+      "healMaxHpPercent": 0.0,
+      "assetPath": "Assets/ScriptableObjects/Skills/Skill_E_LightCut.asset"
+    },
+    {
+      "id": "skill_q_holyslash",
+      "displayName": "圣光斩",
+      "cooldown": 6.0,
+      "clipDuration": 2.3333333,
+      "hitTimeRatio": 0.642857,
+      "damageMultiplier": 2.2,
+      "knockbackForce": 5.0,
+      "hitShape": "Sector",
+      "hitRange": 1.9,
+      "hitAngle": 160.0,
+      "hitBoxSize": {
+        "x": 2.0,
+        "y": 1.2
+      },
+      "hitOffset": 0.35,
+      "sweepDegrees": 140.0,
+      "hasDash": false,
+      "dashDistance": 2.0,
+      "dashSpeed": 12.0,
+      "dashStartNormalized": 0.2,
+      "dashEndNormalized": 0.5,
+      "dashUsesAimDirection": true,
+      "skillTag": "holy",
+      "secondarySkillTag": "slash",
+      "description": "圣光斩：高举长剑蓄力后向指针方向劈出宽阔圣光弧，对身前扇形范围造成高额伤害。",
+      "corruptedDescription": "堕圣裁：圣光被腐化浸染，刀光范围更宽、伤害更高；代价是施放时自增腐化负荷。",
+      "animatorStateName": "",
+      "healMaxHpPercent": 0.0,
+      "assetPath": "Assets/ScriptableObjects/Skills/Skill_Q_HolySlash.asset"
+    }
+  ]
+}

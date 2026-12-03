@@ -6,6 +6,7 @@ using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
 using Rouge.Battle.Player;
 using Rouge.Battle.Run;
+using Rouge.Core.Data;
 using UnityEngine;
 
 namespace Rouge.Battle.Extraction
@@ -166,10 +167,10 @@ namespace Rouge.Battle.Extraction
 
         [Header("交互文案")]
         [Tooltip("常规撤离点的交互提示。")]
-        [SerializeField] private string normalInteractPrompt = "长按 [F] 撤离";
+        [SerializeField] private string normalInteractPrompt = ConfigUITexts.Extraction.PromptNormal;
 
         [Tooltip("快速撤离点的交互提示（强调只保安全格，防误触）。")]
-        [SerializeField] private string quickInteractPrompt = "长按 [F] 快速撤离（仅保安全格，随身槽将丢失）";
+        [SerializeField] private string quickInteractPrompt = ConfigUITexts.Extraction.PromptQuick;
 
         [Header("调试")]
         [Tooltip("勾选后在 Console 打印读条开始 / 中断 / 完成原因。")]
@@ -249,7 +250,7 @@ namespace Rouge.Battle.Extraction
         /// <summary>读条类型中文标题（UI 用）。</summary>
         public string ChannelTypeLabel
         {
-            get { return isQuickExtraction ? "快速撤离中" : "常规撤离中"; }
+            get { return isQuickExtraction ? ConfigUITexts.Extraction.TitleQuick : ConfigUITexts.Extraction.TitleNormal; }
         }
 
         /// <summary>读条类型补充说明（UI 用，不含括号）。</summary>
@@ -259,13 +260,13 @@ namespace Rouge.Battle.Extraction
             {
                 if (isQuickExtraction)
                 {
-                    return "仅保安全格，随身槽将丢失";
+                    return ConfigUITexts.Extraction.HintQuick;
                 }
 
                 // 与 interruptOnDamage 保持一致，避免 UI 提示与实际中断规则不符。
                 return interruptOnDamage
-                    ? "可整理背包，出圈/受击中断"
-                    : "可整理背包，出圈中断";
+                    ? ConfigUITexts.Extraction.HintNormalInterruptible
+                    : ConfigUITexts.Extraction.HintNormal;
             }
         }
 
@@ -912,7 +913,18 @@ namespace Rouge.Battle.Extraction
         /// <summary>附近可交互物提示（F 键交互用）。</summary>
         public string InteractPrompt
         {
-            get { return isQuickExtraction ? quickInteractPrompt : normalInteractPrompt; }
+            get
+            {
+                string configured = isQuickExtraction ? quickInteractPrompt : normalInteractPrompt;
+                if (!string.IsNullOrEmpty(configured))
+                {
+                    return configured;
+                }
+
+                return isQuickExtraction
+                    ? ConfigUITexts.Extraction.PromptQuick
+                    : ConfigUITexts.Extraction.PromptNormal;
+            }
         }
 
         /// <summary>交互位置（玩家交互探测用）。</summary>
@@ -1122,15 +1134,15 @@ namespace Rouge.Battle.Extraction
             switch (reason)
             {
                 case ExtractionInterruptReason.LeftZone:
-                    return "离开了撤离区域";
+                    return ConfigUITexts.Extraction.ReasonLeftZone;
                 case ExtractionInterruptReason.Damaged:
-                    return "受到伤害";
+                    return ConfigUITexts.Extraction.ReasonDamaged;
                 case ExtractionInterruptReason.PlayerDead:
-                    return "玩家阵亡";
+                    return ConfigUITexts.Extraction.ReasonPlayerDead;
                 case ExtractionInterruptReason.Cancelled:
                     return "主动取消";
                 case ExtractionInterruptReason.RunSettled:
-                    return "本局已结算";
+                    return ConfigUITexts.Extraction.ReasonRunSettled;
                 default:
                     return "无";
             }

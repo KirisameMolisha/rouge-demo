@@ -1,0 +1,232 @@
+{
+  "table": "12_赐福池",
+  "source": "Rouge_Config.xlsx#12_赐福池",
+  "schemaVersion": 1,
+  "rowCount": 11,
+  "metadata": {
+    "poolId": "BlessingPool",
+    "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+    "offerCount": 3,
+    "maxOffersPerRun": 3,
+    "entryCount": 8,
+    "sanityBandCount": 3
+  },
+  "columns": [
+    {
+      "key": "poolId",
+      "type": "string",
+      "desc": "池唯一 ID"
+    },
+    {
+      "key": "poolAssetPath",
+      "type": "string",
+      "desc": "池资产路径"
+    },
+    {
+      "key": "rowKind",
+      "type": "enum:PoolRowKind",
+      "desc": "行类型：blessing=成员行，band=理智段行"
+    },
+    {
+      "key": "entryOrder",
+      "type": "int|null",
+      "desc": "成员顺序（1 起，按 BlessingPool.entries 数组顺序）"
+    },
+    {
+      "key": "entryId",
+      "type": "ref:blessingId",
+      "desc": "赐福 ID（→ 04_赐福.id）"
+    },
+    {
+      "key": "offerCount",
+      "type": "int",
+      "desc": "单次抽取数量"
+    },
+    {
+      "key": "maxOffersPerRun",
+      "type": "int",
+      "desc": "单局最多抽取次数"
+    },
+    {
+      "key": "minSanity",
+      "type": "float|null",
+      "desc": "理智段下限（含）"
+    },
+    {
+      "key": "commonWeight",
+      "type": "float|null",
+      "desc": "普通权重"
+    },
+    {
+      "key": "rareWeight",
+      "type": "float|null",
+      "desc": "稀有权重"
+    },
+    {
+      "key": "epicWeight",
+      "type": "float|null",
+      "desc": "史诗权重"
+    },
+    {
+      "key": "remark",
+      "type": "string",
+      "desc": "备注"
+    }
+  ],
+  "rows": [
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 1,
+      "entryId": "bless_stoneheart",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 2,
+      "entryId": "bless_swift",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 3,
+      "entryId": "bless_sharp",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 4,
+      "entryId": "bless_guard",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 5,
+      "entryId": "bless_stillmind",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 6,
+      "entryId": "bless_quick",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 7,
+      "entryId": "bless_twinpath",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "blessing",
+      "entryOrder": 8,
+      "entryId": "bless_abysscall",
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": null,
+      "commonWeight": null,
+      "rareWeight": null,
+      "epicWeight": null,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "band",
+      "entryOrder": null,
+      "entryId": null,
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": 70.0,
+      "commonWeight": 60.0,
+      "rareWeight": 30.0,
+      "epicWeight": 10.0,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "band",
+      "entryOrder": null,
+      "entryId": null,
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": 35.0,
+      "commonWeight": 45.0,
+      "rareWeight": 35.0,
+      "epicWeight": 20.0,
+      "remark": ""
+    },
+    {
+      "poolId": "BlessingPool",
+      "poolAssetPath": "Assets/ScriptableObjects/Blessings/BlessingPool.asset",
+      "rowKind": "band",
+      "entryOrder": null,
+      "entryId": null,
+      "offerCount": 3,
+      "maxOffersPerRun": 3,
+      "minSanity": 0.0,
+      "commonWeight": 30.0,
+      "rareWeight": 35.0,
+      "epicWeight": 35.0,
+      "remark": ""
+    }
+  ]
+}

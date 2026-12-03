@@ -1,0 +1,113 @@
+{
+  "table": "06_深渊突变",
+  "source": "Rouge_Config.xlsx#06_深渊突变",
+  "schemaVersion": 1,
+  "rowCount": 3,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "突变唯一 ID"
+    },
+    {
+      "key": "displayName",
+      "type": "string",
+      "desc": "显示名称"
+    },
+    {
+      "key": "description",
+      "type": "string",
+      "desc": "描述文本"
+    },
+    {
+      "key": "kind",
+      "type": "enum:AbyssMutationKind",
+      "desc": "突变类型"
+    },
+    {
+      "key": "magnitude",
+      "type": "float",
+      "desc": "强度（比例语义）"
+    },
+    {
+      "key": "durationSeconds",
+      "type": "float",
+      "desc": "持续时间（秒，0=瞬时/常驻）"
+    },
+    {
+      "key": "maxStacks",
+      "type": "int",
+      "desc": "最大层数"
+    },
+    {
+      "key": "windowSeconds",
+      "type": "float",
+      "desc": "叠层窗口（秒）"
+    },
+    {
+      "key": "corruptionPerStack",
+      "type": "int",
+      "desc": "每层额外腐化"
+    },
+    {
+      "key": "sanityCostPerCast",
+      "type": "int",
+      "desc": "每次施放理智消耗"
+    },
+    {
+      "key": "poolOrder",
+      "type": "order",
+      "desc": "在 AbyssMutationPool.mutations 中的顺序（1 起）"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    }
+  ],
+  "rows": [
+    {
+      "id": "mutation_echo",
+      "displayName": "回响",
+      "description": "技能命中后 2 秒内，另一个技能槽冷却 -20%。",
+      "kind": "CooldownEcho",
+      "magnitude": 0.2,
+      "durationSeconds": 2.0,
+      "maxStacks": 3,
+      "windowSeconds": 3.0,
+      "corruptionPerStack": 0,
+      "sanityCostPerCast": 0,
+      "poolOrder": 1,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Mutations/Mutation_Echo.asset"
+    },
+    {
+      "id": "mutation_rift",
+      "displayName": "裂界",
+      "description": "同一目标 3 秒内被本职业技能连续命中，每层伤害 +15%（最多 3 层），每层使腐化 +1。",
+      "kind": "DamageStack",
+      "magnitude": 0.15,
+      "durationSeconds": 0.0,
+      "maxStacks": 3,
+      "windowSeconds": 3.0,
+      "corruptionPerStack": 1,
+      "sanityCostPerCast": 0,
+      "poolOrder": 2,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Mutations/Mutation_Rift.asset"
+    },
+    {
+      "id": "mutation_hunger",
+      "displayName": "饥渴",
+      "description": "技能伤害 +25%，但每次施放 -1 理智。",
+      "kind": "SanityHunger",
+      "magnitude": 0.25,
+      "durationSeconds": 0.0,
+      "maxStacks": 3,
+      "windowSeconds": 3.0,
+      "corruptionPerStack": 0,
+      "sanityCostPerCast": 1,
+      "poolOrder": 3,
+      "assetPath": "Assets/ScriptableObjects/Corruption/Mutations/Mutation_Hunger.asset"
+    }
+  ]
+}

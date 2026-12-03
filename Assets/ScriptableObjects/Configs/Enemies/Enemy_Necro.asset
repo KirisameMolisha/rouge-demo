@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86bcba880a5517143842ad19a0d81b06, type: 3}
+  m_Name: Enemy_Necro
+  m_EditorClassIdentifier: 
+  enemyId: NecroEnemy
+  maxHp: 90
+  damage: 12
+  moveSpeed: 1.85
+  detectRange: 7
+  attackRange: 1.35
+  attackCooldown: 1.35
+  attackWindup: 0.35
+  attackRecovery: 0.5
+  hurtDuration: 0.25
+  patrolRadius: 3
+  idleDuration: 1.4
+  patrolDuration: 2
+  investigateDuration: 5
+  investigateArriveRadius: 0.45
+  investigateLookDuration: 1.2
+  investigateSpeedMultiplier: 1.15
+  leashDistance: 16
+  pathRefreshInterval: 0.25
+  waypointArriveRadius: 0.25
+  chaseLoseSightDelay: 2.5
+  returnHomeSpeedMultiplier: 1
+  returnHomeTimeout: 20
+  killCorruptionDelta: 4

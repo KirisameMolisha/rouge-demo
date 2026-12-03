@@ -1,0 +1,217 @@
+{
+  "table": "10_敌人",
+  "source": "Rouge_Config.xlsx#10_敌人",
+  "schemaVersion": 1,
+  "rowCount": 3,
+  "metadata": {},
+  "columns": [
+    {
+      "key": "enemyId",
+      "type": "string",
+      "desc": "敌人唯一 ID（沿用预制体名）"
+    },
+    {
+      "key": "prefabPath",
+      "type": "string",
+      "desc": "来源预制体路径"
+    },
+    {
+      "key": "maxHp",
+      "type": "int",
+      "desc": "最大生命"
+    },
+    {
+      "key": "damage",
+      "type": "int",
+      "desc": "单次攻击伤害"
+    },
+    {
+      "key": "moveSpeed",
+      "type": "float",
+      "desc": "移动速度"
+    },
+    {
+      "key": "detectRange",
+      "type": "float",
+      "desc": "侦测半径"
+    },
+    {
+      "key": "attackRange",
+      "type": "float",
+      "desc": "攻击距离"
+    },
+    {
+      "key": "attackCooldown",
+      "type": "float",
+      "desc": "攻击冷却"
+    },
+    {
+      "key": "attackWindup",
+      "type": "float",
+      "desc": "攻击前摇"
+    },
+    {
+      "key": "attackRecovery",
+      "type": "float",
+      "desc": "攻击后摇"
+    },
+    {
+      "key": "hurtDuration",
+      "type": "float",
+      "desc": "受击硬直时长"
+    },
+    {
+      "key": "patrolRadius",
+      "type": "float",
+      "desc": "巡逻半径"
+    },
+    {
+      "key": "idleDuration",
+      "type": "float",
+      "desc": "待机时长"
+    },
+    {
+      "key": "patrolDuration",
+      "type": "float",
+      "desc": "单次巡逻时长"
+    },
+    {
+      "key": "investigateDuration",
+      "type": "float",
+      "desc": "调查持续时长"
+    },
+    {
+      "key": "investigateArriveRadius",
+      "type": "float",
+      "desc": "调查到达判定半径"
+    },
+    {
+      "key": "investigateLookDuration",
+      "type": "float",
+      "desc": "调查后张望时长"
+    },
+    {
+      "key": "investigateSpeedMultiplier",
+      "type": "float",
+      "desc": "调查移动速度倍率"
+    },
+    {
+      "key": "leashDistance",
+      "type": "float",
+      "desc": "脱离追击距离"
+    },
+    {
+      "key": "pathRefreshInterval",
+      "type": "float",
+      "desc": "寻路刷新间隔"
+    },
+    {
+      "key": "waypointArriveRadius",
+      "type": "float",
+      "desc": "路点到达判定半径"
+    },
+    {
+      "key": "chaseLoseSightDelay",
+      "type": "float",
+      "desc": "丢失视野后继续追击延时"
+    },
+    {
+      "key": "returnHomeSpeedMultiplier",
+      "type": "float",
+      "desc": "回巢速度倍率"
+    },
+    {
+      "key": "returnHomeTimeout",
+      "type": "float",
+      "desc": "回巢超时"
+    },
+    {
+      "key": "killCorruptionDelta",
+      "type": "int",
+      "desc": "被击杀时给予玩家的腐化增量"
+    }
+  ],
+  "rows": [
+    {
+      "enemyId": "BringerEnemy",
+      "prefabPath": "Assets/Prefabs/Enemy/BringerEnemy.prefab",
+      "maxHp": 180,
+      "damage": 20,
+      "moveSpeed": 1.55,
+      "detectRange": 8.5,
+      "attackRange": 1.9,
+      "attackCooldown": 1.8,
+      "attackWindup": 0.5,
+      "attackRecovery": 0.7,
+      "hurtDuration": 0.25,
+      "patrolRadius": 3.0,
+      "idleDuration": 1.4,
+      "patrolDuration": 2.0,
+      "investigateDuration": 5.0,
+      "investigateArriveRadius": 0.45,
+      "investigateLookDuration": 1.2,
+      "investigateSpeedMultiplier": 1.15,
+      "leashDistance": 18.0,
+      "pathRefreshInterval": 0.25,
+      "waypointArriveRadius": 0.25,
+      "chaseLoseSightDelay": 2.5,
+      "returnHomeSpeedMultiplier": 1.0,
+      "returnHomeTimeout": 20.0,
+      "killCorruptionDelta": 8
+    },
+    {
+      "enemyId": "NecroEnemy",
+      "prefabPath": "Assets/Prefabs/Enemy/NecroEnemy.prefab",
+      "maxHp": 90,
+      "damage": 12,
+      "moveSpeed": 1.85,
+      "detectRange": 7.0,
+      "attackRange": 1.35,
+      "attackCooldown": 1.35,
+      "attackWindup": 0.35,
+      "attackRecovery": 0.5,
+      "hurtDuration": 0.25,
+      "patrolRadius": 3.0,
+      "idleDuration": 1.4,
+      "patrolDuration": 2.0,
+      "investigateDuration": 5.0,
+      "investigateArriveRadius": 0.45,
+      "investigateLookDuration": 1.2,
+      "investigateSpeedMultiplier": 1.15,
+      "leashDistance": 16.0,
+      "pathRefreshInterval": 0.25,
+      "waypointArriveRadius": 0.25,
+      "chaseLoseSightDelay": 2.5,
+      "returnHomeSpeedMultiplier": 1.0,
+      "returnHomeTimeout": 20.0,
+      "killCorruptionDelta": 4
+    },
+    {
+      "enemyId": "SkeletonEnemy",
+      "prefabPath": "Assets/Prefabs/Enemy/SkeletonEnemy.prefab",
+      "maxHp": 60,
+      "damage": 8,
+      "moveSpeed": 2.2,
+      "detectRange": 6.0,
+      "attackRange": 1.15,
+      "attackCooldown": 1.1,
+      "attackWindup": 0.25,
+      "attackRecovery": 0.35,
+      "hurtDuration": 0.25,
+      "patrolRadius": 3.0,
+      "idleDuration": 1.4,
+      "patrolDuration": 2.0,
+      "investigateDuration": 5.0,
+      "investigateArriveRadius": 0.45,
+      "investigateLookDuration": 1.2,
+      "investigateSpeedMultiplier": 1.15,
+      "leashDistance": 14.0,
+      "pathRefreshInterval": 0.25,
+      "waypointArriveRadius": 0.25,
+      "chaseLoseSightDelay": 2.5,
+      "returnHomeSpeedMultiplier": 1.0,
+      "returnHomeTimeout": 20.0,
+      "killCorruptionDelta": 0
+    }
+  ]
+}

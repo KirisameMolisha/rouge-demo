@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using Rouge.Save;
 using Rouge.UI;
 using UnityEngine;
@@ -12,9 +13,9 @@ namespace Rouge.Battle.Run
     [DisallowMultipleComponent]
     public sealed class RunAxesController : MonoBehaviour, IRunAxesService
     {
-        public const int AxisMin = 0;
-        public const int AxisMax = 100;
-        public const int DefaultSanity = 100;
+        public const int AxisMin = ConfigConstants.Run.AxisMin;
+        public const int AxisMax = ConfigConstants.Run.AxisMax;
+        public const int DefaultSanity = ConfigConstants.Run.DefaultSanity;
 
         /// <summary>当前场景中的双轴控制器；不存在时为 null。</summary>
         public static RunAxesController Active { get; private set; }

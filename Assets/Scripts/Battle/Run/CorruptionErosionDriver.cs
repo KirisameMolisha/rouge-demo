@@ -26,16 +26,16 @@ namespace Rouge.Battle.Run
     public sealed class CorruptionErosionDriver : MonoBehaviour
     {
         /// <summary>受侵蚀的技能槽数量（Q / E）。</summary>
-        public const int SlotCount = PlayerSkillController.SlotCapacity;
+        public const int SlotCount = ConfigConstants.Corruption.SlotCount;
 
         /// <summary>第一段侵蚀阈值（腐化百分比）。</summary>
-        public const int TierFirstErosion = 30;
+        public const int TierFirstErosion = ConfigConstants.Corruption.TierFirstErosion;
 
         /// <summary>第二段侵蚀阈值。</summary>
-        public const int TierSecondErosion = 60;
+        public const int TierSecondErosion = ConfigConstants.Corruption.TierSecondErosion;
 
         /// <summary>深渊突变阈值。</summary>
-        public const int TierMutation = 85;
+        public const int TierMutation = ConfigConstants.Corruption.TierMutation;
 
         private static CorruptionErosionDriver _active;
 

@@ -1,0 +1,136 @@
+{
+  "table": "08_据点经济",
+  "source": "Rouge_Config.xlsx#08_据点经济",
+  "schemaVersion": 1,
+  "rowCount": 1,
+  "metadata": {
+    "workshopUpgradeCount": 4
+  },
+  "columns": [
+    {
+      "key": "id",
+      "type": "string",
+      "desc": "经济配置唯一 ID"
+    },
+    {
+      "key": "initialSupplies",
+      "type": "int",
+      "desc": "初始补给"
+    },
+    {
+      "key": "sellPriceRatio",
+      "type": "float",
+      "desc": "出售价格倍率"
+    },
+    {
+      "key": "buyPriceRatio",
+      "type": "float",
+      "desc": "购买价格倍率"
+    },
+    {
+      "key": "recruitCost",
+      "type": "int",
+      "desc": "招募消耗"
+    },
+    {
+      "key": "sanatoriumCost",
+      "type": "int",
+      "desc": "疗养院消耗"
+    },
+    {
+      "key": "sanatoriumDurationRuns",
+      "type": "int",
+      "desc": "疗养持续局数"
+    },
+    {
+      "key": "sanatoriumSanityGain",
+      "type": "int",
+      "desc": "疗养每次理智回复"
+    },
+    {
+      "key": "sanatoriumCorruptionReduce",
+      "type": "int",
+      "desc": "疗养每次腐化降低"
+    },
+    {
+      "key": "debtRepayRatio",
+      "type": "float",
+      "desc": "债务偿还比例（0..1）"
+    },
+    {
+      "key": "assetPath",
+      "type": "string",
+      "desc": "来源资产路径"
+    },
+    {
+      "key": "workshopUpgrades",
+      "type": "array<workshopUpgrade>",
+      "desc": "工作台强化（来自 08b_工作台，顺序即资产数组顺序）"
+    }
+  ],
+  "rows": [
+    {
+      "id": "HubEconomy_Default",
+      "initialSupplies": 200,
+      "sellPriceRatio": 0.6,
+      "buyPriceRatio": 1.0,
+      "recruitCost": 1,
+      "sanatoriumCost": 1,
+      "sanatoriumDurationRuns": 2,
+      "sanatoriumSanityGain": 1,
+      "sanatoriumCorruptionReduce": 1,
+      "debtRepayRatio": 0.5,
+      "assetPath": "Assets/ScriptableObjects/Configs/HubEconomy_Default.asset",
+      "workshopUpgrades": [
+        {
+          "order": 1,
+          "upgradeId": "max_hp",
+          "displayName": "生命上限强化",
+          "description": "永久提升出战佣兵的生命上限（每级 +10）。",
+          "maxLevel": 5,
+          "baseCost": 50,
+          "costIncreasePerLevel": 25,
+          "valuePerLevel": 10.0,
+          "isPlaceholderDisabled": false,
+          "disabledReason": ""
+        },
+        {
+          "order": 2,
+          "upgradeId": "sell_bonus",
+          "displayName": "仓库变现强化",
+          "description": "仓库物品变现比例永久提升（每级 +5%）。",
+          "maxLevel": 5,
+          "baseCost": 40,
+          "costIncreasePerLevel": 20,
+          "valuePerLevel": 0.05,
+          "isPlaceholderDisabled": false,
+          "disabledReason": ""
+        },
+        {
+          "order": 3,
+          "upgradeId": "bag_expansion",
+          "displayName": "背包扩容（待开放）",
+          "description": "扩展主背包格位；本阶段仅展示。",
+          "maxLevel": 3,
+          "baseCost": 80,
+          "costIncreasePerLevel": 40,
+          "valuePerLevel": 1.0,
+          "isPlaceholderDisabled": true,
+          "disabledReason": "背包扩容将在后续版本开放"
+        },
+        {
+          "order": 4,
+          "upgradeId": "quick_slot_expansion",
+          "displayName": "随身槽扩容（待开放）",
+          "description": "扩展随身补给槽数量；本阶段仅展示。",
+          "maxLevel": 2,
+          "baseCost": 60,
+          "costIncreasePerLevel": 30,
+          "valuePerLevel": 1.0,
+          "isPlaceholderDisabled": true,
+          "disabledReason": "随身槽扩容将在后续版本开放"
+        }
+      ]
+    }
+  ]
+}

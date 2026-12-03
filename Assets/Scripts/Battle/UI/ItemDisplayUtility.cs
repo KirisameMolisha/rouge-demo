@@ -16,11 +16,11 @@ namespace Rouge.Battle.UI
             switch (category)
             {
                 case ItemCategory.Consumable:
-                    return "消耗品";
+                    return ConfigUITexts.Item.CategoryConsumable;
                 case ItemCategory.BuildProp:
-                    return "构筑道具";
+                    return ConfigUITexts.Item.CategoryBuild;
                 default:
-                    return "战利品";
+                    return ConfigUITexts.Item.CategoryLoot;
             }
         }
 
@@ -29,7 +29,7 @@ namespace Rouge.Battle.UI
         {
             if (item == null)
             {
-                return "未知物品";
+                return ConfigUITexts.Item.Unknown;
             }
 
             if (!string.IsNullOrEmpty(item.displayName))
@@ -37,7 +37,7 @@ namespace Rouge.Battle.UI
                 return item.displayName;
             }
 
-            return string.IsNullOrEmpty(item.name) ? "未知物品" : item.name;
+            return string.IsNullOrEmpty(item.name) ? ConfigUITexts.Item.Unknown : item.name;
         }
 
         /// <summary>使用效果文案；没有效果返回空串（调用方据此隐藏效果行）。</summary>
@@ -52,19 +52,19 @@ namespace Rouge.Battle.UI
             switch (item.effectType)
             {
                 case ConsumableEffectType.HealHp:
-                    return "使用：回复 " + value + " 点生命";
+                    return UIText.Format(ConfigUITexts.Item.EffectHeal, value);
                 case ConsumableEffectType.ReduceCorruption:
-                    return "使用：降低 " + value + " 点腐化";
+                    return UIText.Format(ConfigUITexts.Item.EffectCorruption, value);
                 case ConsumableEffectType.RestoreSanity:
-                    return "使用：回复 " + value + " 点理智";
+                    return UIText.Format(ConfigUITexts.Item.EffectSanity, value);
                 case ConsumableEffectType.Lockpick:
-                    return "使用：消耗 1 个撬锁器打开上锁容器";
+                    return ConfigUITexts.Item.EffectLockpick;
                 case ConsumableEffectType.SmokeBomb:
-                    return "使用：投掷烟雾弹，遮挡敌人视野";
+                    return ConfigUITexts.Item.EffectSmoke;
                 default:
                     if (item.Category == ItemCategory.BuildProp)
                     {
-                        return "构筑道具：具体效果由构筑系统提供";
+                        return ConfigUITexts.Item.EffectBuild;
                     }
 
                     return string.Empty;
@@ -79,13 +79,17 @@ namespace Rouge.Battle.UI
                 return string.Empty;
             }
 
-            return GetCategoryName(item.Category) + " · 占 " + item.SlotSize + " 格 · 价值 " + item.baseValue;
+            return UIText.Format(
+                ConfigUITexts.Item.SummaryFormat,
+                GetCategoryName(item.Category),
+                item.SlotSize,
+                item.baseValue);
         }
 
         /// <summary>堆叠数量文案：1 件不显示数字，避免格子被“×1”占满。</summary>
         public static string BuildCountText(int count)
         {
-            return count > 1 ? "×" + count : string.Empty;
+            return count > 1 ? UIText.Format(ConfigUITexts.Common.Count, count) : string.Empty;
         }
     }
 }

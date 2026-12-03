@@ -1,0 +1,108 @@
+{
+  "generator": "Config/tools/excel_to_json.py",
+  "schemaModule": "Config/tools/config_schema.py",
+  "schemaVersion": 1,
+  "workbook": "Config/Rouge_Config.xlsx",
+  "workbookSha256": "166dcb1769a1ab03dc6af6a818843f52ca6eb593b18590de0d8cc3ba4ee8690d",
+  "jsonFormat": {
+    "sort_keys": false,
+    "ensure_ascii": false,
+    "indent": 2,
+    "newline": "LF"
+  },
+  "tableCount": 13,
+  "totalRows": 241,
+  "tables": [
+    {
+      "file": "items.json",
+      "sheet": "02_物品",
+      "rowCount": 11,
+      "sha256": "c25213a4c5071a659eb543ca279fa75df9883de4b4b9b8d279f77e3bd19def82",
+      "bytes": 9304
+    },
+    {
+      "file": "skills.json",
+      "sheet": "03_技能",
+      "rowCount": 4,
+      "sha256": "73cd5e03868ee04e722c1ca1c7de970a51a3eb86189bbb1849c637ea543b55c7",
+      "bytes": 7105
+    },
+    {
+      "file": "blessings.json",
+      "sheet": "04_赐福",
+      "rowCount": 8,
+      "sha256": "d21bfa944c871c36b349858e9c116fdefdfb6770fe8eca40bcef06fb7c1985fc",
+      "bytes": 4441
+    },
+    {
+      "file": "blessing_pool.json",
+      "sheet": "12_赐福池",
+      "rowCount": 11,
+      "sha256": "0200a5a963a6065ccaab7a17aee9fccbf8af23761c2d0b296e4922157ad228b7",
+      "bytes": 5858
+    },
+    {
+      "file": "corruption_affixes.json",
+      "sheet": "05_腐化词条",
+      "rowCount": 8,
+      "sha256": "18127f7b1124a9831e565a696646ec17d42d05224bc002e3f84bf4422d76e3d9",
+      "bytes": 5020
+    },
+    {
+      "file": "abyss_mutations.json",
+      "sheet": "06_深渊突变",
+      "rowCount": 3,
+      "sha256": "ca4784b485125699b5c10f83982c9103ac637aae2203320cb1cfd3336f11c45a",
+      "bytes": 2849
+    },
+    {
+      "file": "loot_containers.json",
+      "sheet": "07_搜刮容器",
+      "rowCount": 3,
+      "sha256": "ddaa8c9d739045b7b4af76e283823f168091b891d33e48bd36c3201a5d821460",
+      "bytes": 6967
+    },
+    {
+      "file": "hub_economy.json",
+      "sheet": "08_据点经济",
+      "rowCount": 1,
+      "sha256": "48afd3812c39da72694805e7b9e0c4adb0d389bef30799c76d90d687a41d3010",
+      "bytes": 3659
+    },
+    {
+      "file": "inventory_config.json",
+      "sheet": "09_背包配置",
+      "rowCount": 1,
+      "sha256": "1918d7f1d1db42d0da611e57014852f09d8363b5a34c287be79d19a799303952",
+      "bytes": 1314
+    },
+    {
+      "file": "enemies.json",
+      "sheet": "10_敌人",
+      "rowCount": 3,
+      "sha256": "2f3a6c7aa53fe1ee2e628508336a60d6a3a88e0cdcd2e894b22711c12c9b0856",
+      "bytes": 5193
+    },
+    {
+      "file": "skill_tree.json",
+      "sheet": "11_技能树节点",
+      "rowCount": 20,
+      "sha256": "4e3e24615757c84ac3324258d49b58b6e6dde369ebf8e8280d1bcaf1d6658e2d",
+      "bytes": 13740
+    },
+    {
+      "file": "global_constants.json",
+      "sheet": "13_全局常量",
+      "rowCount": 41,
+      "sha256": "2363620793fea2e3be57a5a6f0c2347486e43aeac8be55a9d8e10cc26c78ddd5",
+      "bytes": 13556
+    },
+    {
+      "file": "ui_texts.json",
+      "sheet": "14_UI文案",
+      "rowCount": 127,
+      "sha256": "2cbf1dd05a9b080618e9532ccf49d0bde1cfdf6ac5e55d15782d3e714357a790",
+      "bytes": 27116
+    }
+  ]
+}

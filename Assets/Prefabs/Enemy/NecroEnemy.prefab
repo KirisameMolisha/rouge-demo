@@ -319,6 +319,7 @@ MonoBehaviour:
     returnHomeSpeedMultiplier: 1
     returnHomeTimeout: 20
     killCorruptionDelta: 4
+  enemyDefinition: {fileID: 11400000, guid: 43d2df6e75eab054197c3048e78ea29e, type: 2}
   motor: {fileID: 0}
   view: {fileID: 0}
   health: {fileID: 0}

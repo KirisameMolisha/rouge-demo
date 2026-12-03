@@ -887,7 +887,9 @@ namespace Rouge.EditorTools
             // 唯一出口按钮文案按设计切成「返回据点」（据点不可加载时才回退「返回主菜单」）。
             // 这里断言「仍只有一个按钮 + 文案与 CanReturnToHub 一致」，而不是写死旧文案。
             bool canReturnToHub = panel != null && panel.CanReturnToHub;
-            string expectedLabel = canReturnToHub ? "返回据点" : "返回主菜单";
+            string expectedLabel = canReturnToHub
+                ? ConfigUITexts.Outcome.ReturnHub
+                : ConfigUITexts.Outcome.ReturnMenu;
             Check("33.singleReturnButton", buttons.Length == 1 && label == expectedLabel,
                 "buttons=" + buttons.Length + " label=" + label + " expected=" + expectedLabel
                 + " canReturnToHub=" + canReturnToHub);
@@ -899,7 +901,9 @@ namespace Rouge.EditorTools
             TextMeshProUGUI[] texts = panel.GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
             {
-                if (texts[i] != null && (texts[i].text == "返回主菜单" || texts[i].text == "返回据点"))
+                if (texts[i] != null
+                    && (texts[i].text == ConfigUITexts.Outcome.ReturnMenu
+                        || texts[i].text == ConfigUITexts.Outcome.ReturnHub))
                 {
                     return texts[i].text;
                 }

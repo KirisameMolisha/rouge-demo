@@ -1,4 +1,5 @@
 using System;
+using Rouge.Core.Data;
 using Rouge.UI;
 using TMPro;
 using UnityEngine;
@@ -52,13 +53,13 @@ namespace Rouge.Battle.UI
 
         [Header("默认文案")]
         [Tooltip("未传 title 时的兜底标题。")]
-        [SerializeField] private string defaultTitle = "确认";
+        [SerializeField] private string defaultTitle = ConfigUITexts.Common.Confirm;
 
         [Tooltip("未传 confirmLabel 时的兜底按钮文案。")]
-        [SerializeField] private string defaultConfirmLabel = "确认";
+        [SerializeField] private string defaultConfirmLabel = ConfigUITexts.Common.Confirm;
 
         [Tooltip("未传 cancelLabel 时的兜底按钮文案。")]
-        [SerializeField] private string defaultCancelLabel = "取消";
+        [SerializeField] private string defaultCancelLabel = ConfigUITexts.Common.Cancel;
 
         [Header("行为")]
         [Tooltip("返回键（Esc）是否等同「取消」。")]

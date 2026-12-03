@@ -1,6 +1,7 @@
 using System;
 using Rouge.Battle.Extraction;
 using Rouge.Battle.Run;
+using Rouge.Core.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -69,11 +70,11 @@ namespace Rouge.Battle.UI
         // ───────────────────────────── 序列化：样式与行为 ─────────────────────────────
 
         [Header("文案")]
-        [SerializeField] private string countdownFormat = "剩余 {0:0.0} 秒";
-        [SerializeField] private string progressFormat = "{0}%";
-        [SerializeField] private string interruptMessageFormat = "撤离读条已中断！";
-        [SerializeField] private string corruptionFormat = "腐化 {0} / 100";
-        [SerializeField] private string sanityFormat = "理智 {0} / 100";
+        [SerializeField] private string countdownFormat = ConfigUITexts.Extraction.CountdownFormat;
+        [SerializeField] private string progressFormat = ConfigUITexts.Common.PercentFormat;
+        [SerializeField] private string interruptMessageFormat = ConfigUITexts.Extraction.Interrupted;
+        [SerializeField] private string corruptionFormat = ConfigUITexts.Hud.CorruptionFormat;
+        [SerializeField] private string sanityFormat = ConfigUITexts.Hud.SanityFormat;
 
         [Tooltip("中断红字是否追加具体原因（受到伤害 / 离开了撤离区域 …）。")]
         [SerializeField] private bool appendInterruptReason = true;
@@ -270,7 +271,7 @@ namespace Rouge.Battle.UI
 
             if (hintText != null)
             {
-                hintText.text = "（" + point.ChannelHint + "）";
+                hintText.text = UIText.Format(ConfigUITexts.Common.Parenthesized, point.ChannelHint);
             }
 
             if (progressFill != null)
@@ -281,12 +282,12 @@ namespace Rouge.Battle.UI
 
             if (progressText != null)
             {
-                progressText.text = string.Format(progressFormat, Mathf.RoundToInt(progress * 100f));
+                progressText.text = UIText.Format(progressFormat, Mathf.RoundToInt(progress * 100f));
             }
 
             if (countdownText != null)
             {
-                countdownText.text = string.Format(countdownFormat, Mathf.Max(0f, point.ChannelRemaining));
+                countdownText.text = UIText.Format(countdownFormat, Mathf.Max(0f, point.ChannelRemaining));
             }
         }
 
@@ -306,7 +307,9 @@ namespace Rouge.Battle.UI
             {
                 interruptText.color = interruptColor;
                 interruptText.text = appendInterruptReason
-                    ? interruptMessageFormat + "（" + ExtractionPoint.DescribeInterruptReason(reason) + "）"
+                    ? UIText.Format(
+                        ConfigUITexts.Extraction.InterruptedWithReason,
+                        ExtractionPoint.DescribeInterruptReason(reason))
                     : interruptMessageFormat;
             }
 
@@ -407,13 +410,13 @@ namespace Rouge.Battle.UI
         {
             if (corruptionText != null)
             {
-                corruptionText.text = string.Format(corruptionFormat, corruption);
+                corruptionText.text = UIText.Format(corruptionFormat, corruption);
                 corruptionText.color = corruption >= dangerHigh ? dangerColor : safeColor;
             }
 
             if (sanityText != null)
             {
-                sanityText.text = string.Format(sanityFormat, sanity);
+                sanityText.text = UIText.Format(sanityFormat, sanity);
                 sanityText.color = sanity <= dangerLow ? dangerColor : safeColor;
             }
         }
@@ -604,11 +607,11 @@ namespace Rouge.Battle.UI
 
             corruptionText = CreateText("Corruption", axesRoot.transform, 20, TextAlignmentOptions.Right,
                 new Vector2(-118f, -6f), new Vector2(236f, 28f), new Vector2(0.5f, 1f));
-            corruptionText.text = string.Format(corruptionFormat, 0);
+            corruptionText.text = UIText.Format(corruptionFormat, 0);
 
             sanityText = CreateText("Sanity", axesRoot.transform, 20, TextAlignmentOptions.Right,
                 new Vector2(-118f, -38f), new Vector2(236f, 28f), new Vector2(0.5f, 1f));
-            sanityText.text = string.Format(sanityFormat, 100);
+            sanityText.text = UIText.Format(sanityFormat, 100);
 
             HideChannelPanel();
             HideInterrupt();
