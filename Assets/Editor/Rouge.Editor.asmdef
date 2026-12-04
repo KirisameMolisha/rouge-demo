@@ -2,7 +2,11 @@
     "name": "Rouge.Editor",
     "rootNamespace": "Rouge.Editor",
     "references": [
-        "Rouge.Runtime"
+        "Rouge.Runtime",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "Cinemachine",
+        "Unity.Nuget.Newtonsoft-Json"
     ],
     "includePlatforms": [
         "Editor"
