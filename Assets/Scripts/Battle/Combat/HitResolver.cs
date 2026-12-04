@@ -192,10 +192,18 @@ namespace Rouge.Battle.Combat
 
                 if (filterByAngle)
                 {
-                    Vector2 toTarget = (Vector2)collider.bounds.center - center;
-                    if (toTarget.sqrMagnitude > 0.000001f && Vector2.Dot(toTarget.normalized, aimDirection) < cosHalf)
+                    // 贴身豁免：本体已位于目标碰撞体内时方向向量退化（贴到重合时 aimDirection 可能
+                    // 落到任意方向甚至反向），角度判定不再有意义；否则会出现「越贴近越打不中」。
+                    if (!collider.OverlapPoint(transform.position))
                     {
-                        continue;
+                        // 角度过滤以「本体位置」为原点：ForwardOffset 只用于命中圆心的前移补偿。
+                        // 若用前移后的圆心算角度，目标贴身时 toTarget 会反向（dot≈-1），
+                        // 导致越贴近越打不中；扇形方向语义仍以本体到目标的方向为准。
+                        Vector2 toTarget = (Vector2)collider.bounds.center - (Vector2)transform.position;
+                        if (toTarget.sqrMagnitude > 0.000001f && Vector2.Dot(toTarget.normalized, aimDirection) < cosHalf)
+                        {
+                            continue;
+                        }
                     }
                 }
 

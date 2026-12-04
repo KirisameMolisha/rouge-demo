@@ -19,7 +19,7 @@ MonoBehaviour:
   sanatoriumCost: 1
   sanatoriumDurationRuns: 2
   sanatoriumSanityGain: 1
-  sanatoriumCorruptionReduce: 1
+  sanatoriumCorruptionReduce: 30
   debtRepayRatio: 0.5
   workshopUpgrades:
   - id: max_hp

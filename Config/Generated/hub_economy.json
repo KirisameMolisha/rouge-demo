@@ -78,7 +78,7 @@
       "sanatoriumCost": 1,
       "sanatoriumDurationRuns": 2,
       "sanatoriumSanityGain": 1,
-      "sanatoriumCorruptionReduce": 1,
+      "sanatoriumCorruptionReduce": 30,
       "debtRepayRatio": 0.5,
       "assetPath": "Assets/ScriptableObjects/Configs/HubEconomy_Default.asset",
       "workshopUpgrades": [

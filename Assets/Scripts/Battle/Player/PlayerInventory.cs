@@ -4,6 +4,7 @@ using UnityEngine;
 using Rouge.Battle.Combat;
 using Rouge.Battle.Inventory;
 using Rouge.Battle.Loot;
+using Rouge.Battle.Run;
 using Rouge.Core.Data;
 
 namespace Rouge.Battle.Player
@@ -28,8 +29,13 @@ namespace Rouge.Battle.Player
         [Tooltip("占格 Build 家族目录；留空时回退到 BuildCatalogSO.Active（探针 / 测试注入用）。目录缺失时只做普通放置，不融合。")]
         [SerializeField] private BuildCatalogSO buildCatalog;
 
+        [Header("双轴（腐化 / 理智）")]
+        [Tooltip("腐化 / 理智双轴；留空时回退到场景内的 RunAxesController.Active（测试可用 SetRunAxesService 注入）。")]
+        [SerializeField] private RunAxesController runAxes;
+
         private static readonly List<PlayerInventory> s_activeInventories = new List<PlayerInventory>();
 
+        private IRunAxesService _injectedRunAxes;
         private InventoryModel _inventory;
         private bool _runtimeConfigCreated;
         private bool _fallbackConfigLogged;
@@ -75,8 +81,11 @@ namespace Rouge.Battle.Player
         /// <summary>成功拾取到物品（供 HUD 飘字 / 音效使用）。</summary>
         public event Action<ItemDefinitionSO> ItemCollected;
 
-        /// <summary>随身槽消耗品被成功使用（数量已扣除，效果已结算）。</summary>
-        public event Action<ItemDefinitionSO> ConsumableUsed;
+        /// <summary>
+        /// 随身槽消耗品被成功使用（数量已扣除，效果已结算）。第二参数带实际生效量，
+        /// 供 HUD 区分「真正降了 N 点」与「已到永久腐化基底、无法再降」。
+        /// </summary>
+        public event Action<ItemDefinitionSO, ConsumableUseResult> ConsumableUsed;
 
         /// <summary>Build 融合成功（参数：背包内融合前的道具，融合后的高一级道具）；每次融合只触发一次。</summary>
         public event Action<ItemDefinitionSO, ItemDefinitionSO> BuildFused;
@@ -88,6 +97,18 @@ namespace Rouge.Battle.Player
         public void SetBuildCatalog(BuildCatalogSO catalog)
         {
             buildCatalog = catalog;
+        }
+
+        /// <summary>
+        /// 当前生效的双轴服务：测试注入 &gt; 检视器引用 &gt; 场景 <see cref="RunAxesController.Active"/> &gt; 场景内其它实现。
+        /// 腐化类消耗品（净血药剂等）经此降低腐化。
+        /// </summary>
+        public IRunAxesService RunAxesService { get { return ResolveRunAxesService(); } }
+
+        /// <summary>测试 / 探针注入双轴服务（等价于在检视器里给 runAxes 拖引用）。</summary>
+        public void SetRunAxesService(IRunAxesService service)
+        {
+            _injectedRunAxes = service;
         }
 
         /// <summary>
@@ -344,29 +365,30 @@ namespace Rouge.Battle.Player
             EnsureInventory();
 
             ItemDefinitionSO usedItem = null;
+            ConsumableUseResult result = ConsumableUseResult.None;
             bool used = _inventory.TryUseQuickSlot(item =>
             {
                 usedItem = item;
-                ApplyConsumableEffect(item);
+                result = ApplyConsumableEffect(item);
             });
 
             if (used && usedItem != null)
             {
-                ConsumableUsed?.Invoke(usedItem);
+                ConsumableUsed?.Invoke(usedItem, result);
             }
 
             return used;
         }
 
         /// <summary>
-        /// 结算一个消耗品效果。目前只正式实现 HealHp；其余类型为占位（Placeholder）安全处理，
-        /// 只记录日志不抛异常，等后续系统（腐化 / 理智 / 撬锁 / 烟雾弹）落地后再替换。
+        /// 结算一个消耗品效果并返回实际生效量。HealHp 与 ReduceCorruption 已正式实现，其余类型仍为占位
+        /// （Placeholder）安全处理，只记录日志不抛异常。
         /// </summary>
-        public void ApplyConsumableEffect(ItemDefinitionSO item)
+        public ConsumableUseResult ApplyConsumableEffect(ItemDefinitionSO item)
         {
             if (item == null)
             {
-                return;
+                return ConsumableUseResult.None;
             }
 
             switch (item.effectType)
@@ -374,23 +396,66 @@ namespace Rouge.Battle.Player
                 case ConsumableEffectType.HealHp:
                 {
                     int healAmount = Mathf.RoundToInt(item.HealAmount);
+                    int applied = 0;
+
                     if (health != null && healAmount > 0)
                     {
+                        int before = health.CurrentHp;
                         health.Heal(healAmount);
+                        applied = Mathf.Max(0, health.CurrentHp - before);
                     }
 
-                    break;
+                    return new ConsumableUseResult(item, item.effectType, healAmount, applied, applied > 0);
                 }
+
+                case ConsumableEffectType.ReduceCorruption:
+                    return ApplyCorruptionReduction(item);
 
                 case ConsumableEffectType.None:
                     Debug.Log("[PlayerInventory] 消耗品「" + item.displayName + "」的 effectType 为 None，仅扣除数量、无实际效果。");
-                    break;
+                    return new ConsumableUseResult(item, item.effectType, 0, 0, false);
 
                 default:
                     Debug.Log("[Placeholder] 消耗品「" + item.displayName + "」的效果 " + item.effectType +
                               " 尚未实现，已安全忽略（数量已按使用规则扣除 1 个）。");
-                    break;
+                    return new ConsumableUseResult(item, item.effectType, 0, 0, false);
             }
+        }
+
+        /// <summary>
+        /// 降低腐化：把配置值取负交给 <see cref="IRunAxesService.AddCorruption"/>，由服务自身收敛到
+        /// [永久腐化基底, 100]，因此不会把腐化压到基底以下、也不会出现负值。
+        /// 实际降幅用「调用前后差值」计算，供 HUD 提示真实生效量。
+        /// </summary>
+        private ConsumableUseResult ApplyCorruptionReduction(ItemDefinitionSO item)
+        {
+            int requested = Mathf.Max(0, item.effectValue);
+            if (requested <= 0)
+            {
+                Debug.Log("[PlayerInventory] 消耗品「" + item.displayName + "」的 ReduceCorruption 数值为 " +
+                          item.effectValue + "，视为无效配置（数量已扣除 1 个）。");
+                return new ConsumableUseResult(item, item.effectType, 0, 0, false);
+            }
+
+            IRunAxesService axes = ResolveRunAxesService();
+            if (axes == null)
+            {
+                Debug.LogWarning("[PlayerInventory] 消耗品「" + item.displayName +
+                                 "」需要 IRunAxesService，但场景内未找到 RunAxesController，腐化未变化（数量已扣除 1 个）。");
+                return new ConsumableUseResult(item, item.effectType, requested, 0, false);
+            }
+
+            int before = axes.Corruption;
+            axes.AddCorruption(-requested);
+            int applied = Mathf.Clamp(before - axes.Corruption, 0, requested);
+
+            if (applied <= 0)
+            {
+                Debug.Log("[PlayerInventory] 消耗品「" + item.displayName + "」未降低腐化：当前 " + before +
+                          " 已处于永久腐化基底 " + axes.PermanentCorruptionFloor + "（数量仍已扣除 1 个）。");
+            }
+
+            return new ConsumableUseResult(item, item.effectType, requested, applied, applied > 0);
         }
 
         // ───────────────────────────── 内部 ─────────────────────────────
@@ -399,6 +464,40 @@ namespace Rouge.Battle.Player
         private BuildCatalogSO ResolveBuildCatalog()
         {
             return buildCatalog != null ? buildCatalog : BuildCatalogSO.Active;
+        }
+
+        /// <summary>
+        /// 双轴服务解析：测试注入 &gt; 检视器引用 &gt; <see cref="RunAxesController.Active"/> &gt; 场景内任意实现。
+        /// 最后一档只在未走正常初始化流程的测试 / 探针场景里兜底，正常战斗场景命中 Active。
+        /// </summary>
+        private IRunAxesService ResolveRunAxesService()
+        {
+            if (_injectedRunAxes != null)
+            {
+                return _injectedRunAxes;
+            }
+
+            if (runAxes != null)
+            {
+                return runAxes;
+            }
+
+            if (RunAxesController.Active != null)
+            {
+                return RunAxesController.Active;
+            }
+
+            MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>(true);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                IRunAxesService candidate = behaviours[i] as IRunAxesService;
+                if (candidate != null)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
         }
 
         private void EnsureInventory()

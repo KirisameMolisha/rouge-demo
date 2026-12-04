@@ -46,6 +46,12 @@ namespace Rouge.Battle.UI
         private const string AbilityQKeyLabel = ConfigUITexts.Hud.SkillQKey;
         private const string AbilityEKeyLabel = ConfigUITexts.Hud.SkillEKey;
 
+        /// <summary>
+        /// 腐化已处于永久腐化基底、药剂无法再降低时的中性提示。
+        /// 仅为一条兜底反馈，不进共享配置表（避免为单条 Canvas 提示改动 xlsx / 生成常量与其条数断言）。
+        /// </summary>
+        private const string CorruptionFloorToast = "腐化已无可降低";
+
         /// <summary>双轴未接入真实系统时的中性文案：不再伪造「理智 100%」这类看起来像真实数据的占位数值。</summary>
         public const string SanityPlaceholderLabel = ConfigUITexts.Hud.SanityPlaceholder;
 
@@ -848,7 +854,7 @@ namespace Rouge.Battle.UI
             RefreshWeightWarning();
         }
 
-        private void HandleConsumableUsed(ItemDefinitionSO item)
+        private void HandleConsumableUsed(ItemDefinitionSO item, ConsumableUseResult result)
         {
             if (item == null)
             {
@@ -876,9 +882,20 @@ namespace Rouge.Battle.UI
 
                     break;
                 case ConsumableEffectType.ReduceCorruption:
-                    message = item.effectValue > 0
-                        ? UIText.Format(ConfigUITexts.Hud.UseItemCorruption, name, item.effectValue)
-                        : UIText.Format(ConfigUITexts.Hud.UseItem, name);
+                    if (item.effectValue <= 0)
+                    {
+                        message = UIText.Format(ConfigUITexts.Hud.UseItem, name);
+                    }
+                    else if (result.AppliedDelta > 0)
+                    {
+                        // 只提示真实生效量：被永久腐化基底截断时显示实际降幅，而不是配置值。
+                        message = UIText.Format(ConfigUITexts.Hud.UseItemCorruption, name, result.AppliedDelta);
+                    }
+                    else
+                    {
+                        message = CorruptionFloorToast;
+                    }
+
                     break;
                 case ConsumableEffectType.RestoreSanity:
                     message = item.effectValue > 0

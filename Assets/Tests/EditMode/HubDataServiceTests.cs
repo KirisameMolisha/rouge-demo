@@ -502,7 +502,8 @@ namespace Rouge.Tests
             Assert.AreEqual(MercenaryStatus.Recovering, joanna.status);
             Assert.AreEqual(2, joanna.recoveryRunsRemaining);
             Assert.AreEqual(51, joanna.sanity);
-            Assert.AreEqual(39, joanna.corruption);
+            // 40 - 30 = 10，正好落在该用例设置 permanentCorruptionFloor = 10 上：同时验证 −30 与基底钳制。
+            Assert.AreEqual(10, joanna.corruption);
 
             HubOperationResult again = _hub.SendToSanatorium(SaveConstants.DefaultStarterMercenaryId);
             Assert.IsFalse(again.Success);
@@ -771,7 +772,7 @@ namespace Rouge.Tests
             economy.sanatoriumCost = 1;
             economy.sanatoriumDurationRuns = 2;
             economy.sanatoriumSanityGain = 1;
-            economy.sanatoriumCorruptionReduce = 1;
+            economy.sanatoriumCorruptionReduce = 30;
             economy.debtRepayRatio = 0.5f;
             economy.workshopUpgrades = HubEconomyConfigSO.CreateDefaultUpgrades();
             _createdObjects.Add(economy);

@@ -3,7 +3,7 @@
   "schemaModule": "Config/tools/config_schema.py",
   "schemaVersion": 1,
   "workbook": "Config/Rouge_Config.xlsx",
-  "workbookSha256": "8c37c0fee2bfd030ec648e545001558626d5289582d830f60ce649fd1f7409cf",
+  "workbookSha256": "5c2e38ef2eb1e38edae271af3d14e45c001ebc5bb50265f201044951135564f0",
   "jsonFormat": {
     "sort_keys": false,
     "ensure_ascii": false,
@@ -66,8 +66,8 @@
       "file": "hub_economy.json",
       "sheet": "08_据点经济",
       "rowCount": 1,
-      "sha256": "24249ee2b5c243108fd647e089a85a42efd116972deb9160a528e50b41a3353d",
-      "bytes": 3608
+      "sha256": "a77b86d784f692995fa58c45810e25512e1e09657d38556ef52f2a3cd7111d02",
+      "bytes": 3609
     },
     {
       "file": "inventory_config.json",
