@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -63,3 +64,4 @@ namespace Rouge.EditorTools
 
     // regression-check: 2026-11-30 23:0x 域重载回归触发点（仅注释，可长期保留）
 }
+#endif

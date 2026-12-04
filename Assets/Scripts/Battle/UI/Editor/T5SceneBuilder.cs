@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using Rouge.Battle.EnemySystem;
 using Rouge.Battle.Loot;
@@ -2108,3 +2109,4 @@ namespace Rouge.EditorTools
         }
     }
 }
+#endif

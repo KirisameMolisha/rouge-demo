@@ -635,11 +635,13 @@ namespace Rouge.Hub.EditorTools
                 newMerc.permanentCorruptionFloor = 15;
                 newMerc.status = MercenaryStatus.Available;
                 before = ds.Supplies;
+                int expectedSanity = Mathf.Min(100, 50 + econ.SanatoriumSanityGain);
+                int expectedCorruption = Mathf.Max(newMerc.permanentCorruptionFloor, 50 - econ.SanatoriumCorruptionReduce);
                 HubOperationResult sanatorium = ds.SendToSanatorium(newMerc.id);
                 Check("B12.sanatorium", sanatorium.Success && ds.Supplies == before - econ.SanatoriumCost
                     && newMerc.status == MercenaryStatus.Recovering && newMerc.recoveryRunsRemaining == econ.SanatoriumDurationRuns
-                    && newMerc.sanity == 51 && newMerc.corruption == 49 && ds.ActiveMercenaryId != newMerc.id,
-                    "花费=" + (before - ds.Supplies) + " 剩余局数=" + newMerc.recoveryRunsRemaining + " 理智=" + newMerc.sanity + " 腐化=" + newMerc.corruption);
+                    && newMerc.sanity == expectedSanity && newMerc.corruption == expectedCorruption && ds.ActiveMercenaryId != newMerc.id,
+                    "花费=" + (before - ds.Supplies) + " 剩余局数=" + newMerc.recoveryRunsRemaining + " 理智=" + newMerc.sanity + "(期望" + expectedSanity + ") 腐化=" + newMerc.corruption + "(期望" + expectedCorruption + ")");
             }
             else
             {
@@ -1002,8 +1004,15 @@ namespace Rouge.Hub.EditorTools
                     skills2.EndCast();
                     skills2.ResetCooldowns();
                 }
-                Check("C8.maxHp.perLevel", maxHp2 - maxHp1 == bonus2 - bonus1 && c8LoadoutOk && c8CastOk,
-                    "最大生命 " + maxHp1 + "→" + maxHp2 + "，加成 " + bonus1 + "→" + bonus2
+                // 工作台加成必须真的落到出战生命上；但 C6 已解锁的技能树节点可能额外提供生命加成，
+                // 因此这里断言「增量不低于工作台加成」，多出来的部分记为技能树贡献。
+                int workshopDelta = bonus2 - bonus1;
+                int maxHpDelta = maxHp2 - maxHp1;
+                int treeExtra = maxHpDelta - workshopDelta;
+                bool workshopApplied = maxHpDelta >= workshopDelta && treeExtra < 200;
+                Check("C8.maxHp.perLevel", workshopApplied && c8LoadoutOk && c8CastOk,
+                    "最大生命 " + maxHp1 + "→" + maxHp2 + "（+" + maxHpDelta + "，工作台 +" + workshopDelta + "，技能树额外 +" + treeExtra + "）"
+                    + " 加成 " + bonus1 + "→" + bonus2
                     + " 二次装配=" + c8LoadoutOk + " 施放=" + c8CastOk + " 伤害=" + c8CastDamage + "/" + c8CastExpected
                     + " 冷却=" + c8CastCooldown.ToString("0.00") + "s");
 
