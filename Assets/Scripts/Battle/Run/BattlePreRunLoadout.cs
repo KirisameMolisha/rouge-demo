@@ -325,12 +325,18 @@ namespace Rouge.Battle.Run
 
         private void ApplySkillSlot(PlayerSkillController skills, int slot, string skillId, bool isQSkill)
         {
-            // 技能树运行期间：槽位严格由技能树决定。未解锁（或技能定义解析失败）一律清空槽位，
-            // 不再回退到预制体 Inspector 的默认技能——圣光斩 / 光切已不再是默认解锁技能。
-            // 无技能树服务（无据点载荷直启 battle.unity 的旧探针）时保持旧行为：沿用预制体默认。
+            // task-122：空槽是合法状态。新档 Q/E 默认未装配，这里必须把预制体 Inspector 里的
+            // 旧默认技能显式清掉，否则「空槽」出击仍会带着圣光斩 / 光切，解锁链条形同虚设。
+            // 技能树运行期间：槽位严格由技能树决定，未解锁（或技能定义解析失败）一律清空。
+            if (string.IsNullOrEmpty(skillId))
+            {
+                skills.ClearSlotDefinition(slot);
+                return;
+            }
+
             PlayerSkillTreeService skillTree = PlayerSkillTreeService.Active;
             bool skillTreeActive = skillTree != null && skillTree.IsInitialized;
-            SkillDefinitionSO definition = string.IsNullOrEmpty(skillId) ? null : BattleDefinitionLookup.FindSkill(skillId);
+            SkillDefinitionSO definition = BattleDefinitionLookup.FindSkill(skillId);
 
             if (skillTreeActive)
             {
@@ -338,7 +344,7 @@ namespace Rouge.Battle.Run
                 {
                     skills.ClearSlotDefinition(slot);
                     Debug.LogWarning(
-                        "[BattlePreRunLoadout] 技能「" + (skillId ?? string.Empty) +
+                        "[BattlePreRunLoadout] 技能「" + skillId +
                         "」未在技能树解锁（或无法解析），槽位 " + slot + " 已清空；" +
                         "请在技能树中先解锁对应节点，再通过 TryEquipUnlockedSkill 装配。");
                     return;
@@ -348,9 +354,11 @@ namespace Rouge.Battle.Run
             }
             else
             {
+                // 兜底：无技能树服务时仍不回退预制体默认；解析不到定义就清空为空槽。
                 if (definition == null)
                 {
-                    Debug.LogWarning("[BattlePreRunLoadout] 未找到技能定义「" + skillId + "」，槽位 " + slot + " 保持预制体默认。");
+                    skills.ClearSlotDefinition(slot);
+                    Debug.LogWarning("[BattlePreRunLoadout] 未找到技能定义「" + skillId + "」，槽位 " + slot + " 已清空（不回退预制体默认）。");
                     return;
                 }
 

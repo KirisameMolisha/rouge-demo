@@ -519,13 +519,14 @@ namespace Rouge.Save
         public string classId = string.Empty;
 
         /// <summary>
-        /// 战前配装的 Q 技能 id（v3 新增，跨局保存）；空值由 Sanitize 回退到默认技能。
-        /// 是否存在于全局技能池由据点服务（HubDataService）校验，模型层只做 id 清洗。
+        /// 战前配装的 Q 技能 id（v3 新增，跨局保存）。新档默认空槽（空串）：
+        /// GDD 只允许装配「已解锁」技能，圣光斩 / 光切必须先在技能树解锁，不能再当新档默认。
+        /// 是否存在于全局技能池 / 是否已解锁由据点服务（HubDataService）校验，模型层只做 id 清洗。
         /// </summary>
-        public string equippedQSkillId = SaveConstants.DefaultQSkillId;
+        public string equippedQSkillId = string.Empty;
 
-        /// <summary>战前配装的 E 技能 id（v3 新增，跨局保存）；空值由 Sanitize 回退到默认技能。</summary>
-        public string equippedESkillId = SaveConstants.DefaultESkillId;
+        /// <summary>战前配装的 E 技能 id（v3 新增，跨局保存）。新档默认空槽（空串）。</summary>
+        public string equippedESkillId = string.Empty;
 
         public int level = 1;
         public int experience;
@@ -628,9 +629,13 @@ namespace Rouge.Save
 
             classId = SaveModelUtility.TrimId(classId);
 
-            // v3：Q/E 配装跨局保存；旧档缺字段（null）或空串时回退默认技能，避免局内技能槽为空。
-            equippedQSkillId = SaveModelUtility.TrimIdOrDefault(equippedQSkillId, SaveConstants.DefaultQSkillId);
-            equippedESkillId = SaveModelUtility.TrimIdOrDefault(equippedESkillId, SaveConstants.DefaultESkillId);
+            // v3：Q/E 配装跨局保存。口径（GDD v3.1:403）：只允许装配「已解锁」技能，因此新档默认空槽；
+            // 这里只清洗 id，不再回退默认技能——否则空槽会被强行塞回圣光斩 / 光切，
+            // 让技能树 u23 / u9 的解锁链条失去意义（这正是本次修复要消除的旧行为）。
+            // 旧档兼容：v2→v3 迁移（SaveMigration.MigrateSlotV2ToV3）会为缺字段的旧档补写默认技能，
+            // 已进入 v3+ 的存档若玩家清空过槽位，则保持空槽，不被重新灌入默认值。
+            equippedQSkillId = SaveModelUtility.TrimId(equippedQSkillId);
+            equippedESkillId = SaveModelUtility.TrimId(equippedESkillId);
 
             level = Mathf.Max(1, level);
             experience = Mathf.Max(0, experience);

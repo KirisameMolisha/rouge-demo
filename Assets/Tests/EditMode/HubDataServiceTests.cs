@@ -26,6 +26,7 @@ namespace Rouge.Tests
         private const string RelicId = "item_corrupted_relic";
         private const string UnknownItemId = "item_unknown_definition";
         private const string ExtraSkillId = "skill_q_test_thrust";
+        private const string ExtraESkillId = "skill_e_test_guard";
 
         private readonly List<Object> _createdObjects = new List<Object>();
 
@@ -60,7 +61,7 @@ namespace Rouge.Tests
                 _economy,
                 ResolveItem,
                 _inventoryConfig,
-                new[] { SaveConstants.DefaultQSkillId, SaveConstants.DefaultESkillId, ExtraSkillId },
+                new[] { SaveConstants.DefaultQSkillId, SaveConstants.DefaultESkillId, ExtraSkillId, ExtraESkillId },
                 20240101);
         }
 
@@ -119,8 +120,9 @@ namespace Rouge.Tests
             Assert.AreEqual(0, joanna.corruption);
             Assert.AreEqual(100, joanna.sanity);
             Assert.AreEqual(MercenaryStatus.Available, joanna.status);
-            Assert.AreEqual(SaveConstants.DefaultQSkillId, joanna.equippedQSkillId);
-            Assert.AreEqual(SaveConstants.DefaultESkillId, joanna.equippedESkillId);
+            // task-122：新档 Q/E 为空槽，不再预装光切 / 圣光斩。
+            Assert.AreEqual(string.Empty, joanna.equippedQSkillId);
+            Assert.AreEqual(string.Empty, joanna.equippedESkillId);
             Assert.IsTrue(_hub.Hub.isSeeded);
             Assert.GreaterOrEqual(changedCount, 2, "LoadSlot 与播种落盘都应触发 Changed。");
         }
@@ -483,6 +485,35 @@ namespace Rouge.Tests
         }
 
         [Test]
+        public void LegacyDeadMercenary_CanBeCleanedUpIdempotently()
+        {
+            _hub.LoadSlot(0);
+            _hub.EnsureSeeded();
+
+            SaveMercenary joanna = _hub.GetMercenary(SaveConstants.DefaultStarterMercenaryId);
+            joanna.status = MercenaryStatus.Dead;
+            Assert.IsTrue(_hub.Save().Success);
+
+            HubOperationResult dismissed = _hub.DismissMercenary(SaveConstants.DefaultStarterMercenaryId);
+            Assert.IsTrue(dismissed.Success, "M7：旧档真死佣兵允许直接清理名册。" + dismissed.Message);
+            Assert.AreEqual(0, _hub.Mercenaries.Count);
+
+            HubOperationResult again = _hub.PurgeMercenary(SaveConstants.DefaultStarterMercenaryId);
+            Assert.IsTrue(again.Success, "M7：名册已无该佣兵时应幂等成功。");
+            Assert.AreEqual(0, _hub.Mercenaries.Count);
+
+            HubRecruitResult recruited = _hub.RecruitMercenary();
+            Assert.IsTrue(recruited.Success, recruited.Message);
+            SaveMercenary dead = _hub.GetMercenary(recruited.MercenaryId);
+            dead.status = MercenaryStatus.Dead;
+            Assert.IsTrue(_hub.Save().Success);
+
+            HubOperationResult purged = _hub.PurgeMercenary(recruited.MercenaryId);
+            Assert.IsTrue(purged.Success, "M7：真死应可走除名路径。" + purged.Message);
+            Assert.IsNull(_hub.GetMercenary(recruited.MercenaryId));
+        }
+
+        [Test]
         public void SendToSanatorium_Charges_RecoversStats_AndBlocksSecondTime()
         {
             _hub.LoadSlot(0);
@@ -596,27 +627,70 @@ namespace Rouge.Tests
             HubOperationResult ok = _hub.AssignSkills(
                 SaveConstants.DefaultStarterMercenaryId,
                 ExtraSkillId,
-                SaveConstants.DefaultESkillId);
+                ExtraESkillId);
             Assert.IsTrue(ok.Success, ok.Message);
 
             HubOperationResult unknown = _hub.AssignSkills(
                 SaveConstants.DefaultStarterMercenaryId,
                 "skill_q_not_in_pool",
-                SaveConstants.DefaultESkillId);
+                ExtraESkillId);
             Assert.IsFalse(unknown.Success);
             Assert.AreEqual(HubError.InvalidArgument, unknown.Error);
 
             HubOperationResult empty = _hub.AssignSkills(
                 SaveConstants.DefaultStarterMercenaryId,
                 string.Empty,
-                SaveConstants.DefaultESkillId);
+                ExtraESkillId);
             Assert.IsFalse(empty.Success);
             Assert.AreEqual(HubError.InvalidArgument, empty.Error);
 
             SaveSlotData saved = LoadSlot(0);
-            Assert.AreEqual(
-                ExtraSkillId,
-                saved.hub.FindMercenary(SaveConstants.DefaultStarterMercenaryId).equippedQSkillId);
+            SaveMercenary savedMercenary = saved.hub.FindMercenary(SaveConstants.DefaultStarterMercenaryId);
+            Assert.AreEqual(ExtraSkillId, savedMercenary.equippedQSkillId);
+            Assert.AreEqual(ExtraESkillId, savedMercenary.equippedESkillId);
+        }
+
+        /// <summary>
+        /// task-122：新档 Q/E 必须是空槽；未在技能树点亮 u9 光切 / u23 圣光斩前装配必须被拒，
+        /// 解锁节点落盘后才允许装配（保证「先解锁再装配」链条成立）。
+        /// </summary>
+        [Test]
+        public void NewSlot_QESlotsStayEmpty_UntilSkillTreeUnlocked()
+        {
+            _hub.LoadSlot(0);
+            _hub.EnsureSeeded();
+
+            SaveMercenary joanna = _hub.GetMercenary(SaveConstants.DefaultStarterMercenaryId);
+            Assert.IsNotNull(joanna);
+            Assert.AreEqual(string.Empty, joanna.equippedQSkillId);
+            Assert.AreEqual(string.Empty, joanna.equippedESkillId);
+
+            HubOperationResult locked = _hub.AssignSkills(
+                SaveConstants.DefaultStarterMercenaryId,
+                SaveConstants.DefaultQSkillId,
+                SaveConstants.DefaultESkillId);
+            Assert.IsFalse(locked.Success, "未解锁时装配应失败。");
+            StringAssert.Contains("技能树", locked.Message);
+            Assert.AreEqual(string.Empty, joanna.equippedQSkillId);
+            Assert.AreEqual(string.Empty, joanna.equippedESkillId);
+
+            // 模拟战斗内升级解锁（正式流程由 PlayerSkillTreeService 在结算时写回节点）。
+            if (joanna.unlockedSkillNodeIds == null)
+            {
+                joanna.unlockedSkillNodeIds = new List<string>();
+            }
+
+            joanna.unlockedSkillNodeIds.Add("u9");
+            joanna.unlockedSkillNodeIds.Add("u23");
+            Assert.IsTrue(_hub.Save().Success);
+
+            HubOperationResult unlocked = _hub.AssignSkills(
+                SaveConstants.DefaultStarterMercenaryId,
+                SaveConstants.DefaultQSkillId,
+                SaveConstants.DefaultESkillId);
+            Assert.IsTrue(unlocked.Success, unlocked.Message);
+            Assert.AreEqual(SaveConstants.DefaultQSkillId, joanna.equippedQSkillId);
+            Assert.AreEqual(SaveConstants.DefaultESkillId, joanna.equippedESkillId);
         }
 
         [Test]
@@ -632,15 +706,16 @@ namespace Rouge.Tests
             Assert.IsTrue(deploy.Success, deploy.Message);
             Assert.AreEqual(0, deploy.SlotIndex);
             Assert.AreEqual(SaveConstants.DefaultStarterMercenaryId, deploy.MercenaryId);
-            Assert.AreEqual(SaveConstants.DefaultQSkillId, deploy.QSkillId);
-            Assert.AreEqual(SaveConstants.DefaultESkillId, deploy.ESkillId);
+            // task-122：新档空槽出击，下潜载荷不得回填默认技能。
+            Assert.AreEqual(string.Empty, deploy.QSkillId);
+            Assert.AreEqual(string.Empty, deploy.ESkillId);
             Assert.AreEqual(10, deploy.WorkshopMaxHpBonus);
             Assert.AreEqual(1, deploy.LoadoutItemCount);
 
             Assert.AreEqual(0, RunSessionContext.ActiveSlotIndex);
             Assert.AreEqual(SaveConstants.DefaultStarterMercenaryId, RunSessionContext.ActiveMercenaryId);
-            Assert.AreEqual(SaveConstants.DefaultQSkillId, RunSessionContext.EquippedQSkillId);
-            Assert.AreEqual(SaveConstants.DefaultESkillId, RunSessionContext.EquippedESkillId);
+            Assert.AreEqual(string.Empty, RunSessionContext.EquippedQSkillId);
+            Assert.AreEqual(string.Empty, RunSessionContext.EquippedESkillId);
             Assert.AreEqual(10, RunSessionContext.WorkshopMaxHpBonus);
             Assert.IsTrue(RunSessionContext.HasPreRunLoadout);
             Assert.AreEqual(1, RunSessionContext.PreRunLoadoutCount);

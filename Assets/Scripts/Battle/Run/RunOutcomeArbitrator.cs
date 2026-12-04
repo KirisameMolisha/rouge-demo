@@ -569,6 +569,14 @@ namespace Rouge.Battle.Run
             // 因此这里显式跳过它，避免在结算时把所有疗养计数错误清零。
             TickRecoveringMercenaries(slotData.hub, mercenary.id);
 
+            // M7：真死亡 = 永久丧失（GDD 3.6）。结算时直接从名册移除并转移出战位；
+            // 招募兜底仍由 HubDataService.EnsureDebtEmergencyRecruit 负责（有流动资产时只提示手动招募，
+            // 只有破产才计入欠债），因此结算阶段不主动贷款、也不自动招募。
+            if (reason == RunEndReason.TrueDeath)
+            {
+                RemovePermanentlyLostMercenary(slotData.hub, mercenary);
+            }
+
             if (reason == RunEndReason.ExtractedNormal || reason == RunEndReason.ExtractedQuick)
             {
                 for (int i = 0; i < extracted.Count; i++)
@@ -970,6 +978,51 @@ namespace Rouge.Battle.Run
             mercenary.status = MercenaryStatus.Available;
             slotData.hub.mercenaries.Add(mercenary);
             return mercenary;
+        }
+
+        /// <summary>
+        /// M7：真死亡永久丧失。从名册删除该佣兵；若该佣兵正占着出战位，
+        /// 改派给首个可出战佣兵，没有可出战者时清空出战位，交给 Hub 侧的应急招募兜底。
+        /// </summary>
+        private static void RemovePermanentlyLostMercenary(SaveHubSnapshot hub, SaveMercenary mercenary)
+        {
+            if (hub == null || mercenary == null)
+            {
+                return;
+            }
+
+            if (hub.mercenaries != null)
+            {
+                for (int i = hub.mercenaries.Count - 1; i >= 0; i--)
+                {
+                    SaveMercenary candidate = hub.mercenaries[i];
+                    if (candidate == null || string.Equals(candidate.id, mercenary.id, StringComparison.Ordinal))
+                    {
+                        hub.mercenaries.RemoveAt(i);
+                    }
+                }
+            }
+
+            if (!string.Equals(hub.activeMercenaryId, mercenary.id, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            hub.activeMercenaryId = string.Empty;
+            if (hub.mercenaries == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < hub.mercenaries.Count; i++)
+            {
+                SaveMercenary candidate = hub.mercenaries[i];
+                if (candidate != null && candidate.CanDeploy())
+                {
+                    hub.activeMercenaryId = candidate.id;
+                    return;
+                }
+            }
         }
 
         private static string ResolveMercenaryIdFromSlot(SaveSlotData slotData, string fallback)

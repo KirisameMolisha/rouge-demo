@@ -524,11 +524,13 @@ namespace Rouge.Hub.EditorTools
             HubOperationResult load = ds.LoadSlot(0);
             HubOperationResult seed = ds.EnsureSeeded();
             SaveMercenary joanna = ds.GetMercenary(SaveConstants.DefaultStarterMercenaryId);
+            // task-122：新档 Q/E 默认空槽（不再预装圣光斩 / 光切），解锁链恢复意义。
             Check("B2.seed", load.Success && seed.Success && ds.Supplies == econ.InitialSupplies && ds.Mercenaries.Count == 1
                 && joanna != null && joanna.name == "乔安娜" && joanna.level == 1 && joanna.status == MercenaryStatus.Available
-                && joanna.equippedQSkillId == SaveConstants.DefaultQSkillId && joanna.equippedESkillId == SaveConstants.DefaultESkillId
+                && joanna.equippedQSkillId == string.Empty && joanna.equippedESkillId == string.Empty
                 && ds.Hub != null && ds.Hub.debtAmount == 0 && ds.Hub.isSeeded && ds.ActiveMercenaryId == SaveConstants.DefaultStarterMercenaryId,
-                "物资=" + ds.Supplies + "(期望 " + econ.InitialSupplies + ") 佣兵=" + ds.Mercenaries.Count + " 身份=" + (joanna != null ? joanna.name + "/" + joanna.id : "-"));
+                "物资=" + ds.Supplies + "(期望 " + econ.InitialSupplies + ") 佣兵=" + ds.Mercenaries.Count + " 身份=" + (joanna != null ? joanna.name + "/" + joanna.id : "-")
+                + " Q/E=" + (joanna != null ? (string.IsNullOrEmpty(joanna.equippedQSkillId) ? "空" : joanna.equippedQSkillId) + "/" + (string.IsNullOrEmpty(joanna.equippedESkillId) ? "空" : joanna.equippedESkillId) : "-"));
 
             HubOperationResult seed2 = ds.EnsureSeeded();
             ds.Save();
@@ -773,16 +775,31 @@ namespace Rouge.Hub.EditorTools
                 Skip("C2.sanatorium", "没有可送疗养的佣兵");
             }
 
-            // C3.gate（M5 Wave 2）：未在技能树点亮的技能必须被据点拒绝装配；默认 Q/E 属旧档兼容，仍可重装（见 C3）。
+            // C3（task-122 新档空槽）：新档 Q/E 默认空槽，据点佣兵页必须显示「未装配」；
+            // 未在技能树点亮 u9 光切 / u23 圣光斩之前，任何装配都必须被拒绝。
+            // 探针会先把该佣兵临时清空，后续 C4 在战斗内真实解锁，C6 再重新装配，因此不会留下坏档。
+            deployMerc.equippedQSkillId = string.Empty;
+            deployMerc.equippedESkillId = string.Empty;
+            ds.Save();
+            bool c3RowSelected = SelectMercenaryRow(hub.Panel, ds, deployMerc.id);
+            yield return null;
+            string c3QText = SlotRowText(hub.Panel, ConfigUITexts.Hub.MercenaryKeyQ);
+            string c3EText = SlotRowText(hub.Panel, ConfigUITexts.Hub.MercenaryKeyE);
+            bool c3EmptySlots = c3RowSelected && deployMerc.equippedQSkillId == string.Empty && deployMerc.equippedESkillId == string.Empty
+                && c3QText.Contains(ConfigUITexts.Common.Unassigned) && c3EText.Contains(ConfigUITexts.Common.Unassigned);
+
             string gateQBefore = deployMerc.equippedQSkillId;
             HubOperationResult gatedAssign = ds.AssignSkills(deployMerc.id, "skill_sword_heavyatk", QSkillId);
-            Check("C3.skills.gated", !gatedAssign.Success && !string.IsNullOrEmpty(gatedAssign.Message)
+            Check("C3.skills.gated", c3EmptySlots && !gatedAssign.Success && !string.IsNullOrEmpty(gatedAssign.Message)
                 && gatedAssign.Message.Contains("技能树") && deployMerc.equippedQSkillId == gateQBefore,
-                "结果=" + gatedAssign.Success + " 文案=" + gatedAssign.Message + " Q=" + deployMerc.equippedQSkillId);
+                "空槽/未装配=" + c3EmptySlots + " 选中=" + c3RowSelected + " Q文案=" + c3QText.Replace("\n", "/")
+                + " 结果=" + gatedAssign.Success + " 文案=" + gatedAssign.Message + " Q=" + deployMerc.equippedQSkillId);
 
+            // 未解锁前装配光切/圣光斩必须失败（旧行为只要池内可用就成功，正是本轮要修的 bug）。
             HubOperationResult assign = ds.AssignSkills(deployMerc.id, ESkillId, QSkillId);
-            Check("C3.skills.assign", assign.Success && deployMerc.equippedQSkillId == ESkillId && deployMerc.equippedESkillId == QSkillId,
-                "Q=" + deployMerc.equippedQSkillId + " E=" + deployMerc.equippedESkillId + " " + assign.Message);
+            Check("C3.skills.assign", !assign.Success && !string.IsNullOrEmpty(assign.Message) && assign.Message.Contains("技能树")
+                && deployMerc.equippedQSkillId == string.Empty && deployMerc.equippedESkillId == string.Empty,
+                "未解锁装配=" + assign.Success + " 文案=" + assign.Message + " Q=" + deployMerc.equippedQSkillId + " E=" + deployMerc.equippedESkillId);
 
             ds.ClearPreRunLoadout();
             TopUp(ds, 600);
@@ -821,9 +838,12 @@ namespace Rouge.Hub.EditorTools
                     + " 技能树已解锁=" + c4QLightCut + "/" + c4ESholySlash + " 走聚合=" + loadout.WorkshopAppliedViaAggregator) : "未挂载");
 
 
-            Check("C4.session", RunSessionContext.ActiveMercenaryId == deployMerc.id && RunSessionContext.EquippedQSkillId == ESkillId
-                && RunSessionContext.EquippedESkillId == QSkillId && RunSessionContext.WorkshopMaxHpBonus == bonus1 && RunSessionContext.PreRunLoadoutCount >= 1,
-                "会话 出战=" + RunSessionContext.ActiveMercenaryId + " Q=" + RunSessionContext.EquippedQSkillId + " 加成=" + RunSessionContext.WorkshopMaxHpBonus + " 载荷=" + RunSessionContext.PreRunLoadoutCount);
+            // task-122：空槽出击时装载阶段不得写回默认技能，会话上下文也必须是空串。
+            Check("C4.session", RunSessionContext.ActiveMercenaryId == deployMerc.id && RunSessionContext.EquippedQSkillId == string.Empty
+                && RunSessionContext.EquippedESkillId == string.Empty && RunSessionContext.WorkshopMaxHpBonus == bonus1 && RunSessionContext.PreRunLoadoutCount >= 1,
+                "会话 出战=" + RunSessionContext.ActiveMercenaryId + " Q=" + (string.IsNullOrEmpty(RunSessionContext.EquippedQSkillId) ? "空" : RunSessionContext.EquippedQSkillId)
+                + " E=" + (string.IsNullOrEmpty(RunSessionContext.EquippedESkillId) ? "空" : RunSessionContext.EquippedESkillId)
+                + " 加成=" + RunSessionContext.WorkshopMaxHpBonus + " 载荷=" + RunSessionContext.PreRunLoadoutCount);
 
 
             PlayerSkillController skills = FindInScene<PlayerSkillController>();
@@ -843,7 +863,46 @@ namespace Rouge.Hub.EditorTools
                 && BattleDefinitionLookup.FindSkill("skill_holy_saintheal") != null
                 && BattleDefinitionLookup.FindSkill("skill_e_lightcut") != null
                 && BattleDefinitionLookup.FindSkill("skill_q_holyslash") != null;
-            Check("C4.skills.lookup", c4LookupOk, "四技能资产可解析=" + c4LookupOk);
+
+            // task-122 验收 2：空槽出击后，在战斗内真实走「升级 → 解锁 u3/u10/u4/u19 → 解锁 u9 光切、u23 圣光斩
+            // → 装配光切到 Q → 施放」，确认解锁链恢复意义，且伤害 / 冷却正常。
+            bool c4UnlockOk = false;
+            bool c4EquipOk = false;
+            bool c4CastOk = false;
+            int c4CastDamage = 0;
+            int c4CastExpected = 0;
+            float c4CastCooldown = 0f;
+            string c4EquipReason = "技能树未就绪";
+            if (c4TreeReady && skills != null)
+            {
+                c4Tree.AddKillProgress(240);
+                c4UnlockOk = c4Tree.TryUnlock("u3", out c4EquipReason) && c4Tree.TryUnlock("u10", out c4EquipReason)
+                    && c4Tree.TryUnlock("u4", out c4EquipReason) && c4Tree.TryUnlock("u19", out c4EquipReason)
+                    && c4Tree.TryUnlock("u9", out c4EquipReason) && c4Tree.TryUnlock("u23", out c4EquipReason);
+                if (c4UnlockOk)
+                {
+                    c4EquipOk = c4Tree.TryEquipUnlockedSkill(skills, PlayerSkillController.SlotQ, "skill_e_lightcut", out c4EquipReason);
+                }
+
+                SkillDefinitionSO c4LightCut = c4EquipOk ? skills.GetSlotDefinition(PlayerSkillController.SlotQ) : null;
+                if (c4LightCut != null)
+                {
+                    skills.EndCast();
+                    skills.ResetCooldowns();
+                    bool began = skills.TryBeginCast(PlayerSkillController.SlotQ);
+                    if (began) skills.TickCast(c4LightCut.HitTime + 0.05f);
+                    c4CastExpected = Mathf.Max(1, Mathf.RoundToInt(skills.BaseDamage * c4LightCut.DamageMultiplier));
+                    c4CastDamage = skills.LastResolvedDamage;
+                    c4CastCooldown = skills.GetCooldownRemaining(PlayerSkillController.SlotQ);
+                    c4CastOk = began && c4CastDamage == c4CastExpected && c4CastCooldown > 0f;
+                    skills.EndCast();
+                    skills.ResetCooldowns();
+                }
+            }
+
+            Check("C4.skills.lookup", c4LookupOk && c4UnlockOk && c4EquipOk && c4CastOk,
+                "四技能资产可解析=" + c4LookupOk + " 解锁=" + c4UnlockOk + " 装配=" + c4EquipOk + " 施放=" + c4CastOk
+                + " 伤害=" + c4CastDamage + "/" + c4CastExpected + " 冷却=" + c4CastCooldown.ToString("0.00") + "s 原因=" + c4EquipReason);
 
             PlayerInventory playerInventory = FindInScene<PlayerInventory>();
             InventorySlotEntry quick = playerInventory != null && playerInventory.Inventory != null ? playerInventory.Inventory.QuickSlot : null;
@@ -878,8 +937,26 @@ namespace Rouge.Hub.EditorTools
             }
 
             SaveMercenary deployedAfter = live.GetMercenary(deployMerc.id);
-            Check("C6.skills.persist", deployedAfter != null && deployedAfter.equippedQSkillId == ESkillId && deployedAfter.equippedESkillId == QSkillId,
-                deployedAfter != null ? ("存档 Q=" + deployedAfter.equippedQSkillId + " E=" + deployedAfter.equippedESkillId) : "出战佣兵丢失");
+            // 结算会写回本局解锁的节点；空槽必须原样保留（不能又被回填默认技能）。
+            bool c6TreePersisted = deployedAfter != null && deployedAfter.unlockedSkillNodeIds != null
+                && deployedAfter.unlockedSkillNodeIds.Contains("u9") && deployedAfter.unlockedSkillNodeIds.Contains("u23");
+            bool c6EmptyKept = deployedAfter != null && deployedAfter.equippedQSkillId == string.Empty && deployedAfter.equippedESkillId == string.Empty;
+            // 解锁落盘后，据点装配必须成功，并能在佣兵页看到技能名（不再显示「未装配」）。
+            HubOperationResult c6Assign = live.AssignSkills(deployMerc.id, ESkillId, QSkillId);
+            bool c6RowSelected = SelectMercenaryRow(hub.Panel, live, deployMerc.id);
+            yield return null;
+            string c6QText = SlotRowText(hub.Panel, ConfigUITexts.Hub.MercenaryKeyQ);
+            string c6EText = SlotRowText(hub.Panel, ConfigUITexts.Hub.MercenaryKeyE);
+            Check("C6.skills.persist", c6TreePersisted && c6EmptyKept && c6Assign.Success
+                && deployedAfter.equippedQSkillId == ESkillId && deployedAfter.equippedESkillId == QSkillId
+                && c6RowSelected && c6QText.Contains("光切") && c6EText.Contains("圣光斩")
+                && !c6QText.Contains(ConfigUITexts.Common.Unassigned) && !c6EText.Contains(ConfigUITexts.Common.Unassigned),
+                deployedAfter != null
+                    ? ("存档 Q=" + (string.IsNullOrEmpty(deployedAfter.equippedQSkillId) ? "空" : deployedAfter.equippedQSkillId)
+                        + " E=" + (string.IsNullOrEmpty(deployedAfter.equippedESkillId) ? "空" : deployedAfter.equippedESkillId)
+                        + " 节点持久化=" + c6TreePersisted + " 空槽保留=" + c6EmptyKept + " 解锁后装配=" + c6Assign.Success
+                        + " 文案=" + c6Assign.Message + " Q槽文案=" + c6QText.Replace("\n", "/") + " E槽文案=" + c6EText.Replace("\n", "/"))
+                    : "出战佣兵丢失");
 
             HubWorkshopUpgradeView view = FindUpgrade(live.GetWorkshopUpgrades(), HubEconomyConfigSO.UpgradeMaxHp);
             int bonus2 = bonus1;
@@ -902,7 +979,33 @@ namespace Rouge.Hub.EditorTools
                 yield return WaitScene("battle", 30f, "C8.scene.battle");
                 yield return WaitUntil(delegate { return BattlePreRunLoadout.Active != null && BattlePreRunLoadout.Active.Applied; }, 15f, "C8.loadout.applied");
                 int maxHp2 = ReadMaxHp();
-                Check("C8.maxHp.perLevel", maxHp2 - maxHp1 == bonus2 - bonus1, "最大生命 " + maxHp1 + "→" + maxHp2 + "，加成 " + bonus1 + "→" + bonus2);
+                // task-122 验收 2：解锁并装配后再次出击，Q 槽应真装配光切且可施放、有伤害与冷却。
+                BattlePreRunLoadout loadout2 = BattlePreRunLoadout.Active;
+                PlayerSkillController skills2 = FindInScene<PlayerSkillController>();
+                SkillDefinitionSO qDef2 = skills2 != null ? skills2.GetSlotDefinition(PlayerSkillController.SlotQ) : null;
+                bool c8LoadoutOk = loadout2 != null && loadout2.AppliedQSkillId == ESkillId && loadout2.AppliedESkillId == QSkillId
+                    && qDef2 != null && qDef2.id == ESkillId && RunSessionContext.EquippedQSkillId == ESkillId;
+                bool c8CastOk = false;
+                int c8CastDamage = 0;
+                int c8CastExpected = 0;
+                float c8CastCooldown = 0f;
+                if (c8LoadoutOk)
+                {
+                    skills2.EndCast();
+                    skills2.ResetCooldowns();
+                    bool began = skills2.TryBeginCast(PlayerSkillController.SlotQ);
+                    if (began) skills2.TickCast(qDef2.HitTime + 0.05f);
+                    c8CastExpected = Mathf.Max(1, Mathf.RoundToInt(skills2.BaseDamage * qDef2.DamageMultiplier));
+                    c8CastDamage = skills2.LastResolvedDamage;
+                    c8CastCooldown = skills2.GetCooldownRemaining(PlayerSkillController.SlotQ);
+                    c8CastOk = began && c8CastDamage == c8CastExpected && c8CastCooldown > 0f;
+                    skills2.EndCast();
+                    skills2.ResetCooldowns();
+                }
+                Check("C8.maxHp.perLevel", maxHp2 - maxHp1 == bonus2 - bonus1 && c8LoadoutOk && c8CastOk,
+                    "最大生命 " + maxHp1 + "→" + maxHp2 + "，加成 " + bonus1 + "→" + bonus2
+                    + " 二次装配=" + c8LoadoutOk + " 施放=" + c8CastOk + " 伤害=" + c8CastDamage + "/" + c8CastExpected
+                    + " 冷却=" + c8CastCooldown.ToString("0.00") + "s");
 
                 yield return SettleAndReturnAsync("C9");
 
@@ -1194,6 +1297,50 @@ namespace Rouge.Hub.EditorTools
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>task-122：按佣兵 id 定位并点击佣兵页 RosterRow，确保后续读取到的槽位文案属于该佣兵。</summary>
+        private static bool SelectMercenaryRow(HubRootPanelUI panel, HubDataService ds, string mercenaryId)
+        {
+            if (panel == null || ds == null || string.IsNullOrEmpty(mercenaryId))
+            {
+                return false;
+            }
+
+            panel.SelectTab(HubTab.Mercenaries);
+            HubMercenaryPageUI page = panel.MercenaryPage;
+            if (page == null)
+            {
+                return false;
+            }
+
+            IReadOnlyList<SaveMercenary> mercs = ds.Mercenaries;
+            for (int i = 0; mercs != null && i < mercs.Count; i++)
+            {
+                if (mercs[i] == null || mercs[i].id != mercenaryId)
+                {
+                    continue;
+                }
+
+                Transform row = page.RosterContent != null ? page.RosterContent.Find("RosterRow_" + i) : null;
+                Button button = row != null ? row.GetComponent<Button>() : null;
+                if (button != null)
+                {
+                    button.onClick.Invoke();
+                }
+
+                return page.SelectedMercenaryId == mercenaryId;
+            }
+
+            return false;
+        }
+
+        /// <summary>task-122：读取佣兵页某个技能槽行（如 "Q 键"）的全部文案，用于断言「未装配」/技能名。</summary>
+        private static string SlotRowText(HubRootPanelUI panel, string slotKey)
+        {
+            HubMercenaryPageUI page = panel != null ? panel.MercenaryPage : null;
+            Transform row = page != null && page.DetailContent != null ? page.DetailContent.Find("SkillSlot_" + slotKey) : null;
+            return CollectText(row);
         }
 
         /// <summary>

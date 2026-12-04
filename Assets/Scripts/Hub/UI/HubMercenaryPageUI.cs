@@ -511,8 +511,8 @@ namespace Rouge.Hub.UI
                 HubPalette.TextFaint,
                 68f);
 
-            string qSkillId = ResolveSlotSkillId(mercenary.equippedQSkillId, SaveConstants.DefaultQSkillId);
-            string eSkillId = ResolveSlotSkillId(mercenary.equippedESkillId, SaveConstants.DefaultESkillId);
+            string qSkillId = NormalizeSlotSkillId(mercenary.equippedQSkillId);
+            string eSkillId = NormalizeSlotSkillId(mercenary.equippedESkillId);
             BuildSkillSlotRow(ConfigUITexts.Hub.MercenaryKeyQ, qSkillId);
             BuildSkillSlotRow(ConfigUITexts.Hub.MercenaryKeyE, eSkillId);
 
@@ -537,9 +537,10 @@ namespace Rouge.Hub.UI
             }
         }
 
-        private static string ResolveSlotSkillId(string slotValue, string fallback)
+        /// <summary>槽位 id 只做去空白；空串是「未装配」，页面由 HubContentCatalog.GetSkillName 显示为「未装配」。</summary>
+        private static string NormalizeSlotSkillId(string slotValue)
         {
-            return string.IsNullOrEmpty(slotValue) ? fallback : slotValue;
+            return slotValue != null ? slotValue.Trim() : string.Empty;
         }
 
         private void BuildSkillSlotRow(string slotLabel, string skillId)
@@ -663,8 +664,8 @@ namespace Rouge.Hub.UI
                 return;
             }
 
-            string qSkillId = ResolveSlotSkillId(mercenary.equippedQSkillId, SaveConstants.DefaultQSkillId);
-            string eSkillId = ResolveSlotSkillId(mercenary.equippedESkillId, SaveConstants.DefaultESkillId);
+            string qSkillId = NormalizeSlotSkillId(mercenary.equippedQSkillId);
+            string eSkillId = NormalizeSlotSkillId(mercenary.equippedESkillId);
             if (toQSlot)
             {
                 qSkillId = skillId;
@@ -865,7 +866,10 @@ namespace Rouge.Hub.UI
 
             bool canDeploy = mercenary.CanDeploy() && mercenary.id != service.ActiveMercenaryId;
             bool canDismiss = mercenary.status == MercenaryStatus.Available || mercenary.status == MercenaryStatus.Recovering;
-            bool canPurge = mercenary.status == MercenaryStatus.Insane || mercenary.status == MercenaryStatus.Usurped;
+            // M7：真实死亡即永久丧失，旧档残留条目允许走“除名”清理；新档真死佣兵在结算时已移除。
+            bool canPurge = mercenary.status == MercenaryStatus.Insane
+                || mercenary.status == MercenaryStatus.Usurped
+                || mercenary.status == MercenaryStatus.Dead;
             bool isActive = mercenary.id == service.ActiveMercenaryId;
 
             string capturedId = mercenary.id;
@@ -889,12 +893,22 @@ namespace Rouge.Hub.UI
                 canDismiss,
                 canDismiss ? ConfigUITexts.Hub.MercenaryHintDismiss : ConfigUITexts.Hub.MercenaryHintDismissBlocked);
 
+            string purgeHint;
+            if (mercenary.status == MercenaryStatus.Dead)
+            {
+                purgeHint = "真实死亡：永久丧失，仅可清理名册（不可恢复）。";
+            }
+            else
+            {
+                purgeHint = canPurge ? ConfigUITexts.Hub.MercenaryHintPurge : ConfigUITexts.Hub.MercenaryHintPurgeBlocked;
+            }
+
             BuildActionRow(
                 ConfigUITexts.Hub.MercenaryActionPurge,
                 HubPalette.ButtonDanger,
                 () => OnPurge(capturedId, capturedName),
                 canPurge,
-                canPurge ? ConfigUITexts.Hub.MercenaryHintPurge : ConfigUITexts.Hub.MercenaryHintPurgeBlocked);
+                purgeHint);
 
             HubUIFactory.CreateHint(
                 detailContent,

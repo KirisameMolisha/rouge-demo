@@ -970,7 +970,7 @@ namespace Rouge.Hub.Services
             return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataActiveChanged, mercenary.name));
         }
 
-        /// <summary>解雇：可用或疗养中的佣兵可被移除（无退费）；真死/疯狂/篡夺不允许走解雇，需用除名。</summary>
+        /// <summary>解雇：可用、疗养中或旧档残留的真死佣兵可被移除（无退费）；疯狂/篡夺需用除名。</summary>
         public HubOperationResult DismissMercenary(string mercenaryId)
         {
             HubOperationResult failure;
@@ -982,7 +982,11 @@ namespace Rouge.Hub.Services
                 return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
             }
 
-            if (mercenary.status != MercenaryStatus.Available && mercenary.status != MercenaryStatus.Recovering)
+            // M7：旧档可能残留 Dead 佣兵（旧版本真实死亡只置状态不删条目），
+            // 这里允许玩家像除名一样清理，避免名册永久的“已真死，无法出战”条目。
+            if (mercenary.status != MercenaryStatus.Available
+                && mercenary.status != MercenaryStatus.Recovering
+                && mercenary.status != MercenaryStatus.Dead)
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
@@ -997,7 +1001,10 @@ namespace Rouge.Hub.Services
             return SaveInternal(message);
         }
 
-        /// <summary>除名：仅疯狂/篡夺滞留的佣兵可被永久移除（视为永久丧失，无退费）。</summary>
+        /// <summary>
+        /// 除名：疯狂/篡夺滞留，以及旧档残留的真死佣兵可被永久移除（视为永久丧失，无退费）。
+        /// 名册里已不存在该 id 时按幂等成功处理，避免重复点击或旧存档清理时报错。
+        /// </summary>
         public HubOperationResult PurgeMercenary(string mercenaryId)
         {
             HubOperationResult failure;
@@ -1006,10 +1013,12 @@ namespace Rouge.Hub.Services
             SaveMercenary mercenary = _slotData.hub.FindMercenary(mercenaryId);
             if (mercenary == null)
             {
-                return HubOperationResult.Fail(HubError.MercenaryNotFound, UIText.Format(ConfigUITexts.Hub.DataMercMissing, mercenaryId));
+                return SaveInternal(UIText.Format(ConfigUITexts.Hub.DataPurged, mercenaryId));
             }
 
-            if (mercenary.status != MercenaryStatus.Insane && mercenary.status != MercenaryStatus.Usurped)
+            if (mercenary.status != MercenaryStatus.Insane
+                && mercenary.status != MercenaryStatus.Usurped
+                && mercenary.status != MercenaryStatus.Dead)
             {
                 return HubOperationResult.Fail(
                     HubError.InvalidMercenaryStatus,
@@ -1342,9 +1351,9 @@ namespace Rouge.Hub.Services
             return _slotData.hub.FindMercenary(mercenaryId);
         }
 
-        private static string ResolveSkillId(string skillId, string fallback)
+        private static string NormalizeSkillId(string skillId)
         {
-            return string.IsNullOrEmpty(skillId) ? fallback : skillId;
+            return skillId != null ? skillId.Trim() : string.Empty;
         }
 
         /// <summary>技能树门禁判断：目录内技能必须出现在佣兵的已解锁节点列表中。</summary>
@@ -1380,8 +1389,9 @@ namespace Rouge.Hub.Services
         {
             if (mercenary == null || string.IsNullOrEmpty(skillId)) return false;
 
-            string q = ResolveSkillId(mercenary.equippedQSkillId, SaveConstants.DefaultQSkillId);
-            string e = ResolveSkillId(mercenary.equippedESkillId, SaveConstants.DefaultESkillId);
+            // 空槽就是空槽：不能再把空值解析成默认技能，否则「未解锁的默认技能」会被当成已装配而绕过门禁。
+            string q = NormalizeSkillId(mercenary.equippedQSkillId);
+            string e = NormalizeSkillId(mercenary.equippedESkillId);
             return string.Equals(q, skillId, StringComparison.Ordinal)
                 || string.Equals(e, skillId, StringComparison.Ordinal);
         }
@@ -1433,14 +1443,16 @@ namespace Rouge.Hub.Services
         {
             if (mercenary == null) return;
 
+            // task-122：新档 Q/E 空槽。不可用（含空串）时清空为「未装配」，不再回退默认技能；
+            // 解锁链条（u9 光切 / u23 圣光斩）必须由玩家在技能树里真正走通后才能装配。
             if (!IsSkillAvailable(mercenary.equippedQSkillId))
             {
-                mercenary.equippedQSkillId = SaveConstants.DefaultQSkillId;
+                mercenary.equippedQSkillId = string.Empty;
             }
 
             if (!IsSkillAvailable(mercenary.equippedESkillId))
             {
-                mercenary.equippedESkillId = SaveConstants.DefaultESkillId;
+                mercenary.equippedESkillId = string.Empty;
             }
         }
 

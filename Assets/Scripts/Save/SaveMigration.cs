@@ -141,7 +141,7 @@ namespace Rouge.Save
         ///   · hub.activeMercenaryId（空串 = 尚未指定，交给 HubDataService 兜底）；
         ///   · hub.isSeeded（false = 由 HubDataService.EnsureSeeded() 判定是否补种）；
         ///   · hub.preRunLoadoutItems（空数组 = 无预装补给）；
-        ///   · 每个 mercenary 的 equippedQSkillId / equippedESkillId（缺省回退默认技能）。
+        ///   · 每个 mercenary 的 equippedQSkillId / equippedESkillId（缺省补默认技能，见下方取舍说明）。
         /// 老档的据点物资、仓库、佣兵与工作台等级全部原样保留；迁移本身不触发任何业务判定。
         /// </summary>
         private static bool MigrateSlotV2ToV3(JObject payload, out string error)
@@ -162,6 +162,9 @@ namespace Rouge.Save
                         JObject mercenary = mercenaries[i] as JObject;
                         if (mercenary == null) continue;
 
+                        // 取舍（task-122）：新档默认 Q/E 空槽，但 v2 旧档不能清空——玩家可能在旧版本里
+                        // 已实际解锁并使用过这两个技能，直接抹成空槽会让老玩家「莫名丢技能」。
+                        // 因此迁移只对缺字段的旧档补写默认技能；v3+ 存档若显式为空则保持为空。
                         EnsureString(mercenary, "equippedQSkillId", SaveConstants.DefaultQSkillId);
                         EnsureString(mercenary, "equippedESkillId", SaveConstants.DefaultESkillId);
                     }

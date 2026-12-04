@@ -951,6 +951,8 @@ namespace Rouge.Battle.UI
         private void HandleSlotDefinitionChanged(int slot, SkillDefinitionSO definition)
         {
             RefreshSkillIcon(slot);
+            // 空槽 / 换装后同步刷新冷却显示，避免旧技能的冷却遮罩残留在空槽上。
+            RefreshCooldownFromController(slot);
         }
 
         private void HandleSlotErosionChanged(int slot, SkillErosionModifier modifier)
@@ -1269,24 +1271,30 @@ namespace Rouge.Battle.UI
                 return;
             }
 
-            Sprite sprite = null;
-            if (skillController != null)
+            SkillDefinitionSO definition = skillController != null ? skillController.GetSlotDefinition(slot) : null;
+            if (definition == null)
             {
-                SkillDefinitionSO definition = skillController.GetSlotDefinition(slot);
-                if (definition != null)
+                // 空槽 / 已清空：清掉图标与冷却遮罩，避免预制体里的旧默认技能图标残留成「已装配」。
+                // 只关渲染、不销毁节点，保持 HUD 布局与空槽占位。
+                icon.sprite = null;
+                icon.enabled = false;
+                if (mask != null)
                 {
-                    sprite = definition.icon;
+                    mask.sprite = null;
+                    mask.enabled = false;
                 }
+
+                return;
             }
 
+            Sprite sprite = definition.icon;
             if (sprite != null)
             {
                 icon.sprite = sprite;
                 icon.enabled = true;
             }
-            else if (icon.sprite == null)
+            else
             {
-                // 没有配置图标也没有可用数据时保持「占位但不报错」：只关渲染，不销毁节点。
                 icon.enabled = false;
             }
 

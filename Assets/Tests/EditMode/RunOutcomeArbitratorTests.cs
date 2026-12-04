@@ -189,9 +189,16 @@ namespace Rouge.Tests
         }
 
         [Test]
-        public void TrueDeath_LosesEverythingAndResetsMercenary()
+        public void TrueDeath_RemovesMercenaryPermanentlyAndSwitchesActive()
         {
             SeedSlot();
+            SaveSlotData seed = LoadSlot(0);
+            SaveMercenary backup = SaveMercenary.Create("merc-backup", "替补");
+            backup.status = MercenaryStatus.Available;
+            seed.hub.mercenaries.Add(backup);
+            seed.hub.activeMercenaryId = MercenaryId;
+            Assert.IsTrue(_saveService.SaveSlot(0, seed).Success);
+
             AddMain("loot-a");
             AddQuickItem("potion", 1);
             _axes.AddExperience(50);
@@ -212,14 +219,10 @@ namespace Rouge.Tests
             Assert.AreEqual(0, saved.hub.warehouseItems.Count);
             Assert.AreEqual(0, saved.run.inventory.Count);
 
-            SaveMercenary mercenary = saved.hub.FindMercenary(MercenaryId);
-            Assert.IsNotNull(mercenary);
-            Assert.AreEqual(MercenaryStatus.Dead, mercenary.status);
-            Assert.AreEqual(0, mercenary.experience);
-            Assert.AreEqual(1, mercenary.level);
-            Assert.AreEqual(0, mercenary.corruption);
-            Assert.AreEqual(100, mercenary.sanity);
-            Assert.AreEqual(0, mercenary.permanentCorruptionFloor);
+            Assert.IsNull(saved.hub.FindMercenary(MercenaryId), "M7：真死亡应永久移除名册条目。");
+            Assert.AreEqual(1, saved.hub.mercenaries.Count);
+            Assert.AreEqual("merc-backup", saved.hub.activeMercenaryId, "出战位应自动改派给其他可出战佣兵。");
+            Assert.IsNotNull(saved.hub.FindMercenary("merc-backup"));
             Assert.AreEqual(0, _inventory.UsedSlots);
         }
 
@@ -308,11 +311,9 @@ namespace Rouge.Tests
 
             SaveSlotData saved = LoadSlot(0);
             Assert.AreEqual(0, saved.hub.warehouseItems.Count);
-            SaveMercenary mercenary = saved.hub.FindMercenary(MercenaryId);
-            Assert.IsNotNull(mercenary);
-            Assert.AreEqual(MercenaryStatus.Dead, mercenary.status);
-            Assert.AreEqual(0, mercenary.experience);
-            Assert.AreEqual(1, mercenary.level);
+            Assert.IsNull(saved.hub.FindMercenary(MercenaryId), "M7：同帧真死亡也应永久移除。");
+            Assert.AreEqual(0, saved.hub.mercenaries.Count);
+            Assert.AreEqual(string.Empty, saved.hub.activeMercenaryId, "没有可出战佣兵时应清空出战位。");
         }
 
         [Test]

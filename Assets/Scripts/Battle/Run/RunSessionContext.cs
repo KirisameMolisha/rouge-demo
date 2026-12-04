@@ -82,16 +82,16 @@ namespace Rouge.Battle.Run
             get { return !string.IsNullOrEmpty(s_activeMercenaryId); }
         }
 
-        /// <summary>本局 Q 技能 id（未显式设置时回退到默认技能）。</summary>
+        /// <summary>本局 Q 技能 id；可能为空串（空槽）。空槽不再回退默认技能。</summary>
         public static string EquippedQSkillId
         {
-            get { return NormalizeSkillId(s_equippedQSkillId, DefaultQSkillId); }
+            get { return NormalizeSkillId(s_equippedQSkillId); }
         }
 
-        /// <summary>本局 E 技能 id（未显式设置时回退到默认技能）。</summary>
+        /// <summary>本局 E 技能 id；可能为空串（空槽）。空槽不再回退默认技能。</summary>
         public static string EquippedESkillId
         {
-            get { return NormalizeSkillId(s_equippedESkillId, DefaultESkillId); }
+            get { return NormalizeSkillId(s_equippedESkillId); }
         }
 
         /// <summary>工作台 max_hp 提供的生命上限加成（默认 0，直接启动 battle 时无加成）。</summary>
@@ -163,11 +163,11 @@ namespace Rouge.Battle.Run
             SetEquippedSkills(equippedQSkillId, equippedESkillId);
         }
 
-        /// <summary>写入本局 Q/E 配装；空值回退默认技能。</summary>
+        /// <summary>写入本局 Q/E 配装；空值保留为空槽（不再回退默认技能）。</summary>
         public static void SetEquippedSkills(string equippedQSkillId, string equippedESkillId)
         {
-            s_equippedQSkillId = NormalizeSkillId(equippedQSkillId, DefaultQSkillId);
-            s_equippedESkillId = NormalizeSkillId(equippedESkillId, DefaultESkillId);
+            s_equippedQSkillId = NormalizeSkillId(equippedQSkillId);
+            s_equippedESkillId = NormalizeSkillId(equippedESkillId);
         }
 
         /// <summary>写入本局工作台加成。</summary>
@@ -319,10 +319,10 @@ namespace Rouge.Battle.Run
             return null;
         }
 
-        private static string NormalizeSkillId(string value, string fallbackId)
+        /// <summary>技能 id 只做去空白清洗；空串代表空槽，调用方不得再兜底到具体技能。</summary>
+        private static string NormalizeSkillId(string value)
         {
-            string trimmed = value != null ? value.Trim() : string.Empty;
-            return trimmed.Length > 0 ? trimmed : fallbackId;
+            return value != null ? value.Trim() : string.Empty;
         }
     }
 }
