@@ -1,4 +1,0 @@
-id=0 anchor='在局外'
-id=2 anchor='决定这个佣兵的战力上限'
-id=4 anchor='局内 build'
-id=5 anchor='它'
