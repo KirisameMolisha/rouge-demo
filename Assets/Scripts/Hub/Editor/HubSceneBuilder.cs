@@ -39,7 +39,7 @@ namespace Rouge.Hub.EditorTools
         public const string PausePath = "B:/Unity/T5_pause";
         public const string MenuPath = "Rouge/Phase 2.5/生成或刷新据点场景";
 
-        private const string FontPath = "Assets/Fonts/cat SDF.asset";
+        private const string FontPath = "Assets/Resources/Fonts/cat SDF.asset";
         private const string BattleScenePath = "Assets/Scenes/battle.unity";
         private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
         private const string ItemsFolder = "Assets/ScriptableObjects/Items";

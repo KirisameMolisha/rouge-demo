@@ -5,8 +5,8 @@ using Rouge.Core.Data;
 /// <summary>
 /// 键位设置页的一行：左边是动作名，右边是当前按键按钮。
 ///
-/// 点按钮进入"等待输入"状态，按下任意键即绑定到该动作；Esc 取消。
-/// 本轮只改内存里的绑定，不落盘（存档/配置持久化留到后续阶段）。
+/// Demo 期键位固定（见 GDD 6.x / 需求表 #22）：本脚本默认只读展示，
+/// 不提供点击重绑；<see cref="readOnly"/> 关闭时才保留旧的等待输入逻辑。
 /// </summary>
 public class KeyBindingRow : MonoBehaviour
 {
@@ -19,6 +19,12 @@ public class KeyBindingRow : MonoBehaviour
 
     [Tooltip("重置设置时回到的按键")]
     [SerializeField] private KeyCode defaultKey = KeyCode.W;
+
+    [Tooltip("Demo 期固定键位：只读展示，不可点击重绑")]
+    [SerializeField] private bool readOnly = true;
+
+    [Tooltip("按键文案覆盖（留空则按 key 自动生成，例如 WASD、鼠标、空格 / 右键）")]
+    [SerializeField] private string keyTextOverride = "";
 
     [Header("结构引用")]
     [SerializeField] private Text actionLabel;
@@ -48,7 +54,18 @@ public class KeyBindingRow : MonoBehaviour
         if (keyButton != null)
         {
             keyButton.onClick.RemoveAllListeners();
-            keyButton.onClick.AddListener(BeginListen);
+
+            if (readOnly)
+            {
+                // Demo 期键位固定：禁用点击，并停掉悬停缩放/提亮，避免看起来可交互
+                keyButton.interactable = false;
+                UIButtonFeedback feedback = keyButton.GetComponent<UIButtonFeedback>();
+                if (feedback != null) feedback.enabled = false;
+            }
+            else
+            {
+                keyButton.onClick.AddListener(BeginListen);
+            }
         }
 
         Refresh();
@@ -77,16 +94,29 @@ public class KeyBindingRow : MonoBehaviour
     /// <summary>由构建脚本调用，一次性写好动作与默认键。</summary>
     public void Configure(string newActionName, KeyCode newKey, Sprite normal, Sprite listening)
     {
+        Configure(newActionName, newKey, normal, listening, null);
+    }
+
+    /// <summary>
+    /// 由构建脚本/设置面板调用：动作名、按键、贴图与按键文案覆盖。
+    /// keyText 非空时优先显示它（用于 WASD、鼠标、空格 / 右键这类组合键）。
+    /// </summary>
+    public void Configure(string newActionName, KeyCode newKey, Sprite normal, Sprite listening, string keyText)
+    {
         actionName = newActionName;
         key = newKey;
         defaultKey = newKey;
         normalSprite = normal;
         listeningSprite = listening;
+        keyTextOverride = keyText;
+        Refresh();
     }
 
     /// <summary>进入等待输入状态。</summary>
     public void BeginListen()
     {
+        if (readOnly) return;
+
         listening = true;
 
         if (keyLabel != null) keyLabel.text = ConfigUITexts.Mainmenu.KeyWaiting;
@@ -127,7 +157,7 @@ public class KeyBindingRow : MonoBehaviour
     private void Refresh()
     {
         if (actionLabel != null) actionLabel.text = actionName;
-        if (keyLabel != null) keyLabel.text = KeyName(key);
+        if (keyLabel != null) keyLabel.text = string.IsNullOrEmpty(keyTextOverride) ? KeyName(key) : keyTextOverride;
         if (keyImage != null && normalSprite != null) keyImage.sprite = normalSprite;
     }
 

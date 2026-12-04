@@ -60,8 +60,8 @@ namespace Rouge.Hub.UI
         // ── 字体 ──────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// 解析中文 TMP 字体：优先使用构建器注入的字体，其次 Resources/Fonts，
-        /// 再退到编辑器里的 cat SDF（Assets/Fonts/cat SDF.asset），最后才是 TMP 默认字体。
+        /// 解析中文 TMP 字体：优先使用构建器注入的字体，其次 Resources/Fonts（Player 与编辑器都可用），
+        /// 再退到编辑器里的 cat SDF（Assets/Resources/Fonts/cat SDF.asset），最后才是 TMP 默认字体。
         /// </summary>
         public static TMP_FontAsset ResolveFont(TMP_FontAsset preferred)
         {
@@ -89,13 +89,14 @@ namespace Rouge.Hub.UI
 
 #if UNITY_EDITOR
             TMP_FontAsset editorFont =
-                UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/cat SDF.asset");
+                UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/cat SDF.asset");
             if (editorFont != null)
             {
                 cachedFont = editorFont;
                 return cachedFont;
             }
 #endif
+            // 兜底：TMP 默认字体（工程内已把 TMP Settings 的默认字体与回退字体都指向 cat SDF）。
             cachedFont = TMP_Settings.defaultFontAsset;
             return cachedFont;
         }

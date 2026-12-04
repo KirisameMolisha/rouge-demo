@@ -14,7 +14,7 @@ namespace Rouge.EditorTools
     {
         public const string BuildLogPath = "B:/Unity/T5_build.log";
         public const string StatusPath = "B:/Unity/T5_status.txt";
-        public const string FontPath = "Assets/Fonts/cat SDF.asset";
+        public const string FontPath = "Assets/Resources/Fonts/cat SDF.asset";
 
         public static TMP_FontAsset Font
         {

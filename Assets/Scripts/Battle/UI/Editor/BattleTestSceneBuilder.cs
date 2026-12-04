@@ -33,7 +33,7 @@ namespace Rouge.EditorTools
 
         private const string ChestPrefabPath = "Assets/Prefabs/Loot/NormalChest.prefab";
         private const string SkeletonPrefabPath = "Assets/Prefabs/Enemy/SkeletonEnemy.prefab";
-        private const string FontPath = "Assets/Fonts/cat SDF.asset";
+        private const string FontPath = "Assets/Resources/Fonts/cat SDF.asset";
 
         private const string ItemHolyCharmPath = "Assets/ScriptableObjects/Items/Item_HolyCharm.asset";
         private const string ItemIronGuardPath = "Assets/ScriptableObjects/Builds/Item_IronGuard.asset";

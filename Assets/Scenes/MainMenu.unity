@@ -193,7 +193,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u79FB\u52A8\u5411\u5DE6"
+  m_Text: "\u666E\u901A\u653B\u51FB"
 --- !u!222 &3088788
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -351,7 +351,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: D
+  m_Text: "\u7A7A\u683C / \u53F3\u952E"
 --- !u!222 &35736049
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -627,7 +627,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u4EA4\u4E92\u62FE\u53D6"
+  m_Text: "\u6280\u80FD\u4E00"
 --- !u!222 &88582188
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -706,7 +706,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: J
+  m_Text: "\u5DE6Shift"
 --- !u!222 &93458366
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1976,7 +1976,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6253\u5F00\u83DC\u5355"
+  m_Text: "\u4EA4\u4E92"
 --- !u!1 &288501173
 GameObject:
   m_ObjectHideFlags: 0
@@ -2427,7 +2427,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: B
+  m_Text: E
 --- !u!222 &341761161
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3453,9 +3453,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u6253\u5F00\u80CC\u5305"
-  key: 98
-  defaultKey: 98
+  actionName: "\u6280\u80FD\u4E8C"
+  key: 101
+  defaultKey: 101
+  readOnly: 1
+  keyTextOverride: 
   actionLabel: {fileID: 1950916373}
   keyLabel: {fileID: 341761160}
   keyButton: {fileID: 465893605}
@@ -4234,7 +4236,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: A
+  m_Text: "\u9F20\u6807\u5DE6\u952E"
 --- !u!222 &535056529
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4313,7 +4315,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: E
+  m_Text: Q
 --- !u!222 &537581466
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4552,9 +4554,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u79FB\u52A8\u5411\u5DE6"
-  key: 97
-  defaultKey: 97
+  actionName: "\u666E\u901A\u653B\u51FB"
+  key: 323
+  defaultKey: 323
+  readOnly: 1
+  keyTextOverride: 
   actionLabel: {fileID: 3088787}
   keyLabel: {fileID: 535056528}
   keyButton: {fileID: 654866677}
@@ -5437,7 +5441,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u79FB\u52A8\u5411\u4E0A"
+  m_Text: "\u79FB\u52A8"
 --- !u!222 &655476297
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6683,9 +6687,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u79FB\u52A8\u5411\u4E0A"
+  actionName: "\u79FB\u52A8"
   key: 119
   defaultKey: 119
+  readOnly: 1
+  keyTextOverride: WASD
   actionLabel: {fileID: 655476296}
   keyLabel: {fileID: 1195405071}
   keyButton: {fileID: 1560937516}
@@ -6845,7 +6851,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Esc
+  m_Text: F
 --- !u!1 &949190617
 GameObject:
   m_ObjectHideFlags: 0
@@ -7800,7 +7806,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u79FB\u52A8\u5411\u4E0B"
+  m_Text: "\u7784\u51C6"
 --- !u!222 &1082870658
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7998,7 +8004,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: S
+  m_Text: "\u9F20\u6807\u4F4D\u7F6E"
 --- !u!222 &1147824965
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8278,9 +8284,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u4EA4\u4E92\u62FE\u53D6"
-  key: 101
-  defaultKey: 101
+  actionName: "\u6280\u80FD\u4E00"
+  key: 113
+  defaultKey: 113
+  readOnly: 1
+  keyTextOverride: 
   actionLabel: {fileID: 88582187}
   keyLabel: {fileID: 537581465}
   keyButton: {fileID: 269120645}
@@ -8436,7 +8444,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: W
+  m_Text: WASD
 --- !u!222 &1195405072
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8475,9 +8483,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u6253\u5F00\u83DC\u5355"
-  key: 27
-  defaultKey: 27
+  actionName: "\u4EA4\u4E92"
+  key: 102
+  defaultKey: 102
+  readOnly: 1
+  keyTextOverride: 
   actionLabel: {fileID: 283354071}
   keyLabel: {fileID: 900864934}
   keyButton: {fileID: 1936473052}
@@ -10595,9 +10605,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u666E\u901A\u653B\u51FB"
-  key: 106
-  defaultKey: 106
+  actionName: "\u5954\u8DD1"
+  key: 304
+  defaultKey: 304
+  readOnly: 1
+  keyTextOverride: 
   actionLabel: {fileID: 1967700068}
   keyLabel: {fileID: 93458365}
   keyButton: {fileID: 1026353603}
@@ -11340,7 +11352,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u79FB\u52A8\u5411\u53F3"
+  m_Text: "\u95EA\u907F"
 --- !u!222 &1626019826
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13054,7 +13066,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6253\u5F00\u80CC\u5305"
+  m_Text: "\u6280\u80FD\u4E8C"
 --- !u!222 &1950916374
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13133,7 +13145,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u666E\u901A\u653B\u51FB"
+  m_Text: "\u5954\u8DD1"
 --- !u!222 &1967700069
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13783,9 +13795,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u79FB\u52A8\u5411\u4E0B"
-  key: 115
-  defaultKey: 115
+  actionName: "\u7784\u51C6"
+  key: 0
+  defaultKey: 0
+  readOnly: 1
+  keyTextOverride: "\u9F20\u6807\u4F4D\u7F6E"
   actionLabel: {fileID: 1082870657}
   keyLabel: {fileID: 1147824964}
   keyButton: {fileID: 1035008506}
@@ -14005,9 +14019,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529b0fe12898ef940b868e466f78b5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  actionName: "\u79FB\u52A8\u5411\u53F3"
-  key: 100
-  defaultKey: 100
+  actionName: "\u95EA\u907F"
+  key: 32
+  defaultKey: 32
+  readOnly: 1
+  keyTextOverride: "\u7A7A\u683C / \u53F3\u952E"
   actionLabel: {fileID: 1626019825}
   keyLabel: {fileID: 35736048}
   keyButton: {fileID: 840591971}

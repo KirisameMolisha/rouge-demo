@@ -11,13 +11,13 @@ using UnityEngine.UI;
 ///
 /// 面板分两页：
 ///   · 基础设置：音量（上）+ 分辨率下拉框（下）
-///   · 键位设置：动作 / 按键两列表格，点按键可重新绑定
+///   · 键位设置：动作 / 按键两列表格，Demo 期固定键位、只读展示
 /// 底部左右分别是「保存设置」「重置设置」，两页共用。
 ///
 /// Phase 1.2 接入：
 ///   · 音量/分辨率修改即时预览，但只有点「保存设置」才会写入 settings.json；
 ///   · 关闭面板会丢弃未保存的预览并回滚到已持久化设置；
-///   · 键位仍是 UI 内存态（Input System 重绑定由 task-7 接管），本阶段不落盘。
+///   · 键位在 Demo 期固定只读，不做重绑/落盘。
 /// </summary>
 public class SettingsPanelUI : UIPanel
 {
@@ -90,6 +90,41 @@ public class SettingsPanelUI : UIPanel
         new Vector2Int(1280, 720),
     };
 
+    /// <summary>一条固定键位：动作名 + 按键 + 按键文案（文案为空时按 Key 自动生成）。</summary>
+    private sealed class FixedKeyBinding
+    {
+        public readonly string ActionName;
+        public readonly KeyCode Key;
+        public readonly string KeyText;
+
+        public FixedKeyBinding(string actionName, KeyCode key, string keyText)
+        {
+            ActionName = actionName;
+            Key = key;
+            KeyText = keyText;
+        }
+    }
+
+    /// <summary>
+    /// Demo 期固定键位表，唯一真源：Assets/Input/RougeInput.inputactions（Player map）。
+    /// 顺序按玩家查看习惯排列：移动/视角 → 战斗 → 通用。
+    /// </summary>
+    private static readonly FixedKeyBinding[] FixedKeyBindings =
+    {
+        new FixedKeyBinding("移动", KeyCode.W, "WASD"),
+        new FixedKeyBinding("瞄准", KeyCode.None, "鼠标位置"),
+        new FixedKeyBinding("普通攻击", KeyCode.Mouse0, null),
+        new FixedKeyBinding("闪避", KeyCode.Space, "空格 / 右键"),
+        new FixedKeyBinding("奔跑", KeyCode.LeftShift, null),
+        new FixedKeyBinding("技能一", KeyCode.Q, null),
+        new FixedKeyBinding("技能二", KeyCode.E, null),
+        new FixedKeyBinding("交互", KeyCode.F, null),
+        new FixedKeyBinding("快捷使用", KeyCode.R, null),
+        new FixedKeyBinding("背包", KeyCode.B, null),
+        new FixedKeyBinding("角色", KeyCode.C, null),
+        new FixedKeyBinding("暂停", KeyCode.Escape, null),
+    };
+
     protected override UIPanelId DefaultPanelId
     {
         get { return UIPanelId.Settings; }
@@ -128,6 +163,7 @@ public class SettingsPanelUI : UIPanel
     protected override void OnInitialize()
     {
         ResolveRefs();
+        RebuildKeyRows();
 
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (saveButton != null) saveButton.onClick.AddListener(OnSaveClicked);
@@ -392,6 +428,80 @@ public class SettingsPanelUI : UIPanel
     }
 
     // ---------- 引用兜底 ----------
+
+    /// <summary>
+    /// Demo 期固定键位：按 <see cref="FixedKeyBindings"/> 重建键位页，覆盖场景里预摆的旧行。
+    /// 以首行 KeyBindingRow 为模板复制，排成两列 × 6 行（12 条），全部只读。
+    /// </summary>
+    private void RebuildKeyRows()
+    {
+        if (keyRows == null || keyRows.Length == 0) return;
+
+        KeyBindingRow template = keyRows[0];
+        if (template == null) return;
+
+        Transform listRoot = template.transform.parent;
+        if (listRoot == null) return;
+
+        // 原来的单列 VerticalLayoutGroup 放不下 12 行，改为手动两列排布
+        VerticalLayoutGroup layout = listRoot.GetComponent<VerticalLayoutGroup>();
+        if (layout != null) layout.enabled = false;
+
+        ContentSizeFitter fitter = listRoot.GetComponent<ContentSizeFitter>();
+        if (fitter != null) fitter.enabled = false;
+
+        List<KeyBindingRow> rows = new List<KeyBindingRow>(FixedKeyBindings.Length);
+        for (int i = 0; i < FixedKeyBindings.Length; i++)
+        {
+            KeyBindingRow row = i < keyRows.Length ? keyRows[i] : null;
+            if (row == null) row = Instantiate(template, listRoot);
+            if (row == null) continue;
+
+            row.gameObject.SetActive(true);
+            rows.Add(row);
+        }
+
+        // 表里没有的多余行隐藏掉（当前场景恰好 8 行，不需要）
+        for (int i = 0; i < keyRows.Length; i++)
+        {
+            if (keyRows[i] != null && !rows.Contains(keyRows[i])) keyRows[i].gameObject.SetActive(false);
+        }
+
+        const int rowsPerColumn = 6;
+        const float rowWidth = 380f;
+        const float rowHeight = 36f;
+        const float rowStep = 42f;
+        const float columnStep = 392f;
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            FixedKeyBinding definition = FixedKeyBindings[i];
+            KeyBindingRow row = rows[i];
+
+            row.Configure(definition.ActionName, definition.Key, null, null, definition.KeyText);
+
+            RectTransform rowRect = row.transform as RectTransform;
+            if (rowRect == null) continue;
+
+            int column = i / rowsPerColumn;
+            int line = i % rowsPerColumn;
+
+            rowRect.anchorMin = new Vector2(0f, 1f);
+            rowRect.anchorMax = new Vector2(0f, 1f);
+            rowRect.pivot = new Vector2(0f, 1f);
+            rowRect.sizeDelta = new Vector2(rowWidth, rowHeight);
+            rowRect.anchoredPosition = new Vector2(column * columnStep, -line * rowStep);
+
+            // 两列后每列变窄：动作名 240→180，按键按钮 180→170
+            RectTransform actionRect = row.transform.Find("Text_Action") as RectTransform;
+            if (actionRect != null) actionRect.sizeDelta = new Vector2(180f, actionRect.sizeDelta.y);
+
+            RectTransform keyRect = row.transform.Find("Btn_Key") as RectTransform;
+            if (keyRect != null) keyRect.sizeDelta = new Vector2(170f, keyRect.sizeDelta.y);
+        }
+
+        keyRows = rows.ToArray();
+    }
 
     private void ResolveRefs()
     {
